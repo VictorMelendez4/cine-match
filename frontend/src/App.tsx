@@ -102,7 +102,7 @@ export default function App() {
 
       const p1 = pick(["movie:27205", "movie:329865"]);
       const p2 = pick(["movie:324857", "movie:354912"]);
-      const p3 = pick(["movie:496243", "tv:95396"]);
+      const p3 = pick(["movie:496243", "movie:546554"]);
 
       if (p1.length >= 2 && p2.length >= 2 && p3.length >= 2) {
         setMembers([
