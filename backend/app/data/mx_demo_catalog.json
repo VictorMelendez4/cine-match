@@ -7,12 +7,26 @@
     "media_type": "movie",
     "year": 2010,
     "runtime_minutes": 148,
-    "genres": ["Ciencia ficción", "Acción", "Thriller"],
+    "genres": [
+      "Ciencia ficción",
+      "Acción",
+      "Thriller"
+    ],
     "overview": "Un ladrón que roba secretos corporativos a través del uso de la tecnología de compartir sueños recibe la tarea inversa de plantar una idea en la mente de un director ejecutivo.",
-    "keywords": ["sueños", "subconsciente", "atraco", "mente", "nolan", "realidad"],
+    "keywords": [
+      "sueños",
+      "subconsciente",
+      "atraco",
+      "mente",
+      "nolan",
+      "realidad"
+    ],
     "rating": 8.4,
     "poster_url": "https://image.tmdb.org/t/p/w500/oYuLEt3zVCKq57qu2F8dT7NIa6f.jpg",
-    "platforms_mx": ["max", "prime"]
+    "platforms_mx": [
+      "max",
+      "prime"
+    ]
   },
   {
     "id": "movie:157336",
@@ -22,12 +36,26 @@
     "media_type": "movie",
     "year": 2014,
     "runtime_minutes": 169,
-    "genres": ["Ciencia ficción", "Drama", "Aventura"],
+    "genres": [
+      "Ciencia ficción",
+      "Drama",
+      "Aventura"
+    ],
     "overview": "Un grupo de exploradores viaja a través de un agujero de gusano en el espacio en un intento por asegurar la supervivencia de la humanidad.",
-    "keywords": ["espacio", "agujero negro", "relatividad", "familia", "supervivencia", "nolan"],
+    "keywords": [
+      "espacio",
+      "agujero negro",
+      "relatividad",
+      "familia",
+      "supervivencia",
+      "nolan"
+    ],
     "rating": 8.4,
     "poster_url": "https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg",
-    "platforms_mx": ["max", "netflix"]
+    "platforms_mx": [
+      "max",
+      "netflix"
+    ]
   },
   {
     "id": "movie:324857",
@@ -37,12 +65,27 @@
     "media_type": "movie",
     "year": 2018,
     "runtime_minutes": 117,
-    "genres": ["Animación", "Acción", "Aventura", "Ciencia ficción"],
+    "genres": [
+      "Animación",
+      "Acción",
+      "Aventura",
+      "Ciencia ficción"
+    ],
     "overview": "Miles Morales se convierte en el nuevo Spider-Man de su realidad y cruza su camino con sus homólogos de otras dimensiones para detener una amenaza común.",
-    "keywords": ["multiverso", "superhéroes", "animación", "música", "juvenil", "cómics"],
+    "keywords": [
+      "multiverso",
+      "superhéroes",
+      "animación",
+      "música",
+      "juvenil",
+      "cómics"
+    ],
     "rating": 8.4,
     "poster_url": "https://image.tmdb.org/t/p/w500/iiZZdoQBEYBv6id8su7ImL0oCbD.jpg",
-    "platforms_mx": ["netflix", "disney"]
+    "platforms_mx": [
+      "netflix",
+      "disney"
+    ]
   },
   {
     "id": "movie:569094",
@@ -52,12 +95,26 @@
     "media_type": "movie",
     "year": 2023,
     "runtime_minutes": 140,
-    "genres": ["Animación", "Acción", "Aventura", "Ciencia ficción"],
+    "genres": [
+      "Animación",
+      "Acción",
+      "Aventura",
+      "Ciencia ficción"
+    ],
     "overview": "Miles Morales regresa para una aventura épica a través del multiverso junto a Gwen Stacy y un nuevo equipo de Spider-People.",
-    "keywords": ["multiverso", "superhéroes", "arte visual", "destino", "acción"],
+    "keywords": [
+      "multiverso",
+      "superhéroes",
+      "arte visual",
+      "destino",
+      "acción"
+    ],
     "rating": 8.4,
     "poster_url": "https://image.tmdb.org/t/p/w500/8Vt6mWEReuy4Of61Lnj5Xj704m8.jpg",
-    "platforms_mx": ["max", "netflix"]
+    "platforms_mx": [
+      "max",
+      "netflix"
+    ]
   },
   {
     "id": "movie:496243",
@@ -67,12 +124,25 @@
     "media_type": "movie",
     "year": 2019,
     "runtime_minutes": 132,
-    "genres": ["Thriller", "Drama", "Comedia"],
+    "genres": [
+      "Thriller",
+      "Drama",
+      "Comedia"
+    ],
     "overview": "La codicia y la discriminación de clases amenazan la recién formada relación simbiótica entre la adinerada familia Park y el empobrecido clan Kim.",
-    "keywords": ["clases sociales", "sátira", "suspenso", "corea", "giro inesperado"],
+    "keywords": [
+      "clases sociales",
+      "sátira",
+      "suspenso",
+      "corea",
+      "giro inesperado"
+    ],
     "rating": 8.5,
     "poster_url": "https://image.tmdb.org/t/p/w500/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg",
-    "platforms_mx": ["netflix", "max"]
+    "platforms_mx": [
+      "netflix",
+      "max"
+    ]
   },
   {
     "id": "movie:545611",
@@ -82,12 +152,26 @@
     "media_type": "movie",
     "year": 2022,
     "runtime_minutes": 139,
-    "genres": ["Ciencia ficción", "Acción", "Comedia", "Drama"],
+    "genres": [
+      "Ciencia ficción",
+      "Acción",
+      "Comedia",
+      "Drama"
+    ],
     "overview": "Una inmigrante china de mediana edad se ve envuelta en una aventura loca donde solo ella puede salvar la existencia explorando otros universos.",
-    "keywords": ["multiverso", "familia", "absurdo", "artes marciales", "emotiva"],
+    "keywords": [
+      "multiverso",
+      "familia",
+      "absurdo",
+      "artes marciales",
+      "emotiva"
+    ],
     "rating": 7.8,
     "poster_url": "https://image.tmdb.org/t/p/w500/w3LxiVYdWWRvEVdn5RYq6jIqkb1.jpg",
-    "platforms_mx": ["prime", "max"]
+    "platforms_mx": [
+      "prime",
+      "max"
+    ]
   },
   {
     "id": "movie:546554",
@@ -97,12 +181,27 @@
     "media_type": "movie",
     "year": 2019,
     "runtime_minutes": 130,
-    "genres": ["Misterio", "Comedia", "Crimen", "Thriller"],
+    "genres": [
+      "Misterio",
+      "Comedia",
+      "Crimen",
+      "Thriller"
+    ],
     "overview": "Un detective excéntrico investiga la muerte del patriarca de una familia disfuncional y adinerada llena de secretos y motivos ocultos.",
-    "keywords": ["detective", "misterio", "herencia", "whodunit", "ingenioso", "familia"],
+    "keywords": [
+      "detective",
+      "misterio",
+      "herencia",
+      "whodunit",
+      "ingenioso",
+      "familia"
+    ],
     "rating": 7.8,
     "poster_url": "https://image.tmdb.org/t/p/w500/pThyQovXQrw2m0s9x82twj48Jq4.jpg",
-    "platforms_mx": ["prime", "netflix"]
+    "platforms_mx": [
+      "prime",
+      "netflix"
+    ]
   },
   {
     "id": "movie:120467",
@@ -112,12 +211,25 @@
     "media_type": "movie",
     "year": 2014,
     "runtime_minutes": 100,
-    "genres": ["Comedia", "Drama", "Aventura"],
+    "genres": [
+      "Comedia",
+      "Drama",
+      "Aventura"
+    ],
     "overview": "Las aventuras de Gustave H, un conserje legendario de un famoso hotel europeo entre guerras, y Zero Moustafa, el botones que se convierte en su amigo de confianza.",
-    "keywords": ["estética", "wes anderson", "humor seco", "europa", "robo", "amistad"],
+    "keywords": [
+      "estética",
+      "wes anderson",
+      "humor seco",
+      "europa",
+      "robo",
+      "amistad"
+    ],
     "rating": 8.1,
     "poster_url": "https://image.tmdb.org/t/p/w500/eWdyYQreja6JGCzqHWXpWHDrrPo.jpg",
-    "platforms_mx": ["disney"]
+    "platforms_mx": [
+      "disney"
+    ]
   },
   {
     "id": "movie:354912",
@@ -127,12 +239,26 @@
     "media_type": "movie",
     "year": 2017,
     "runtime_minutes": 105,
-    "genres": ["Animación", "Familia", "Fantasía", "Drama"],
+    "genres": [
+      "Animación",
+      "Familia",
+      "Fantasía",
+      "Drama"
+    ],
     "overview": "Miguel sueña con convertirse en un músico consumado a pesar de la prohibición de su familia y viaja a la Tierra de los Muertos para descubrir la verdadera historia de su linaje.",
-    "keywords": ["méxico", "día de muertos", "música", "familia", "pixar", "emotiva"],
+    "keywords": [
+      "méxico",
+      "día de muertos",
+      "música",
+      "familia",
+      "pixar",
+      "emotiva"
+    ],
     "rating": 8.2,
     "poster_url": "https://image.tmdb.org/t/p/w500/gGEsBPAijhVUFoiNpgZXqRVWJt2.jpg",
-    "platforms_mx": ["disney"]
+    "platforms_mx": [
+      "disney"
+    ]
   },
   {
     "id": "movie:508442",
@@ -142,12 +268,25 @@
     "media_type": "movie",
     "year": 2020,
     "runtime_minutes": 101,
-    "genres": ["Animación", "Comedia", "Drama", "Fantasía"],
+    "genres": [
+      "Animación",
+      "Comedia",
+      "Drama",
+      "Fantasía"
+    ],
     "overview": "Un profesor de música de secundaria cuya pasión es el jazz sufre un accidente antes de su gran oportunidad y debe encontrar el camino de regreso a su cuerpo.",
-    "keywords": ["jazz", "propósito de vida", "pixar", "música", "reflexiva"],
+    "keywords": [
+      "jazz",
+      "propósito de vida",
+      "pixar",
+      "música",
+      "reflexiva"
+    ],
     "rating": 8.1,
     "poster_url": "https://image.tmdb.org/t/p/w500/hm58Jw4Lw8OIeECIq5qyPYhAeRJ.jpg",
-    "platforms_mx": ["disney"]
+    "platforms_mx": [
+      "disney"
+    ]
   },
   {
     "id": "movie:329865",
@@ -157,12 +296,25 @@
     "media_type": "movie",
     "year": 2016,
     "runtime_minutes": 116,
-    "genres": ["Ciencia ficción", "Drama", "Misterio"],
+    "genres": [
+      "Ciencia ficción",
+      "Drama",
+      "Misterio"
+    ],
     "overview": "Una lingüista trabaja con el ejército para comunicarse con formas de vida extraterrestres después de que doce misteriosas naves espaciales aterrizan en todo el mundo.",
-    "keywords": ["lingüística", "extraterrestres", "tiempo", "cerebral", "emotiva"],
+    "keywords": [
+      "lingüística",
+      "extraterrestres",
+      "tiempo",
+      "cerebral",
+      "emotiva"
+    ],
     "rating": 7.9,
     "poster_url": "https://image.tmdb.org/t/p/w500/x2FJsf1ElAgr63Y3PNPtJrcmpoe.jpg",
-    "platforms_mx": ["prime", "netflix"]
+    "platforms_mx": [
+      "prime",
+      "netflix"
+    ]
   },
   {
     "id": "movie:438631",
@@ -172,12 +324,24 @@
     "media_type": "movie",
     "year": 2021,
     "runtime_minutes": 155,
-    "genres": ["Ciencia ficción", "Aventura", "Drama"],
+    "genres": [
+      "Ciencia ficción",
+      "Aventura",
+      "Drama"
+    ],
     "overview": "Paul Atreides, un joven brillante y talentoso nacido con un gran destino, debe viajar al planeta más peligroso del universo para asegurar el futuro de su familia y su pueblo.",
-    "keywords": ["desierto", "épica", "política", "villeneuve", "profecía"],
+    "keywords": [
+      "desierto",
+      "épica",
+      "política",
+      "villeneuve",
+      "profecía"
+    ],
     "rating": 7.8,
     "poster_url": "https://image.tmdb.org/t/p/w500/d5NXSklXo0qyIYkgV94XAgMIckC.jpg",
-    "platforms_mx": ["max"]
+    "platforms_mx": [
+      "max"
+    ]
   },
   {
     "id": "movie:693134",
@@ -187,12 +351,24 @@
     "media_type": "movie",
     "year": 2024,
     "runtime_minutes": 166,
-    "genres": ["Ciencia ficción", "Aventura", "Acción"],
+    "genres": [
+      "Ciencia ficción",
+      "Aventura",
+      "Acción"
+    ],
     "overview": "Paul Atreides se une a Chani y a los Fremen mientras busca venganza contra los conspiradores que destruyeron a su familia.",
-    "keywords": ["desierto", "guerra", "épica", "villeneuve", "acción"],
+    "keywords": [
+      "desierto",
+      "guerra",
+      "épica",
+      "villeneuve",
+      "acción"
+    ],
     "rating": 8.2,
     "poster_url": "https://image.tmdb.org/t/p/w500/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg",
-    "platforms_mx": ["max"]
+    "platforms_mx": [
+      "max"
+    ]
   },
   {
     "id": "movie:313369",
@@ -202,12 +378,27 @@
     "media_type": "movie",
     "year": 2016,
     "runtime_minutes": 128,
-    "genres": ["Romance", "Drama", "Comedia", "Música"],
+    "genres": [
+      "Romance",
+      "Drama",
+      "Comedia",
+      "Música"
+    ],
     "overview": "Mientras persiguen sus sueños en Los Ángeles, un pianista de jazz y una aspirante a actriz se enamoran, enfrentando decisiones que ponen a prueba su relación.",
-    "keywords": ["musical", "jazz", "sueños", "hollywood", "amor", "baile"],
+    "keywords": [
+      "musical",
+      "jazz",
+      "sueños",
+      "hollywood",
+      "amor",
+      "baile"
+    ],
     "rating": 7.9,
     "poster_url": "https://image.tmdb.org/t/p/w500/uDO8zWDhfWwoFdKS4fzkUJt0Rf0.jpg",
-    "platforms_mx": ["prime", "netflix"]
+    "platforms_mx": [
+      "prime",
+      "netflix"
+    ]
   },
   {
     "id": "movie:244786",
@@ -217,12 +408,24 @@
     "media_type": "movie",
     "year": 2014,
     "runtime_minutes": 107,
-    "genres": ["Drama", "Música"],
+    "genres": [
+      "Drama",
+      "Música"
+    ],
     "overview": "Un prometedor joven baterista se inscribe en un conservatorio de música implacable donde sus sueños de grandeza son puestos a prueba por un instructor abusivo.",
-    "keywords": ["batería", "jazz", "obsesión", "tensión", "perfeccionismo"],
+    "keywords": [
+      "batería",
+      "jazz",
+      "obsesión",
+      "tensión",
+      "perfeccionismo"
+    ],
     "rating": 8.4,
     "poster_url": "https://image.tmdb.org/t/p/w500/7fn624j5lj3xTme2SgiLCeuedmO.jpg",
-    "platforms_mx": ["netflix", "max"]
+    "platforms_mx": [
+      "netflix",
+      "max"
+    ]
   },
   {
     "id": "movie:419430",
@@ -232,12 +435,24 @@
     "media_type": "movie",
     "year": 2017,
     "runtime_minutes": 104,
-    "genres": ["Terror", "Thriller", "Misterio"],
+    "genres": [
+      "Terror",
+      "Thriller",
+      "Misterio"
+    ],
     "overview": "Un joven afroamericano visita la finca familiar de su novia blanca, donde una atmósfera aparentemente acogedora esconde un secreto perturbador.",
-    "keywords": ["suspenso psicológico", "sátira social", "hipnosis", "jordan peele"],
+    "keywords": [
+      "suspenso psicológico",
+      "sátira social",
+      "hipnosis",
+      "jordan peele"
+    ],
     "rating": 7.6,
     "poster_url": "https://image.tmdb.org/t/p/w500/tFXcEccSQMf3lfhfXKSU9iRBpa3.jpg",
-    "platforms_mx": ["netflix", "prime"]
+    "platforms_mx": [
+      "netflix",
+      "prime"
+    ]
   },
   {
     "id": "movie:493922",
@@ -247,12 +462,24 @@
     "media_type": "movie",
     "year": 2018,
     "runtime_minutes": 127,
-    "genres": ["Terror", "Misterio", "Thriller"],
+    "genres": [
+      "Terror",
+      "Misterio",
+      "Thriller"
+    ],
     "overview": "Tras la muerte de la matriarca de la familia Graham, su hija y nietos comienzan a descubrir secretos aterradores sobre su ascendencia.",
-    "keywords": ["terror psicológico", "duelo", "ocultismo", "trauma familiar"],
+    "keywords": [
+      "terror psicológico",
+      "duelo",
+      "ocultismo",
+      "trauma familiar"
+    ],
     "rating": 7.3,
-    "poster_url": "https://image.tmdb.org/t/p/w500/p9fmuz2Oj3HtEJEWZi3b0kP6e5E.jpg",
-    "platforms_mx": ["max", "prime"]
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BNTEyZGQwODctYWJjZi00NjFmLTg3YmEtMzlhNjljOGZhMWMyXkEyXkFqcGc@._V1_.jpg",
+    "platforms_mx": [
+      "max",
+      "prime"
+    ]
   },
   {
     "id": "movie:447332",
@@ -262,12 +489,25 @@
     "media_type": "movie",
     "year": 2018,
     "runtime_minutes": 90,
-    "genres": ["Terror", "Drama", "Ciencia ficción"],
+    "genres": [
+      "Terror",
+      "Drama",
+      "Ciencia ficción"
+    ],
     "overview": "En un mundo postapocalíptico, una familia se ve obligada a vivir en silencio mientras se esconde de monstruos que cazan mediante el sonido.",
-    "keywords": ["silencio", "tensión", "familia", "monstruos", "corta duración"],
+    "keywords": [
+      "silencio",
+      "tensión",
+      "familia",
+      "monstruos",
+      "corta duración"
+    ],
     "rating": 7.4,
     "poster_url": "https://image.tmdb.org/t/p/w500/nAU74GmpUk7t5iklEp3bufwDq4n.jpg",
-    "platforms_mx": ["netflix", "prime"]
+    "platforms_mx": [
+      "netflix",
+      "prime"
+    ]
   },
   {
     "id": "movie:76341",
@@ -277,12 +517,24 @@
     "media_type": "movie",
     "year": 2015,
     "runtime_minutes": 120,
-    "genres": ["Acción", "Aventura", "Ciencia ficción"],
+    "genres": [
+      "Acción",
+      "Aventura",
+      "Ciencia ficción"
+    ],
     "overview": "En un páramo postapocalíptico, Imperator Furiosa y Max Rockatansky unen fuerzas para huir de un líder tiránico en una persecución implacable.",
-    "keywords": ["persecución", "adrenalina", "postapocalíptico", "vehículos", "acción pura"],
+    "keywords": [
+      "persecución",
+      "adrenalina",
+      "postapocalíptico",
+      "vehículos",
+      "acción pura"
+    ],
     "rating": 7.6,
     "poster_url": "https://image.tmdb.org/t/p/w500/8tZYtuWezp8JbcsvHYO0O46tFbo.jpg",
-    "platforms_mx": ["max"]
+    "platforms_mx": [
+      "max"
+    ]
   },
   {
     "id": "movie:245891",
@@ -292,12 +544,25 @@
     "media_type": "movie",
     "year": 2014,
     "runtime_minutes": 101,
-    "genres": ["Acción", "Thriller", "Crimen"],
+    "genres": [
+      "Acción",
+      "Thriller",
+      "Crimen"
+    ],
     "overview": "Un exasesino a sueldo sale de su retiro para rastrear a los gánsteres que le quitaron lo único que le quedaba de su esposa.",
-    "keywords": ["venganza", "coreografía", "asesinos", "neón", "ritmo rápido"],
+    "keywords": [
+      "venganza",
+      "coreografía",
+      "asesinos",
+      "neón",
+      "ritmo rápido"
+    ],
     "rating": 7.4,
     "poster_url": "https://image.tmdb.org/t/p/w500/fZPSd91yGE9fCcCe6OoQr6E3Bev.jpg",
-    "platforms_mx": ["prime", "netflix"]
+    "platforms_mx": [
+      "prime",
+      "netflix"
+    ]
   },
   {
     "id": "movie:361743",
@@ -307,12 +572,23 @@
     "media_type": "movie",
     "year": 2022,
     "runtime_minutes": 131,
-    "genres": ["Acción", "Drama"],
+    "genres": [
+      "Acción",
+      "Drama"
+    ],
     "overview": "Después de más de treinta años de servicio, Pete 'Maverick' Mitchell entrena a un grupo de graduados para una misión especializada casi imposible.",
-    "keywords": ["aviación", "adrenalina", "nostalgia", "trabajo en equipo"],
+    "keywords": [
+      "aviación",
+      "adrenalina",
+      "nostalgia",
+      "trabajo en equipo"
+    ],
     "rating": 8.2,
     "poster_url": "https://image.tmdb.org/t/p/w500/62HCnUTziyWcpDaBO2i1DX17ljH.jpg",
-    "platforms_mx": ["netflix", "prime"]
+    "platforms_mx": [
+      "netflix",
+      "prime"
+    ]
   },
   {
     "id": "movie:346698",
@@ -322,12 +598,24 @@
     "media_type": "movie",
     "year": 2023,
     "runtime_minutes": 114,
-    "genres": ["Comedia", "Aventura", "Fantasía"],
+    "genres": [
+      "Comedia",
+      "Aventura",
+      "Fantasía"
+    ],
     "overview": "Barbie y Ken dejan el colorido mundo de Barbieland para descubrir las alegrías y los peligros de vivir entre humanos en el mundo real.",
-    "keywords": ["sátira", "colorido", "comedia", "identidad", "musical"],
+    "keywords": [
+      "sátira",
+      "colorido",
+      "comedia",
+      "identidad",
+      "musical"
+    ],
     "rating": 7.0,
     "poster_url": "https://image.tmdb.org/t/p/w500/iuFNMS8U5cb6xfzi51Dbkovj7vM.jpg",
-    "platforms_mx": ["max"]
+    "platforms_mx": [
+      "max"
+    ]
   },
   {
     "id": "movie:872585",
@@ -337,12 +625,23 @@
     "media_type": "movie",
     "year": 2023,
     "runtime_minutes": 181,
-    "genres": ["Drama", "Historia"],
+    "genres": [
+      "Drama",
+      "Historia"
+    ],
     "overview": "La historia del físico estadounidense J. Robert Oppenheimer y su papel en el desarrollo de la bomba atómica durante el Proyecto Manhattan.",
-    "keywords": ["biografía", "física", "guerra", "nolan", "dilema moral"],
+    "keywords": [
+      "biografía",
+      "física",
+      "guerra",
+      "nolan",
+      "dilema moral"
+    ],
     "rating": 8.1,
     "poster_url": "https://image.tmdb.org/t/p/w500/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg",
-    "platforms_mx": ["max"]
+    "platforms_mx": [
+      "max"
+    ]
   },
   {
     "id": "movie:497698",
@@ -352,12 +651,24 @@
     "media_type": "movie",
     "year": 2020,
     "runtime_minutes": 90,
-    "genres": ["Comedia", "Romance", "Ciencia ficción"],
+    "genres": [
+      "Comedia",
+      "Romance",
+      "Ciencia ficción"
+    ],
     "overview": "Cuando Nyles y Sarah coinciden en una boda en Palm Springs, quedan atrapados en un bucle temporal interminable repitiendo el mismo día.",
-    "keywords": ["bucle temporal", "comedia romántica", "ligera", "corta duración"],
+    "keywords": [
+      "bucle temporal",
+      "comedia romántica",
+      "ligera",
+      "corta duración"
+    ],
     "rating": 7.4,
     "poster_url": "https://image.tmdb.org/t/p/w500/yf5IuMW6GHghu39kxA0oFx7Bxmj.jpg",
-    "platforms_mx": ["prime", "disney"]
+    "platforms_mx": [
+      "prime",
+      "disney"
+    ]
   },
   {
     "id": "movie:530915",
@@ -367,12 +678,24 @@
     "media_type": "movie",
     "year": 2019,
     "runtime_minutes": 119,
-    "genres": ["Drama", "Acción", "Historia"],
+    "genres": [
+      "Drama",
+      "Acción",
+      "Historia"
+    ],
     "overview": "Dos jóvenes soldados británicos reciben la misión casi imposible de cruzar territorio enemigo para entregar un mensaje que detendrá un ataque mortal.",
-    "keywords": ["primera guerra mundial", "plano secuencia", "tensión", "supervivencia"],
+    "keywords": [
+      "primera guerra mundial",
+      "plano secuencia",
+      "tensión",
+      "supervivencia"
+    ],
     "rating": 8.0,
     "poster_url": "https://image.tmdb.org/t/p/w500/iZf0KyrE25z1sage4SYFLCCrMi9.jpg",
-    "platforms_mx": ["prime", "netflix"]
+    "platforms_mx": [
+      "prime",
+      "netflix"
+    ]
   },
   {
     "id": "movie:508947",
@@ -382,12 +705,25 @@
     "media_type": "movie",
     "year": 2022,
     "runtime_minutes": 100,
-    "genres": ["Animación", "Comedia", "Familia", "Fantasía"],
+    "genres": [
+      "Animación",
+      "Comedia",
+      "Familia",
+      "Fantasía"
+    ],
     "overview": "Mei Lee, una niña de trece años segura de sí misma y algo nerd, se convierte en un panda rojo gigante cada vez que se emociona demasiado.",
-    "keywords": ["adolescencia", "amistad", "pixar", "divertida", "familia"],
+    "keywords": [
+      "adolescencia",
+      "amistad",
+      "pixar",
+      "divertida",
+      "familia"
+    ],
     "rating": 7.4,
     "poster_url": "https://image.tmdb.org/t/p/w500/qsdjk9oAKSQMWs0Vt5Pyfh6O4GZ.jpg",
-    "platforms_mx": ["disney"]
+    "platforms_mx": [
+      "disney"
+    ]
   },
   {
     "id": "movie:475557",
@@ -397,12 +733,24 @@
     "media_type": "movie",
     "year": 2019,
     "runtime_minutes": 122,
-    "genres": ["Crimen", "Thriller", "Drama"],
+    "genres": [
+      "Crimen",
+      "Thriller",
+      "Drama"
+    ],
     "overview": "En una Ciudad Gótica de 1981, un comediante fallido y marginado cae lentamente en la locura y desata una ola de caos social.",
-    "keywords": ["psicológico", "oscuro", "sociedad", "actuación", "tensión"],
+    "keywords": [
+      "psicológico",
+      "oscuro",
+      "sociedad",
+      "actuación",
+      "tensión"
+    ],
     "rating": 8.2,
     "poster_url": "https://image.tmdb.org/t/p/w500/udDclJoHjfjb8Ekgsd4FDteOkCU.jpg",
-    "platforms_mx": ["max"]
+    "platforms_mx": [
+      "max"
+    ]
   },
   {
     "id": "movie:646385",
@@ -412,12 +760,25 @@
     "media_type": "movie",
     "year": 2021,
     "runtime_minutes": 111,
-    "genres": ["Drama", "Música", "Romance"],
+    "genres": [
+      "Drama",
+      "Música",
+      "Romance"
+    ],
     "overview": "Ruby es la única persona oyente en una familia sorda. Cuando el negocio pesquero familiar peligra, debe decidir entre su pasión por cantar y su familia.",
-    "keywords": ["familia", "música", "emotiva", "superación", "oscar"],
+    "keywords": [
+      "familia",
+      "música",
+      "emotiva",
+      "superación",
+      "oscar"
+    ],
     "rating": 8.0,
     "poster_url": "https://image.tmdb.org/t/p/w500/BzVjmm8l23rPsijLiNLUzuQtyd.jpg",
-    "platforms_mx": ["apple_tv", "prime"]
+    "platforms_mx": [
+      "apple_tv",
+      "prime"
+    ]
   },
   {
     "id": "movie:634649",
@@ -427,12 +788,25 @@
     "media_type": "movie",
     "year": 2021,
     "runtime_minutes": 148,
-    "genres": ["Acción", "Aventura", "Ciencia ficción"],
+    "genres": [
+      "Acción",
+      "Aventura",
+      "Ciencia ficción"
+    ],
     "overview": "Con la identidad de Spider-Man revelada, Peter Parker pide ayuda al Doctor Strange, lo que abre peligrosas grietas en el multiverso.",
-    "keywords": ["superhéroes", "multiverso", "nostalgia", "marvel", "acción"],
+    "keywords": [
+      "superhéroes",
+      "multiverso",
+      "nostalgia",
+      "marvel",
+      "acción"
+    ],
     "rating": 8.0,
     "poster_url": "https://image.tmdb.org/t/p/w500/1g0dhYtq4irTY1GPXvft6k4YLjm.jpg",
-    "platforms_mx": ["max", "netflix"]
+    "platforms_mx": [
+      "max",
+      "netflix"
+    ]
   },
   {
     "id": "movie:502356",
@@ -442,12 +816,26 @@
     "media_type": "movie",
     "year": 2023,
     "runtime_minutes": 92,
-    "genres": ["Animación", "Familia", "Aventura", "Comedia"],
+    "genres": [
+      "Animación",
+      "Familia",
+      "Aventura",
+      "Comedia"
+    ],
     "overview": "Mientras trabajan bajo tierra, los plomeros de Brooklyn Mario y Luigi viajan por una misteriosa tubería a un mundo mágico.",
-    "keywords": ["videojuegos", "familiar", "aventura", "colorida", "corta duración"],
+    "keywords": [
+      "videojuegos",
+      "familiar",
+      "aventura",
+      "colorida",
+      "corta duración"
+    ],
     "rating": 7.6,
     "poster_url": "https://image.tmdb.org/t/p/w500/qNBAXBIQlnOThrVvA6mA2B5ggV6.jpg",
-    "platforms_mx": ["max", "netflix"]
+    "platforms_mx": [
+      "max",
+      "netflix"
+    ]
   },
   {
     "id": "movie:426063",
@@ -457,12 +845,23 @@
     "media_type": "movie",
     "year": 2000,
     "runtime_minutes": 154,
-    "genres": ["Drama", "Thriller"],
+    "genres": [
+      "Drama",
+      "Thriller"
+    ],
     "overview": "Un brutal accidente automovilístico en la Ciudad de México entrelaza las vidas de tres personas de mundos completamente distintos.",
-    "keywords": ["méxico", "cdmx", "historias cruzadas", "cine mexicano", "cruda"],
+    "keywords": [
+      "méxico",
+      "cdmx",
+      "historias cruzadas",
+      "cine mexicano",
+      "cruda"
+    ],
     "rating": 7.6,
-    "poster_url": "",
-    "platforms_mx": ["netflix"]
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BODE3MWE3YTUtMzAyNC00YmIwLWIwZmQtMzA5OTFiNmE0Y2IzXkEyXkFqcGc@._V1_.jpg",
+    "platforms_mx": [
+      "netflix"
+    ]
   },
   {
     "id": "movie:426426",
@@ -472,12 +871,22 @@
     "media_type": "movie",
     "year": 2018,
     "runtime_minutes": 135,
-    "genres": ["Drama"],
+    "genres": [
+      "Drama"
+    ],
     "overview": "Un año en la vida de Cleo, una trabajadora doméstica de una familia de clase media en la colonia Roma de la Ciudad de México a principios de los 70.",
-    "keywords": ["méxico", "cuarón", "blanco y negro", "cine mexicano", "intimista"],
+    "keywords": [
+      "méxico",
+      "cuarón",
+      "blanco y negro",
+      "cine mexicano",
+      "intimista"
+    ],
     "rating": 7.7,
     "poster_url": "https://image.tmdb.org/t/p/w500/dtIIyQyALk57ko5bjac7hi01YQ.jpg",
-    "platforms_mx": ["netflix"]
+    "platforms_mx": [
+      "netflix"
+    ]
   },
   {
     "id": "tv:95396",
@@ -487,12 +896,25 @@
     "media_type": "tv",
     "year": 2022,
     "runtime_minutes": 50,
-    "genres": ["Ciencia ficción", "Misterio", "Thriller", "Drama"],
+    "genres": [
+      "Ciencia ficción",
+      "Misterio",
+      "Thriller",
+      "Drama"
+    ],
     "overview": "Mark dirige un equipo de empleados cuyos recuerdos han sido divididos quirúrgicamente entre su vida laboral y su vida personal.",
-    "keywords": ["oficina", "distopía", "misterio", "psicológico", "conspiración"],
+    "keywords": [
+      "oficina",
+      "distopía",
+      "misterio",
+      "psicológico",
+      "conspiración"
+    ],
     "rating": 8.4,
     "poster_url": "https://image.tmdb.org/t/p/w500/lFf6LLrQjYldcZItzOkGmMMigP7.jpg",
-    "platforms_mx": ["apple_tv"]
+    "platforms_mx": [
+      "apple_tv"
+    ]
   },
   {
     "id": "tv:97546",
@@ -502,12 +924,24 @@
     "media_type": "tv",
     "year": 2020,
     "runtime_minutes": 35,
-    "genres": ["Comedia", "Drama"],
+    "genres": [
+      "Comedia",
+      "Drama"
+    ],
     "overview": "Un optimista entrenador de fútbol americano universitario es contratado para dirigir un equipo de fútbol profesional en Inglaterra, pese a no tener experiencia.",
-    "keywords": ["fútbol", "optimismo", "comedia", "feel-good", "amistad", "corta duración"],
+    "keywords": [
+      "fútbol",
+      "optimismo",
+      "comedia",
+      "feel-good",
+      "amistad",
+      "corta duración"
+    ],
     "rating": 8.4,
     "poster_url": "https://image.tmdb.org/t/p/w500/5fhZdwP1DVJ0FyVH6vrFdHwpXIn.jpg",
-    "platforms_mx": ["apple_tv"]
+    "platforms_mx": [
+      "apple_tv"
+    ]
   },
   {
     "id": "tv:136315",
@@ -517,12 +951,24 @@
     "media_type": "tv",
     "year": 2022,
     "runtime_minutes": 32,
-    "genres": ["Drama", "Comedia"],
+    "genres": [
+      "Drama",
+      "Comedia"
+    ],
     "overview": "Un joven chef de alta cocina regresa a Chicago para dirigir la tienda de sándwiches familiar tras una tragedia, enfrentando caos y tensión constante.",
-    "keywords": ["cocina", "estrés", "familia", "gastronomía", "ritmo intenso", "corta duración"],
+    "keywords": [
+      "cocina",
+      "estrés",
+      "familia",
+      "gastronomía",
+      "ritmo intenso",
+      "corta duración"
+    ],
     "rating": 8.3,
     "poster_url": "https://image.tmdb.org/t/p/w500/sHFlbKS3WLqMnp9t2ghADIJFnuQ.jpg",
-    "platforms_mx": ["disney"]
+    "platforms_mx": [
+      "disney"
+    ]
   },
   {
     "id": "tv:100088",
@@ -532,12 +978,25 @@
     "media_type": "tv",
     "year": 2023,
     "runtime_minutes": 55,
-    "genres": ["Drama", "Ciencia ficción", "Acción", "Aventura"],
+    "genres": [
+      "Drama",
+      "Ciencia ficción",
+      "Acción",
+      "Aventura"
+    ],
     "overview": "Veinte años después de la destrucción de la civilización moderna, Joel es contratado para sacar a Ellie de una zona de cuarentena opresiva.",
-    "keywords": ["postapocalíptico", "supervivencia", "videojuegos", "emotiva", "vínculo"],
+    "keywords": [
+      "postapocalíptico",
+      "supervivencia",
+      "videojuegos",
+      "emotiva",
+      "vínculo"
+    ],
     "rating": 8.6,
     "poster_url": "https://image.tmdb.org/t/p/w500/uKvVjHNqB5VmOrdxqAt2F7J78ED.jpg",
-    "platforms_mx": ["max"]
+    "platforms_mx": [
+      "max"
+    ]
   },
   {
     "id": "tv:70523",
@@ -547,12 +1006,25 @@
     "media_type": "tv",
     "year": 2017,
     "runtime_minutes": 55,
-    "genres": ["Ciencia ficción", "Misterio", "Thriller", "Drama"],
+    "genres": [
+      "Ciencia ficción",
+      "Misterio",
+      "Thriller",
+      "Drama"
+    ],
     "overview": "La desaparición de dos niños en un pueblo alemán expone las dobles vidas y relaciones fracturadas de cuatro familias conectadas a través del tiempo.",
-    "keywords": ["viajes en el tiempo", "alemania", "rompecabezas", "oscuro", "paradoja"],
+    "keywords": [
+      "viajes en el tiempo",
+      "alemania",
+      "rompecabezas",
+      "oscuro",
+      "paradoja"
+    ],
     "rating": 8.4,
     "poster_url": "https://image.tmdb.org/t/p/w500/apbrbWs8M9lyOpJYU5WXrpFbk1Z.jpg",
-    "platforms_mx": ["netflix"]
+    "platforms_mx": [
+      "netflix"
+    ]
   },
   {
     "id": "tv:94605",
@@ -562,12 +1034,25 @@
     "media_type": "tv",
     "year": 2021,
     "runtime_minutes": 42,
-    "genres": ["Animación", "Acción", "Ciencia ficción", "Fantasía"],
+    "genres": [
+      "Animación",
+      "Acción",
+      "Ciencia ficción",
+      "Fantasía"
+    ],
     "overview": "En medio del conflicto entre las ciudades de Piltover y Zaun, dos hermanas luchan en bandos opuestos de una guerra entre tecnologías mágicas.",
-    "keywords": ["steampunk", "animación adulta", "hermanas", "arte visual", "drama"],
+    "keywords": [
+      "steampunk",
+      "animación adulta",
+      "hermanas",
+      "arte visual",
+      "drama"
+    ],
     "rating": 8.7,
-    "poster_url": "",
-    "platforms_mx": ["netflix"]
+    "poster_url": "https://static.tvmaze.com/uploads/images/original_untouched/536/1340287.jpg",
+    "platforms_mx": [
+      "netflix"
+    ]
   },
   {
     "id": "tv:106379",
@@ -577,12 +1062,24 @@
     "media_type": "tv",
     "year": 2024,
     "runtime_minutes": 58,
-    "genres": ["Ciencia ficción", "Acción", "Aventura", "Comedia"],
+    "genres": [
+      "Ciencia ficción",
+      "Acción",
+      "Aventura",
+      "Comedia"
+    ],
     "overview": "En un futuro Los Ángeles postapocalíptico, los habitantes de refugios subterráneos deben regresar a la superficie irradiada llena de humor negro y peligros.",
-    "keywords": ["retrofuturismo", "postapocalíptico", "humor negro", "videojuegos"],
+    "keywords": [
+      "retrofuturismo",
+      "postapocalíptico",
+      "humor negro",
+      "videojuegos"
+    ],
     "rating": 8.3,
     "poster_url": "https://image.tmdb.org/t/p/w500/AnsSKR9LuK0T9bAOcPVA3PUvyWj.jpg",
-    "platforms_mx": ["prime"]
+    "platforms_mx": [
+      "prime"
+    ]
   },
   {
     "id": "tv:76479",
@@ -592,12 +1089,25 @@
     "media_type": "tv",
     "year": 2019,
     "runtime_minutes": 60,
-    "genres": ["Acción", "Ciencia ficción", "Comedia", "Crimen"],
+    "genres": [
+      "Acción",
+      "Ciencia ficción",
+      "Comedia",
+      "Crimen"
+    ],
     "overview": "Un grupo de vigilantes se propone derribar a superhéroes corruptos que abusan de sus superpoderes bajo el control de una megacorporación.",
-    "keywords": ["sátira", "superhéroes", "irreverente", "acción", "corporaciones"],
+    "keywords": [
+      "sátira",
+      "superhéroes",
+      "irreverente",
+      "acción",
+      "corporaciones"
+    ],
     "rating": 8.5,
     "poster_url": "https://image.tmdb.org/t/p/w500/2zmTngn1tYC1AvfnrFLhxeD82hz.jpg",
-    "platforms_mx": ["prime"]
+    "platforms_mx": [
+      "prime"
+    ]
   },
   {
     "id": "tv:76331",
@@ -607,12 +1117,23 @@
     "media_type": "tv",
     "year": 2018,
     "runtime_minutes": 60,
-    "genres": ["Drama", "Comedia"],
+    "genres": [
+      "Drama",
+      "Comedia"
+    ],
     "overview": "La disfuncional familia Roy controla uno de los conglomerados de medios más grandes del mundo y lucha por el poder cuando el patriarca envejece.",
-    "keywords": ["poder", "diálogos", "sátira", "familia millonaria", "intriga"],
+    "keywords": [
+      "poder",
+      "diálogos",
+      "sátira",
+      "familia millonaria",
+      "intriga"
+    ],
     "rating": 8.5,
     "poster_url": "https://image.tmdb.org/t/p/w500/7HW47XbkNQ5fiwQFYGWdw9gs144.jpg",
-    "platforms_mx": ["max"]
+    "platforms_mx": [
+      "max"
+    ]
   },
   {
     "id": "tv:1396",
@@ -622,12 +1143,24 @@
     "media_type": "tv",
     "year": 2008,
     "runtime_minutes": 47,
-    "genres": ["Drama", "Crimen", "Thriller"],
+    "genres": [
+      "Drama",
+      "Crimen",
+      "Thriller"
+    ],
     "overview": "Un profesor de química diagnosticado con cáncer terminal comienza a fabricar y vender metanfetamina para asegurar el futuro financiero de su familia.",
-    "keywords": ["transformación", "tensión", "crimen", "obra maestra", "suspenso"],
+    "keywords": [
+      "transformación",
+      "tensión",
+      "crimen",
+      "obra maestra",
+      "suspenso"
+    ],
     "rating": 8.9,
     "poster_url": "https://image.tmdb.org/t/p/w500/ztkUQFLlC19CCMYHW9o1zWhJRNq.jpg",
-    "platforms_mx": ["netflix"]
+    "platforms_mx": [
+      "netflix"
+    ]
   },
   {
     "id": "tv:82856",
@@ -637,12 +1170,24 @@
     "media_type": "tv",
     "year": 2019,
     "runtime_minutes": 40,
-    "genres": ["Ciencia ficción", "Acción", "Aventura"],
+    "genres": [
+      "Ciencia ficción",
+      "Acción",
+      "Aventura"
+    ],
     "overview": "Un cazarrecompensas solitario en los confines de la galaxia protege a una misteriosa criatura sensible a la Fuerza.",
-    "keywords": ["star wars", "western espacial", "aventura", "grogu", "espacio"],
+    "keywords": [
+      "star wars",
+      "western espacial",
+      "aventura",
+      "grogu",
+      "espacio"
+    ],
     "rating": 8.4,
     "poster_url": "https://image.tmdb.org/t/p/w500/eU1i6eHXlzMOlEq0ku1Rzq7Y4wA.jpg",
-    "platforms_mx": ["disney"]
+    "platforms_mx": [
+      "disney"
+    ]
   },
   {
     "id": "tv:66732",
@@ -652,12 +1197,25 @@
     "media_type": "tv",
     "year": 2016,
     "runtime_minutes": 52,
-    "genres": ["Ciencia ficción", "Misterio", "Terror", "Drama"],
+    "genres": [
+      "Ciencia ficción",
+      "Misterio",
+      "Terror",
+      "Drama"
+    ],
     "overview": "Cuando un niño desaparece en un pequeño pueblo de los años 80, sus amigos descubren experimentos secretos, fuerzas sobrenaturales y una niña con poderes.",
-    "keywords": ["años 80", "amistad", "sobrenatural", "nostalgia", "misterio"],
+    "keywords": [
+      "años 80",
+      "amistad",
+      "sobrenatural",
+      "nostalgia",
+      "misterio"
+    ],
     "rating": 8.6,
     "poster_url": "https://image.tmdb.org/t/p/w500/49WJfeN0moxb9IPfGn8AIqMGskD.jpg",
-    "platforms_mx": ["netflix"]
+    "platforms_mx": [
+      "netflix"
+    ]
   },
   {
     "id": "tv:110492",
@@ -667,12 +1225,23 @@
     "media_type": "tv",
     "year": 2024,
     "runtime_minutes": 55,
-    "genres": ["Ciencia ficción", "Misterio", "Drama"],
+    "genres": [
+      "Ciencia ficción",
+      "Misterio",
+      "Drama"
+    ],
     "overview": "Una decisión fatídica en la China de los años 60 resuena a través del espacio y el tiempo hasta un grupo de científicos brillantes en el presente.",
-    "keywords": ["física", "contacto extraterrestre", "conspiración", "ciencia ficción dura"],
+    "keywords": [
+      "física",
+      "contacto extraterrestre",
+      "conspiración",
+      "ciencia ficción dura"
+    ],
     "rating": 7.5,
-    "poster_url": "",
-    "platforms_mx": ["netflix"]
+    "poster_url": "https://static.tvmaze.com/uploads/images/original_untouched/652/1631884.jpg",
+    "platforms_mx": [
+      "netflix"
+    ]
   },
   {
     "id": "tv:202555",
@@ -682,12 +1251,24 @@
     "media_type": "tv",
     "year": 2023,
     "runtime_minutes": 50,
-    "genres": ["Ciencia ficción", "Drama", "Misterio"],
+    "genres": [
+      "Ciencia ficción",
+      "Drama",
+      "Misterio"
+    ],
     "overview": "En un futuro tóxico y en ruinas, miles de personas viven en un gigantesco silo subterráneo sin saber por qué fue construido ni quién lo controla.",
-    "keywords": ["distopía", "misterio", "subterráneo", "rebelión", "suspenso"],
+    "keywords": [
+      "distopía",
+      "misterio",
+      "subterráneo",
+      "rebelión",
+      "suspenso"
+    ],
     "rating": 8.2,
-    "poster_url": "",
-    "platforms_mx": ["apple_tv"]
+    "poster_url": "https://static.tvmaze.com/uploads/images/original_untouched/631/1577677.jpg",
+    "platforms_mx": [
+      "apple_tv"
+    ]
   },
   {
     "id": "tv:95479",
@@ -697,12 +1278,25 @@
     "media_type": "tv",
     "year": 2020,
     "runtime_minutes": 24,
-    "genres": ["Animación", "Acción", "Fantasía"],
+    "genres": [
+      "Animación",
+      "Acción",
+      "Fantasía"
+    ],
     "overview": "Un estudiante de secundaria se traga un talismán maldito y se une a una escuela secreta de hechiceros para combatir maldiciones sobrenaturales.",
-    "keywords": ["anime", "shonen", "acción rápida", "sobrenatural", "corta duración"],
+    "keywords": [
+      "anime",
+      "shonen",
+      "acción rápida",
+      "sobrenatural",
+      "corta duración"
+    ],
     "rating": 8.6,
     "poster_url": "https://image.tmdb.org/t/p/w500/hFWP5HkbVEe40hrXgtCeQxoccHE.jpg",
-    "platforms_mx": ["netflix", "prime"]
+    "platforms_mx": [
+      "netflix",
+      "prime"
+    ]
   },
   {
     "id": "tv:1429",
@@ -712,12 +1306,26 @@
     "media_type": "tv",
     "year": 2013,
     "runtime_minutes": 24,
-    "genres": ["Animación", "Acción", "Drama", "Fantasía"],
+    "genres": [
+      "Animación",
+      "Acción",
+      "Drama",
+      "Fantasía"
+    ],
     "overview": "La humanidad vive encerrada tras enormes murallas para protegerse de gigantes devoradores de humanos, hasta que un ataque cambia su destino.",
-    "keywords": ["anime", "épica", "misterio", "supervivencia", "corta duración"],
+    "keywords": [
+      "anime",
+      "épica",
+      "misterio",
+      "supervivencia",
+      "corta duración"
+    ],
     "rating": 8.7,
     "poster_url": "https://image.tmdb.org/t/p/w500/hTP1DtLGFamjfu8WqjnuQdP1n4i.jpg",
-    "platforms_mx": ["prime", "netflix"]
+    "platforms_mx": [
+      "prime",
+      "netflix"
+    ]
   },
   {
     "id": "tv:126308",
@@ -727,12 +1335,23 @@
     "media_type": "tv",
     "year": 2024,
     "runtime_minutes": 60,
-    "genres": ["Drama", "Historia", "Acción"],
+    "genres": [
+      "Drama",
+      "Historia",
+      "Acción"
+    ],
     "overview": "En el Japón feudal de 1600, un navegante inglés naufraga y se ve envuelto en las intrigas políticas de un poderoso señor feudal.",
-    "keywords": ["japón feudal", "samuráis", "intriga política", "épica histórica"],
+    "keywords": [
+      "japón feudal",
+      "samuráis",
+      "intriga política",
+      "épica histórica"
+    ],
     "rating": 8.5,
     "poster_url": "https://image.tmdb.org/t/p/w500/7O4iVfOMQmdCSxhOg1WnzG1AgYT.jpg",
-    "platforms_mx": ["disney"]
+    "platforms_mx": [
+      "disney"
+    ]
   },
   {
     "id": "tv:94997",
@@ -742,11 +1361,23 @@
     "media_type": "tv",
     "year": 2022,
     "runtime_minutes": 62,
-    "genres": ["Fantasía", "Drama", "Acción"],
+    "genres": [
+      "Fantasía",
+      "Drama",
+      "Acción"
+    ],
     "overview": "Ambientada 200 años antes de Game of Thrones, narra la guerra civil dentro de la Casa Targaryen por la sucesión al Trono de Hierro.",
-    "keywords": ["dragones", "fantasía oscura", "política", "realeza", "épica"],
+    "keywords": [
+      "dragones",
+      "fantasía oscura",
+      "política",
+      "realeza",
+      "épica"
+    ],
     "rating": 8.4,
     "poster_url": "https://image.tmdb.org/t/p/w500/t9XkeE7HzOsdQcDDDapDYh8Rrmt.jpg",
-    "platforms_mx": ["max"]
+    "platforms_mx": [
+      "max"
+    ]
   }
 ]
