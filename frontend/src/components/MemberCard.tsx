@@ -1,5 +1,7 @@
-import { Clock, Trash2, User } from "lucide-react";
-import type { ParticipantDraft, TitleItem } from "../types";
+import { ChevronDown, ChevronUp, X } from "lucide-react";
+import { useState } from "react";
+import type { MediaTypeFilter, ParticipantDraft, TitleItem } from "../types";
+import { Poster } from "./Poster";
 import { TitleSearch } from "./TitleSearch";
 
 interface MemberCardProps {
@@ -7,16 +9,18 @@ interface MemberCardProps {
   index: number;
   availableGenres: string[];
   canRemove: boolean;
+  mediaTypeFilter: MediaTypeFilter;
+  onChangeMediaType: (value: MediaTypeFilter) => void;
   onUpdate: (updated: ParticipantDraft) => void;
   onRemove: () => void;
 }
 
 const RUNTIME_OPTIONS: { label: string; value: number | null }[] = [
   { label: "Sin límite", value: null },
-  { label: "Máx 60 min (Series/Cortas)", value: 60 },
-  { label: "Máx 105 min", value: 105 },
-  { label: "Máx 125 min", value: 125 },
-  { label: "Máx 150 min", value: 150 },
+  { label: "60 min", value: 60 },
+  { label: "105 min", value: 105 },
+  { label: "125 min", value: 125 },
+  { label: "150 min", value: 150 },
 ];
 
 export function MemberCard({
@@ -24,20 +28,24 @@ export function MemberCard({
   index,
   availableGenres,
   canRemove,
+  mediaTypeFilter,
+  onChangeMediaType,
   onUpdate,
   onRemove,
 }: MemberCardProps) {
-  const handleAddTitle = (title: TitleItem) => {
-    if (member.favorites.length >= 3) return;
-    if (member.favorites.some((f) => f.id === title.id)) return;
-    onUpdate({ ...member, favorites: [...member.favorites, title] });
-  };
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
-  const handleRemoveTitle = (titleId: string) => {
-    onUpdate({
-      ...member,
-      favorites: member.favorites.filter((f) => f.id !== titleId),
-    });
+  const handleToggleTitle = (title: TitleItem) => {
+    const exists = member.favorites.some((f) => f.id === title.id);
+    if (exists) {
+      onUpdate({
+        ...member,
+        favorites: member.favorites.filter((f) => f.id !== title.id),
+      });
+      return;
+    }
+    if (member.favorites.length >= 3) return;
+    onUpdate({ ...member, favorites: [...member.favorites, title] });
   };
 
   const toggleAvoidGenre = (genre: string) => {
@@ -50,103 +58,168 @@ export function MemberCard({
     });
   };
 
-  return (
-    <article className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-900/70 p-4 shadow-lg">
-      <div className="space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex flex-1 items-center gap-2">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-500/15 text-xs font-bold text-amber-400">
-              <User className="h-3.5 w-3.5" />
-            </span>
-            <input
-              type="text"
-              value={member.name}
-              onChange={(e) => onUpdate({ ...member, name: e.target.value })}
-              placeholder={`Persona ${index + 1}`}
-              maxLength={40}
-              className="w-full rounded-lg border border-transparent bg-slate-950/60 px-2.5 py-1 text-sm font-semibold text-slate-100 focus:border-amber-500 focus:outline-none"
-            />
-          </div>
-          {canRemove && (
-            <button
-              type="button"
-              aria-label={`Eliminar a ${member.name || `Persona ${index + 1}`}`}
-              onClick={onRemove}
-              className="rounded-lg p-1.5 text-slate-500 transition hover:bg-red-500/10 hover:text-red-400"
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
-          )}
-        </div>
+  const runtimeLabel =
+    member.maxRuntimeMinutes !== null ? `Máx ${member.maxRuntimeMinutes} min` : "Sin límite";
+  const genresSummary =
+    member.avoidedGenres.length > 0
+      ? `Sin ${member.avoidedGenres.slice(0, 2).join(", ")}${
+          member.avoidedGenres.length > 2 ? ` +${member.avoidedGenres.length - 2}` : ""
+        }`
+      : "Todos los géneros";
 
-        <div>
-          <div className="mb-1.5 flex items-center justify-between">
-            <label className="text-xs font-medium text-slate-300">
-              Títulos favoritos ({member.favorites.length}/3)
-            </label>
-            <span
-              className={`text-[11px] ${
-                member.favorites.length >= 2 ? "text-emerald-400" : "text-amber-400"
-              }`}
-            >
-              {member.favorites.length >= 2 ? "Listo" : "Mínimo 2"}
-            </span>
-          </div>
-          <TitleSearch
-            selectedTitles={member.favorites}
-            onAddTitle={handleAddTitle}
-            onRemoveTitle={handleRemoveTitle}
+  return (
+    <section className="space-y-5 pt-4">
+      {/* Editable name row */}
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex-1">
+          <label htmlFor={`name-${member.id}`} className="sr-only">
+            Nombre del integrante
+          </label>
+          <input
+            id={`name-${member.id}`}
+            type="text"
+            value={member.name}
+            onChange={(e) => onUpdate({ ...member, name: e.target.value })}
+            placeholder={`Persona ${index + 1}`}
+            maxLength={40}
+            className="w-full border-b border-transparent bg-transparent py-1 text-lg font-semibold text-[#F4F6F8] placeholder:text-[#667788] focus:border-[#00E054] focus:outline-none"
           />
         </div>
-
-        <div>
-          <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-slate-300">
-            <Clock className="h-3.5 w-3.5 text-slate-400" />
-            Duración máxima
-          </label>
-          <select
-            value={member.maxRuntimeMinutes ?? ""}
-            onChange={(e) =>
-              onUpdate({
-                ...member,
-                maxRuntimeMinutes: e.target.value ? Number(e.target.value) : null,
-              })
-            }
-            className="w-full rounded-xl border border-slate-700/80 bg-slate-950 px-3 py-2 text-xs text-slate-200 focus:border-amber-500 focus:outline-none"
+        {canRemove && (
+          <button
+            type="button"
+            onClick={onRemove}
+            className="text-xs font-medium text-[#99AABB] transition hover:text-[#F05252]"
           >
-            {RUNTIME_OPTIONS.map((opt) => (
-              <option key={opt.label} value={opt.value ?? ""}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+            Quitar persona
+          </button>
+        )}
+      </div>
+
+      {/* 3 numbered 2:3 favorite slots */}
+      <div className="space-y-2">
+        <div className="flex items-baseline justify-between">
+          <span className="text-xs font-medium text-[#99AABB]">
+            Elige 2 o 3 títulos que te gusten
+          </span>
+          <span
+            className={`text-xs font-medium ${
+              member.favorites.length >= 2 ? "text-[#00E054]" : "text-[#99AABB]"
+            }`}
+          >
+            {member.favorites.length} de 3 elegidos
+          </span>
         </div>
 
-        <div>
-          <label className="mb-1.5 block text-xs font-medium text-slate-300">
-            Géneros a evitar
-          </label>
-          <div className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto pr-1">
-            {availableGenres.map((genre) => {
-              const avoided = member.avoidedGenres.includes(genre);
+        <div className="flex items-center gap-3">
+          {[0, 1, 2].map((slotIdx) => {
+            const fav = member.favorites[slotIdx];
+            if (fav) {
               return (
-                <button
-                  key={genre}
-                  type="button"
-                  onClick={() => toggleAvoidGenre(genre)}
-                  className={`rounded-full border px-2.5 py-0.5 text-[11px] transition ${
-                    avoided
-                      ? "border-rose-500/50 bg-rose-500/20 text-rose-200 line-through"
-                      : "border-slate-800 bg-slate-950 text-slate-400 hover:border-slate-700 hover:text-slate-200"
-                  }`}
-                >
-                  {genre}
-                </button>
+                <div key={fav.id} className="relative w-14 shrink-0 sm:w-16">
+                  <Poster item={fav} compact />
+                  <button
+                    type="button"
+                    aria-label={`Quitar ${fav.title}`}
+                    onClick={() => handleToggleTitle(fav)}
+                    className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-[#2C3440] bg-[#14181C] text-[#F4F6F8] hover:border-[#F05252] hover:text-[#F05252]"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
               );
-            })}
-          </div>
+            }
+            return (
+              <div
+                key={`empty-${slotIdx}`}
+                className="flex aspect-[2/3] w-14 shrink-0 items-center justify-center rounded-[3px] border border-dashed border-[#2C3440] text-xs font-semibold text-[#667788] sm:w-16"
+              >
+                {slotIdx + 1}
+              </div>
+            );
+          })}
         </div>
       </div>
-    </article>
+
+      {/* Progressive disclosure for optional runtime & avoided genres */}
+      <div className="border-y border-[#2C3440]">
+        <button
+          type="button"
+          onClick={() => setFiltersOpen((prev) => !prev)}
+          aria-expanded={filtersOpen}
+          className="flex w-full items-center justify-between py-3 text-left text-xs transition hover:text-[#F4F6F8]"
+        >
+          <span className="font-medium text-[#F4F6F8]">Filtros opcionales</span>
+          <span className="flex items-center gap-2 text-[#99AABB]">
+            <span className="truncate">
+              {runtimeLabel} · {genresSummary}
+            </span>
+            {filtersOpen ? (
+              <ChevronUp className="h-4 w-4 shrink-0" />
+            ) : (
+              <ChevronDown className="h-4 w-4 shrink-0" />
+            )}
+          </span>
+        </button>
+
+        {filtersOpen && (
+          <div className="space-y-4 border-t border-[#2C3440] py-4">
+            <div className="space-y-2">
+              <span className="block text-xs font-medium text-[#99AABB]">Duración máxima</span>
+              <div className="flex flex-wrap gap-1.5">
+                {RUNTIME_OPTIONS.map((opt) => {
+                  const active = member.maxRuntimeMinutes === opt.value;
+                  return (
+                    <button
+                      key={opt.label}
+                      type="button"
+                      onClick={() => onUpdate({ ...member, maxRuntimeMinutes: opt.value })}
+                      className={`rounded-[4px] border px-2.5 py-1 text-xs font-medium transition ${
+                        active
+                          ? "border-[#00E054] bg-[#00E054]/15 text-[#00E054]"
+                          : "border-[#2C3440] text-[#99AABB] hover:border-[#455468] hover:text-[#F4F6F8]"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <span className="block text-xs font-medium text-[#99AABB]">Géneros a evitar</span>
+              <div className="flex flex-wrap gap-1.5">
+                {availableGenres.map((genre) => {
+                  const avoided = member.avoidedGenres.includes(genre);
+                  return (
+                    <button
+                      key={genre}
+                      type="button"
+                      onClick={() => toggleAvoidGenre(genre)}
+                      className={`rounded-[4px] border px-2.5 py-1 text-xs transition ${
+                        avoided
+                          ? "border-[#F05252]/70 bg-[#F05252]/10 text-[#F05252] line-through"
+                          : "border-[#2C3440] text-[#99AABB] hover:border-[#455468] hover:text-[#F4F6F8]"
+                      }`}
+                    >
+                      {genre}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Browsable 2:3 Poster Grid Picker */}
+      <TitleSearch
+        selectedTitles={member.favorites}
+        onToggleTitle={handleToggleTitle}
+        mediaTypeFilter={mediaTypeFilter}
+        onChangeMediaType={onChangeMediaType}
+      />
+    </section>
   );
 }

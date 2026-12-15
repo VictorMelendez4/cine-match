@@ -10,12 +10,12 @@ export const PLATFORM_LABELS: Record<PlatformId, string> = {
   apple_tv: "Apple TV",
 };
 
-export const PLATFORM_COLORS: Record<PlatformId, string> = {
-  netflix: "bg-red-600/20 text-red-300 border-red-500/40",
-  prime: "bg-sky-600/20 text-sky-300 border-sky-500/40",
-  max: "bg-indigo-600/20 text-indigo-300 border-indigo-500/40",
-  disney: "bg-blue-600/20 text-blue-300 border-blue-500/40",
-  apple_tv: "bg-zinc-600/30 text-zinc-200 border-zinc-400/40",
+export const PLATFORM_DOT_COLORS: Record<PlatformId, string> = {
+  netflix: "bg-[#E50914]",
+  prime: "bg-[#00A8E1]",
+  max: "bg-[#3B82F6]",
+  disney: "bg-[#40BCF4]",
+  apple_tv: "bg-[#D4DCE4]",
 };
 
 export interface TitleItem {

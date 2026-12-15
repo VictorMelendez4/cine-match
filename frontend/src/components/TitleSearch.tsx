@@ -1,120 +1,158 @@
-import { Film, Loader2, Search, Tv, X } from "lucide-react";
+import { Check, Loader2, Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { searchTitles } from "../api/client";
-import type { TitleItem } from "../types";
+import type { MediaTypeFilter, TitleItem } from "../types";
+import { Poster } from "./Poster";
 
 interface TitleSearchProps {
   selectedTitles: TitleItem[];
-  onAddTitle: (title: TitleItem) => void;
-  onRemoveTitle: (titleId: string) => void;
+  onToggleTitle: (title: TitleItem) => void;
+  mediaTypeFilter: MediaTypeFilter;
+  onChangeMediaType: (value: MediaTypeFilter) => void;
   maxSelections?: number;
 }
 
 export function TitleSearch({
   selectedTitles,
-  onAddTitle,
-  onRemoveTitle,
+  onToggleTitle,
+  mediaTypeFilter,
+  onChangeMediaType,
   maxSelections = 3,
 }: TitleSearchProps) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<TitleItem[]>([]);
-  const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
 
+  const selectedIds = new Set(selectedTitles.map((t) => t.id));
   const isFull = selectedTitles.length >= maxSelections;
 
   useEffect(() => {
-    if (!isOpen || isFull) return;
+    let cancelled = false;
     const handle = setTimeout(async () => {
       setLoading(true);
       try {
-        const res = await searchTitles(query);
-        const chosenIds = new Set(selectedTitles.map((t) => t.id));
-        setResults(res.results.filter((item) => !chosenIds.has(item.id)));
+        const res = await searchTitles(query, mediaTypeFilter, 24);
+        if (!cancelled) {
+          setResults(res.results);
+        }
       } catch {
-        setResults([]);
+        if (!cancelled) {
+          setResults([]);
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
-    }, 200);
-    return () => clearTimeout(handle);
-  }, [query, isOpen, isFull, selectedTitles]);
+    }, query ? 180 : 0);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(handle);
+    };
+  }, [query, mediaTypeFilter]);
 
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap gap-1.5">
-        {selectedTitles.map((item) => (
-          <span
-            key={item.id}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-200"
-          >
-            {item.media_type === "movie" ? (
-              <Film className="h-3 w-3 shrink-0" />
-            ) : (
-              <Tv className="h-3 w-3 shrink-0" />
-            )}
-            <span className="max-w-[170px] truncate">{item.title}</span>
-            <button
-              type="button"
-              aria-label={`Quitar ${item.title}`}
-              onClick={() => onRemoveTitle(item.id)}
-              className="rounded p-0.5 text-amber-300/70 hover:bg-amber-500/20 hover:text-amber-100"
-            >
-              <X className="h-3 w-3" />
-            </button>
-          </span>
-        ))}
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="relative flex flex-1 items-center border-b border-[#2C3440] focus-within:border-[#00E054]">
+          <Search className="pointer-events-none h-4 w-4 shrink-0 text-[#667788]" />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Buscar película o serie..."
+            aria-label="Buscar película o serie"
+            className="w-full bg-transparent py-2 pr-7 pl-2.5 text-sm text-[#F4F6F8] placeholder:text-[#667788] focus:outline-none"
+          />
+          {loading ? (
+            <Loader2 className="absolute right-1 h-4 w-4 animate-spin text-[#00E054]" />
+          ) : (
+            query && (
+              <button
+                type="button"
+                aria-label="Limpiar búsqueda"
+                onClick={() => setQuery("")}
+                className="absolute right-0.5 rounded p-1 text-[#667788] hover:text-[#F4F6F8]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )
+          )}
+        </div>
+
+        <div className="flex items-center gap-4 border-b border-[#2C3440] text-xs">
+          {(
+            [
+              { id: "all", label: "Todo" },
+              { id: "movie", label: "Películas" },
+              { id: "tv", label: "Series" },
+            ] as const
+          ).map((tab) => {
+            const active = mediaTypeFilter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => onChangeMediaType(tab.id)}
+                className={`-mb-px border-b-2 pb-2 font-medium transition ${
+                  active
+                    ? "border-[#00E054] text-[#F4F6F8]"
+                    : "border-transparent text-[#667788] hover:text-[#99AABB]"
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {!isFull && (
-        <div className="relative">
-          <div className="relative flex items-center">
-            <Search className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-slate-400" />
-            <input
-              type="text"
-              value={query}
-              onFocus={() => setIsOpen(true)}
-              onBlur={() => setTimeout(() => setIsOpen(false), 180)}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setIsOpen(true);
-              }}
-              placeholder="Busca 2–3 títulos que amas (ej. Inception, Coco, Dark)..."
-              className="w-full rounded-xl border border-slate-700/80 bg-slate-950 py-2 pr-8 pl-9 text-xs text-slate-100 placeholder:text-slate-500 focus:border-amber-500 focus:outline-none"
-            />
-            {loading && (
-              <Loader2 className="absolute right-3 h-3.5 w-3.5 animate-spin text-amber-400" />
-            )}
-          </div>
-
-          {isOpen && results.length > 0 && (
-            <ul className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 p-1 shadow-2xl">
-              {results.map((item) => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      onAddTitle(item);
-                      setQuery("");
-                      setIsOpen(false);
-                    }}
-                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs hover:bg-slate-800"
-                  >
-                    <div className="min-w-0 pr-2">
-                      <p className="truncate font-medium text-slate-100">{item.title}</p>
-                      <p className="truncate text-[11px] text-slate-400">
-                        {item.year} · {item.genres.slice(0, 2).join(", ")} · {item.runtime_minutes} min
-                      </p>
-                    </div>
-                    <span className="shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">
-                      {item.media_type === "movie" ? "Película" : "Serie"}
+      {results.length === 0 && !loading ? (
+        <p className="py-6 text-center text-xs text-[#667788]">
+          No encontramos títulos para esa búsqueda.
+        </p>
+      ) : (
+        <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5 md:grid-cols-6">
+          {results.map((item) => {
+            const isSelected = selectedIds.has(item.id);
+            const disabled = isFull && !isSelected;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                disabled={disabled}
+                onClick={() => onToggleTitle(item)}
+                aria-pressed={isSelected}
+                className={`group text-left transition focus:outline-none ${
+                  disabled ? "cursor-not-allowed opacity-45" : "cursor-pointer"
+                }`}
+              >
+                <div
+                  className={`relative rounded-[3px] transition ${
+                    isSelected
+                      ? "ring-2 ring-[#00E054]"
+                      : "group-hover:ring-1 group-hover:ring-[#99AABB]/60"
+                  }`}
+                >
+                  <Poster item={item} />
+                  {isSelected && (
+                    <span className="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#00E054] text-[#07160B] shadow">
+                      <Check className="h-3 w-3 stroke-[3]" />
                     </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+                  )}
+                </div>
+                <p
+                  className={`mt-1.5 truncate text-[12px] font-medium ${
+                    isSelected ? "text-[#00E054]" : "text-[#F4F6F8]"
+                  }`}
+                >
+                  {item.title}
+                </p>
+                <p className="text-[11px] text-[#667788]">{item.year}</p>
+              </button>
+            );
+          })}
         </div>
       )}
     </div>

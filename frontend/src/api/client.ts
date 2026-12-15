@@ -27,12 +27,13 @@ export async function fetchCatalogMeta(): Promise<CatalogMetaResponse> {
 
 export async function searchTitles(
   query: string,
-  mediaType: MediaTypeFilter = "all"
+  mediaType: MediaTypeFilter = "all",
+  limit = 24
 ): Promise<{ results: TitleItem[]; mode: "demo" | "tmdb" }> {
   const params = new URLSearchParams({
     q: query,
     media_type: mediaType,
-    limit: "12",
+    limit: String(limit),
   });
   const res = await fetch(`/api/search?${params.toString()}`);
   if (!res.ok) {

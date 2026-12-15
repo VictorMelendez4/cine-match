@@ -59,7 +59,7 @@ async def get_meta() -> CatalogMetaResponse:
 async def search_titles(
     q: Annotated[str, Query(max_length=100)] = "",
     media_type: Annotated[MediaTypeFilter, Query()] = "all",
-    limit: Annotated[int, Query(ge=1, le=30)] = 15,
+    limit: Annotated[int, Query(ge=1, le=50)] = 15,
 ) -> SearchResponse:
     """Search movies and series in TMDB or offline Mexico demo catalog."""
     results, mode = await catalog_client.search_titles(q, media_type=media_type, limit=limit)

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import App from "../src/App";
 import { Top5Results } from "../src/components/Top5Results";
@@ -6,8 +6,35 @@ import type { RecommendResponse } from "../src/types";
 
 vi.stubGlobal(
   "fetch",
-  vi.fn(() =>
-    Promise.resolve({
+  vi.fn((input: string | URL) => {
+    const url = String(input);
+    if (url.includes("/api/search")) {
+      return Promise.resolve({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            mode: "demo",
+            results: [
+              {
+                id: "movie:27205",
+                tmdb_id: 27205,
+                title: "El Origen (Inception)",
+                original_title: "Inception",
+                media_type: "movie",
+                year: 2010,
+                runtime_minutes: 148,
+                genres: ["Ciencia ficción", "Acción"],
+                overview: "Ladrón de sueños.",
+                keywords: ["sueños"],
+                rating: 8.4,
+                poster_url: "",
+                platforms_mx: ["max", "prime"],
+              },
+            ],
+          }),
+      });
+    }
+    return Promise.resolve({
       ok: true,
       json: () =>
         Promise.resolve({
@@ -22,30 +49,46 @@ vi.stubGlobal(
           mode: "demo",
           total_demo_titles: 35,
         }),
-    })
-  )
+    });
+  })
 );
 
 describe("App", () => {
-  it("renders CineMatch MX header and allows adding up to 5 participants", () => {
+  it("renders tabbed participant bar and allows adding participants up to 5", async () => {
     render(<App />);
     expect(screen.getByText(/CineMatch/i)).toBeInTheDocument();
-    expect(screen.getByText(/Integrantes de la sesión \(2\/5\)/i)).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Persona 1/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Persona 2/i })).toBeInTheDocument();
 
     const addBtn = screen.getByRole("button", { name: /Agregar persona/i });
     fireEvent.click(addBtn);
-    expect(screen.getByText(/Integrantes de la sesión \(3\/5\)/i)).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(screen.getByRole("tab", { name: /Persona 3/i })).toBeInTheDocument();
+    });
   });
 
-  it("shows validation alert when trying to recommend without 2 favorite titles", () => {
+  it("shows validation alert when clicking Ver Top 5 without 2 favorite titles", async () => {
     render(<App />);
-    const submitBtn = screen.getByRole("button", {
-      name: /Encontrar Top 5 para el Grupo/i,
-    });
+    const submitBtn = screen.getByRole("button", { name: /Ver Top 5/i });
     fireEvent.click(submitBtn);
     expect(
-      screen.getByText(/Cada integrante debe tener nombre y entre 2 y 3 títulos favoritos/i)
+      await screen.findByText(/Cada integrante necesita nombre y al menos 2 títulos elegidos/i)
     ).toBeInTheDocument();
+  });
+
+  it("expands optional filters on demand and selects a poster from grid", async () => {
+    render(<App />);
+    const toggleFilters = screen.getByRole("button", { name: /Filtros opcionales/i });
+    fireEvent.click(toggleFilters);
+    expect(screen.getByText(/Duración máxima/i)).toBeInTheDocument();
+    expect(screen.getByText(/Géneros a evitar/i)).toBeInTheDocument();
+
+    const posterButton = await screen.findByRole("button", {
+      name: /El Origen \(Inception\)/i,
+    });
+    fireEvent.click(posterButton);
+    expect(screen.getByText("1 de 3 elegidos")).toBeInTheDocument();
   });
 });
 
@@ -95,7 +138,7 @@ describe("Top5Results", () => {
     };
 
     render(<Top5Results data={mockData} />);
-    expect(screen.getByText(/La Llegada \(Arrival\)/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /La Llegada \(Arrival\)/i })).toBeInTheDocument();
     expect(screen.getByText("88.5%")).toBeInTheDocument();
     expect(screen.getByText("Prime Video")).toBeInTheDocument();
     expect(screen.getByText(/Afín a 'Interestelar'/i)).toBeInTheDocument();
