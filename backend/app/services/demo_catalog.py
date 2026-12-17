@@ -4,13 +4,18 @@ from pathlib import Path
 
 from app.models.schemas import MediaTypeFilter, TitleItem
 
-DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "mx_demo_catalog.json"
+_BASE_DATA_DIR = (Path(__file__).resolve().parent.parent / "data").resolve()
+DATA_PATH = (_BASE_DATA_DIR / "mx_demo_catalog.json").resolve()
+if DATA_PATH.parent != _BASE_DATA_DIR:
+    raise RuntimeError("Ruta de catálogo demo fuera del directorio permitido.")
 
 
 @lru_cache(maxsize=1)
 def get_all_demo_titles() -> list[TitleItem]:
-    """Load and cache the curated offline Mexico streaming catalog."""
+    """Load, schema-validate, and cache the curated offline Mexico streaming catalog."""
     raw_items = json.loads(DATA_PATH.read_text(encoding="utf-8"))
+    if not isinstance(raw_items, list):
+        raise ValueError("El catálogo demo debe ser una lista JSON válida.")
     return [TitleItem.model_validate(item) for item in raw_items]
 
 
@@ -24,7 +29,7 @@ def search_demo_titles(
     media_type: MediaTypeFilter = "all",
     limit: int = 15,
 ) -> list[TitleItem]:
-    """Case-insensitive substring search across title, original title, genres, and keywords."""
+    """Case-insensitive substring search across titles, credits, genres, keywords, and overview."""
     q = query.strip().lower()
     items = get_all_demo_titles()
 
@@ -38,12 +43,14 @@ def search_demo_titles(
     for item in items:
         title_l = item.title.lower()
         orig_l = item.original_title.lower()
+        director_l = item.director.lower()
+        cast_l = " ".join(item.cast).lower()
         genres_l = " ".join(item.genres).lower()
         keywords_l = " ".join(item.keywords).lower()
 
         if title_l.startswith(q) or orig_l.startswith(q):
             scored.append((3, item))
-        elif q in title_l or q in orig_l:
+        elif q in title_l or q in orig_l or q in director_l or q in cast_l:
             scored.append((2, item))
         elif q in genres_l or q in keywords_l or q in item.overview.lower():
             scored.append((1, item))

@@ -21,6 +21,18 @@
       "nolan",
       "realidad"
     ],
+    "director": "Christopher Nolan",
+    "cast": [
+      "Leonardo DiCaprio",
+      "Joseph Gordon-Levitt",
+      "Elliot Page"
+    ],
+    "mood_tags": [
+      "para pensar",
+      "tensa",
+      "épica"
+    ],
+    "original_language": "en",
     "rating": 8.4,
     "poster_url": "https://image.tmdb.org/t/p/w500/oYuLEt3zVCKq57qu2F8dT7NIa6f.jpg",
     "platforms_mx": [
@@ -50,6 +62,18 @@
       "supervivencia",
       "nolan"
     ],
+    "director": "Christopher Nolan",
+    "cast": [
+      "Matthew McConaughey",
+      "Anne Hathaway",
+      "Jessica Chastain"
+    ],
+    "mood_tags": [
+      "épica",
+      "para pensar",
+      "visual"
+    ],
+    "original_language": "en",
     "rating": 8.4,
     "poster_url": "https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg",
     "platforms_mx": [
@@ -80,6 +104,18 @@
       "juvenil",
       "cómics"
     ],
+    "director": "Bob Persichetti",
+    "cast": [
+      "Shameik Moore",
+      "Jake Johnson",
+      "Hailee Steinfeld"
+    ],
+    "mood_tags": [
+      "visual",
+      "divertida",
+      "épica"
+    ],
+    "original_language": "en",
     "rating": 8.4,
     "poster_url": "https://image.tmdb.org/t/p/w500/iiZZdoQBEYBv6id8su7ImL0oCbD.jpg",
     "platforms_mx": [
@@ -109,6 +145,18 @@
       "destino",
       "acción"
     ],
+    "director": "Joaquim Dos Santos",
+    "cast": [
+      "Shameik Moore",
+      "Hailee Steinfeld",
+      "Oscar Isaac"
+    ],
+    "mood_tags": [
+      "visual",
+      "épica",
+      "tensa"
+    ],
+    "original_language": "en",
     "rating": 8.4,
     "poster_url": "https://image.tmdb.org/t/p/w500/8Vt6mWEReuy4Of61Lnj5Xj704m8.jpg",
     "platforms_mx": [
@@ -137,6 +185,18 @@
       "corea",
       "giro inesperado"
     ],
+    "director": "Bong Joon-ho",
+    "cast": [
+      "Song Kang-ho",
+      "Lee Sun-kyun",
+      "Cho Yeo-jeong"
+    ],
+    "mood_tags": [
+      "tensa",
+      "para pensar",
+      "oscura"
+    ],
+    "original_language": "ko",
     "rating": 8.5,
     "poster_url": "https://image.tmdb.org/t/p/w500/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg",
     "platforms_mx": [
@@ -166,6 +226,18 @@
       "artes marciales",
       "emotiva"
     ],
+    "director": "Daniel Kwan",
+    "cast": [
+      "Michelle Yeoh",
+      "Stephanie Hsu",
+      "Ke Huy Quan"
+    ],
+    "mood_tags": [
+      "épica",
+      "divertida",
+      "para pensar"
+    ],
+    "original_language": "en",
     "rating": 7.8,
     "poster_url": "https://image.tmdb.org/t/p/w500/w3LxiVYdWWRvEVdn5RYq6jIqkb1.jpg",
     "platforms_mx": [
@@ -196,6 +268,18 @@
       "ingenioso",
       "familia"
     ],
+    "director": "Rian Johnson",
+    "cast": [
+      "Daniel Craig",
+      "Ana de Armas",
+      "Chris Evans"
+    ],
+    "mood_tags": [
+      "ligera",
+      "misterio",
+      "divertida"
+    ],
+    "original_language": "en",
     "rating": 7.8,
     "poster_url": "https://image.tmdb.org/t/p/w500/pThyQovXQrw2m0s9x82twj48Jq4.jpg",
     "platforms_mx": [
@@ -225,6 +309,18 @@
       "robo",
       "amistad"
     ],
+    "director": "Wes Anderson",
+    "cast": [
+      "Ralph Fiennes",
+      "Tony Revolori",
+      "Saoirse Ronan"
+    ],
+    "mood_tags": [
+      "ligera",
+      "visual",
+      "nostalgia"
+    ],
+    "original_language": "en",
     "rating": 8.1,
     "poster_url": "https://image.tmdb.org/t/p/w500/eWdyYQreja6JGCzqHWXpWHDrrPo.jpg",
     "platforms_mx": [
@@ -254,6 +350,18 @@
       "pixar",
       "emotiva"
     ],
+    "director": "Lee Unkrich",
+    "cast": [
+      "Anthony Gonzalez",
+      "Gael García Bernal",
+      "Benjamin Bratt"
+    ],
+    "mood_tags": [
+      "ligera",
+      "familiar",
+      "nostalgia"
+    ],
+    "original_language": "en",
     "rating": 8.2,
     "poster_url": "https://image.tmdb.org/t/p/w500/gGEsBPAijhVUFoiNpgZXqRVWJt2.jpg",
     "platforms_mx": [
@@ -282,6 +390,18 @@
       "música",
       "reflexiva"
     ],
+    "director": "Pete Docter",
+    "cast": [
+      "Jamie Foxx",
+      "Tina Fey",
+      "Graham Norton"
+    ],
+    "mood_tags": [
+      "ligera",
+      "para pensar",
+      "feel-good"
+    ],
+    "original_language": "en",
     "rating": 8.1,
     "poster_url": "https://image.tmdb.org/t/p/w500/hm58Jw4Lw8OIeECIq5qyPYhAeRJ.jpg",
     "platforms_mx": [
@@ -309,6 +429,18 @@
       "cerebral",
       "emotiva"
     ],
+    "director": "Denis Villeneuve",
+    "cast": [
+      "Amy Adams",
+      "Jeremy Renner",
+      "Forest Whitaker"
+    ],
+    "mood_tags": [
+      "para pensar",
+      "filosófica",
+      "visual"
+    ],
+    "original_language": "en",
     "rating": 7.9,
     "poster_url": "https://image.tmdb.org/t/p/w500/x2FJsf1ElAgr63Y3PNPtJrcmpoe.jpg",
     "platforms_mx": [
@@ -337,6 +469,18 @@
       "villeneuve",
       "profecía"
     ],
+    "director": "Denis Villeneuve",
+    "cast": [
+      "Timothée Chalamet",
+      "Rebecca Ferguson",
+      "Oscar Isaac"
+    ],
+    "mood_tags": [
+      "épica",
+      "visual",
+      "para pensar"
+    ],
+    "original_language": "en",
     "rating": 7.8,
     "poster_url": "https://image.tmdb.org/t/p/w500/d5NXSklXo0qyIYkgV94XAgMIckC.jpg",
     "platforms_mx": [
@@ -364,6 +508,18 @@
       "villeneuve",
       "acción"
     ],
+    "director": "Denis Villeneuve",
+    "cast": [
+      "Timothée Chalamet",
+      "Zendaya",
+      "Rebecca Ferguson"
+    ],
+    "mood_tags": [
+      "épica",
+      "visual",
+      "espectacular"
+    ],
+    "original_language": "en",
     "rating": 8.2,
     "poster_url": "https://image.tmdb.org/t/p/w500/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg",
     "platforms_mx": [
@@ -393,6 +549,18 @@
       "amor",
       "baile"
     ],
+    "director": "Damien Chazelle",
+    "cast": [
+      "Ryan Gosling",
+      "Emma Stone",
+      "John Legend"
+    ],
+    "mood_tags": [
+      "nostalgia",
+      "visual",
+      "ligera"
+    ],
+    "original_language": "en",
     "rating": 7.9,
     "poster_url": "https://image.tmdb.org/t/p/w500/uDO8zWDhfWwoFdKS4fzkUJt0Rf0.jpg",
     "platforms_mx": [
@@ -420,6 +588,18 @@
       "tensión",
       "perfeccionismo"
     ],
+    "director": "Damien Chazelle",
+    "cast": [
+      "Miles Teller",
+      "J.K. Simmons",
+      "Paul Reiser"
+    ],
+    "mood_tags": [
+      "tensa",
+      "psicológica",
+      "adrenalina"
+    ],
+    "original_language": "en",
     "rating": 8.4,
     "poster_url": "https://image.tmdb.org/t/p/w500/7fn624j5lj3xTme2SgiLCeuedmO.jpg",
     "platforms_mx": [
@@ -447,6 +627,18 @@
       "hipnosis",
       "jordan peele"
     ],
+    "director": "Jordan Peele",
+    "cast": [
+      "Daniel Kaluuya",
+      "Allison Williams",
+      "Bradley Whitford"
+    ],
+    "mood_tags": [
+      "tensa",
+      "psicológica",
+      "para pensar"
+    ],
+    "original_language": "en",
     "rating": 7.6,
     "poster_url": "https://image.tmdb.org/t/p/w500/tFXcEccSQMf3lfhfXKSU9iRBpa3.jpg",
     "platforms_mx": [
@@ -474,8 +666,20 @@
       "ocultismo",
       "trauma familiar"
     ],
+    "director": "Ari Aster",
+    "cast": [
+      "Toni Collette",
+      "Alex Wolff",
+      "Milly Shapiro"
+    ],
+    "mood_tags": [
+      "tensa",
+      "oscura",
+      "psicológica"
+    ],
+    "original_language": "en",
     "rating": 7.3,
-    "poster_url": "https://m.media-amazon.com/images/M/MV5BNTEyZGQwODctYWJjZi00NjFmLTg3YmEtMzlhNjljOGZhMWMyXkEyXkFqcGc@._V1_.jpg",
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BNTEyZGQwODctYWJjZi00NjFmLTg3YmEtMzlhNjljOGZhMWMyXkEyXkFqcGc@._V1_QL75_UX500_.jpg",
     "platforms_mx": [
       "max",
       "prime"
@@ -502,6 +706,18 @@
       "monstruos",
       "corta duración"
     ],
+    "director": "John Krasinski",
+    "cast": [
+      "Emily Blunt",
+      "John Krasinski",
+      "Millicent Simmonds"
+    ],
+    "mood_tags": [
+      "tensa",
+      "suspenso",
+      "corta duración"
+    ],
+    "original_language": "en",
     "rating": 7.4,
     "poster_url": "https://image.tmdb.org/t/p/w500/nAU74GmpUk7t5iklEp3bufwDq4n.jpg",
     "platforms_mx": [
@@ -530,6 +746,18 @@
       "vehículos",
       "acción pura"
     ],
+    "director": "George Miller",
+    "cast": [
+      "Tom Hardy",
+      "Charlize Theron",
+      "Nicholas Hoult"
+    ],
+    "mood_tags": [
+      "épica",
+      "visual",
+      "adrenalina"
+    ],
+    "original_language": "en",
     "rating": 7.6,
     "poster_url": "https://image.tmdb.org/t/p/w500/8tZYtuWezp8JbcsvHYO0O46tFbo.jpg",
     "platforms_mx": [
@@ -557,6 +785,18 @@
       "neón",
       "ritmo rápido"
     ],
+    "director": "Chad Stahelski",
+    "cast": [
+      "Keanu Reeves",
+      "Michael Nyqvist",
+      "Alfie Allen"
+    ],
+    "mood_tags": [
+      "tensa",
+      "adrenalina",
+      "corta duración"
+    ],
+    "original_language": "en",
     "rating": 7.4,
     "poster_url": "https://image.tmdb.org/t/p/w500/fZPSd91yGE9fCcCe6OoQr6E3Bev.jpg",
     "platforms_mx": [
@@ -583,11 +823,24 @@
       "nostalgia",
       "trabajo en equipo"
     ],
+    "director": "Joseph Kosinski",
+    "cast": [
+      "Tom Cruise",
+      "Miles Teller",
+      "Jennifer Connelly"
+    ],
+    "mood_tags": [
+      "épica",
+      "adrenalina",
+      "nostalgia"
+    ],
+    "original_language": "en",
     "rating": 8.2,
     "poster_url": "https://image.tmdb.org/t/p/w500/62HCnUTziyWcpDaBO2i1DX17ljH.jpg",
     "platforms_mx": [
       "netflix",
-      "prime"
+      "prime",
+      "paramount"
     ]
   },
   {
@@ -611,6 +864,18 @@
       "identidad",
       "musical"
     ],
+    "director": "Greta Gerwig",
+    "cast": [
+      "Margot Robbie",
+      "Ryan Gosling",
+      "America Ferrera"
+    ],
+    "mood_tags": [
+      "ligera",
+      "divertida",
+      "visual"
+    ],
+    "original_language": "en",
     "rating": 7.0,
     "poster_url": "https://image.tmdb.org/t/p/w500/iuFNMS8U5cb6xfzi51Dbkovj7vM.jpg",
     "platforms_mx": [
@@ -637,6 +902,18 @@
       "nolan",
       "dilema moral"
     ],
+    "director": "Christopher Nolan",
+    "cast": [
+      "Cillian Murphy",
+      "Emily Blunt",
+      "Robert Downey Jr."
+    ],
+    "mood_tags": [
+      "para pensar",
+      "tensa",
+      "épica"
+    ],
+    "original_language": "en",
     "rating": 8.1,
     "poster_url": "https://image.tmdb.org/t/p/w500/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg",
     "platforms_mx": [
@@ -663,6 +940,18 @@
       "ligera",
       "corta duración"
     ],
+    "director": "Max Barbakow",
+    "cast": [
+      "Andy Samberg",
+      "Cristin Milioti",
+      "J.K. Simmons"
+    ],
+    "mood_tags": [
+      "ligera",
+      "divertida",
+      "corta duración"
+    ],
+    "original_language": "en",
     "rating": 7.4,
     "poster_url": "https://image.tmdb.org/t/p/w500/yf5IuMW6GHghu39kxA0oFx7Bxmj.jpg",
     "platforms_mx": [
@@ -690,6 +979,18 @@
       "tensión",
       "supervivencia"
     ],
+    "director": "Sam Mendes",
+    "cast": [
+      "George MacKay",
+      "Dean-Charles Chapman",
+      "Mark Strong"
+    ],
+    "mood_tags": [
+      "tensa",
+      "épica",
+      "visual"
+    ],
+    "original_language": "en",
     "rating": 8.0,
     "poster_url": "https://image.tmdb.org/t/p/w500/iZf0KyrE25z1sage4SYFLCCrMi9.jpg",
     "platforms_mx": [
@@ -719,6 +1020,18 @@
       "divertida",
       "familia"
     ],
+    "director": "Domee Shi",
+    "cast": [
+      "Rosalie Chiang",
+      "Sandra Oh",
+      "Ava Morse"
+    ],
+    "mood_tags": [
+      "ligera",
+      "familiar",
+      "divertida"
+    ],
+    "original_language": "en",
     "rating": 7.4,
     "poster_url": "https://image.tmdb.org/t/p/w500/qsdjk9oAKSQMWs0Vt5Pyfh6O4GZ.jpg",
     "platforms_mx": [
@@ -746,6 +1059,18 @@
       "actuación",
       "tensión"
     ],
+    "director": "Todd Phillips",
+    "cast": [
+      "Joaquin Phoenix",
+      "Robert De Niro",
+      "Zazie Beetz"
+    ],
+    "mood_tags": [
+      "tensa",
+      "psicológica",
+      "oscura"
+    ],
+    "original_language": "en",
     "rating": 8.2,
     "poster_url": "https://image.tmdb.org/t/p/w500/udDclJoHjfjb8Ekgsd4FDteOkCU.jpg",
     "platforms_mx": [
@@ -773,6 +1098,18 @@
       "superación",
       "oscar"
     ],
+    "director": "Sian Heder",
+    "cast": [
+      "Emilia Jones",
+      "Eugenio Derbez",
+      "Marlee Matlin"
+    ],
+    "mood_tags": [
+      "feel-good",
+      "ligera",
+      "familiar"
+    ],
+    "original_language": "en",
     "rating": 8.0,
     "poster_url": "https://image.tmdb.org/t/p/w500/BzVjmm8l23rPsijLiNLUzuQtyd.jpg",
     "platforms_mx": [
@@ -801,6 +1138,18 @@
       "marvel",
       "acción"
     ],
+    "director": "Jon Watts",
+    "cast": [
+      "Tom Holland",
+      "Zendaya",
+      "Benedict Cumberbatch"
+    ],
+    "mood_tags": [
+      "épica",
+      "nostalgia",
+      "divertida"
+    ],
+    "original_language": "en",
     "rating": 8.0,
     "poster_url": "https://image.tmdb.org/t/p/w500/1g0dhYtq4irTY1GPXvft6k4YLjm.jpg",
     "platforms_mx": [
@@ -830,6 +1179,18 @@
       "colorida",
       "corta duración"
     ],
+    "director": "Aaron Horvath",
+    "cast": [
+      "Chris Pratt",
+      "Anya Taylor-Joy",
+      "Jack Black"
+    ],
+    "mood_tags": [
+      "ligera",
+      "familiar",
+      "nostalgia"
+    ],
+    "original_language": "en",
     "rating": 7.6,
     "poster_url": "https://image.tmdb.org/t/p/w500/qNBAXBIQlnOThrVvA6mA2B5ggV6.jpg",
     "platforms_mx": [
@@ -838,7 +1199,7 @@
     ]
   },
   {
-    "id": "movie:426063",
+    "id": "movie:55",
     "tmdb_id": 426063,
     "title": "Amores Perros",
     "original_title": "Amores perros",
@@ -857,10 +1218,23 @@
       "cine mexicano",
       "cruda"
     ],
+    "director": "Alejandro González Iñárritu",
+    "cast": [
+      "Gael García Bernal",
+      "Emilio Echevarría",
+      "Goya Toledo"
+    ],
+    "mood_tags": [
+      "tensa",
+      "clásico",
+      "oscura"
+    ],
+    "original_language": "es",
     "rating": 7.6,
-    "poster_url": "https://m.media-amazon.com/images/M/MV5BODE3MWE3YTUtMzAyNC00YmIwLWIwZmQtMzA5OTFiNmE0Y2IzXkEyXkFqcGc@._V1_.jpg",
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BODE3MWE3YTUtMzAyNC00YmIwLWIwZmQtMzA5OTFiNmE0Y2IzXkEyXkFqcGc@._V1_QL75_UX500_.jpg",
     "platforms_mx": [
-      "netflix"
+      "netflix",
+      "vix"
     ]
   },
   {
@@ -882,6 +1256,18 @@
       "cine mexicano",
       "intimista"
     ],
+    "director": "Alfonso Cuarón",
+    "cast": [
+      "Yalitza Aparicio",
+      "Marina de Tavira",
+      "Diego Cortina Autrey"
+    ],
+    "mood_tags": [
+      "para pensar",
+      "visual",
+      "nostalgia"
+    ],
+    "original_language": "es",
     "rating": 7.7,
     "poster_url": "https://image.tmdb.org/t/p/w500/dtIIyQyALk57ko5bjac7hi01YQ.jpg",
     "platforms_mx": [
@@ -910,6 +1296,18 @@
       "psicológico",
       "conspiración"
     ],
+    "director": "Ben Stiller",
+    "cast": [
+      "Adam Scott",
+      "Zach Cherry",
+      "Britt Lower"
+    ],
+    "mood_tags": [
+      "para pensar",
+      "tensa",
+      "misterio"
+    ],
+    "original_language": "en",
     "rating": 8.4,
     "poster_url": "https://image.tmdb.org/t/p/w500/lFf6LLrQjYldcZItzOkGmMMigP7.jpg",
     "platforms_mx": [
@@ -937,6 +1335,18 @@
       "amistad",
       "corta duración"
     ],
+    "director": "Bill Lawrence",
+    "cast": [
+      "Jason Sudeikis",
+      "Hannah Waddingham",
+      "Brett Goldstein"
+    ],
+    "mood_tags": [
+      "ligera",
+      "feel-good",
+      "divertida"
+    ],
+    "original_language": "en",
     "rating": 8.4,
     "poster_url": "https://image.tmdb.org/t/p/w500/5fhZdwP1DVJ0FyVH6vrFdHwpXIn.jpg",
     "platforms_mx": [
@@ -964,6 +1374,18 @@
       "ritmo intenso",
       "corta duración"
     ],
+    "director": "Christopher Storer",
+    "cast": [
+      "Jeremy Allen White",
+      "Ayo Edebiri",
+      "Ebon Moss-Bachrach"
+    ],
+    "mood_tags": [
+      "tensa",
+      "corta duración",
+      "adrenalina"
+    ],
+    "original_language": "en",
     "rating": 8.3,
     "poster_url": "https://image.tmdb.org/t/p/w500/sHFlbKS3WLqMnp9t2ghADIJFnuQ.jpg",
     "platforms_mx": [
@@ -992,6 +1414,18 @@
       "emotiva",
       "vínculo"
     ],
+    "director": "Craig Mazin",
+    "cast": [
+      "Pedro Pascal",
+      "Bella Ramsey",
+      "Gabriel Luna"
+    ],
+    "mood_tags": [
+      "tensa",
+      "épica",
+      "oscura"
+    ],
+    "original_language": "en",
     "rating": 8.6,
     "poster_url": "https://image.tmdb.org/t/p/w500/uKvVjHNqB5VmOrdxqAt2F7J78ED.jpg",
     "platforms_mx": [
@@ -1020,6 +1454,18 @@
       "oscuro",
       "paradoja"
     ],
+    "director": "Baran bo Odar",
+    "cast": [
+      "Louis Hofmann",
+      "Lisa Vicari",
+      "Andreas Pietschmann"
+    ],
+    "mood_tags": [
+      "para pensar",
+      "tensa",
+      "misterio"
+    ],
+    "original_language": "de",
     "rating": 8.4,
     "poster_url": "https://image.tmdb.org/t/p/w500/apbrbWs8M9lyOpJYU5WXrpFbk1Z.jpg",
     "platforms_mx": [
@@ -1048,6 +1494,18 @@
       "arte visual",
       "drama"
     ],
+    "director": "Christian Linke",
+    "cast": [
+      "Hailee Steinfeld",
+      "Ella Purnell",
+      "Kevin Alejandro"
+    ],
+    "mood_tags": [
+      "visual",
+      "épica",
+      "tensa"
+    ],
+    "original_language": "en",
     "rating": 8.7,
     "poster_url": "https://static.tvmaze.com/uploads/images/original_untouched/536/1340287.jpg",
     "platforms_mx": [
@@ -1075,6 +1533,18 @@
       "humor negro",
       "videojuegos"
     ],
+    "director": "Jonathan Nolan",
+    "cast": [
+      "Ella Purnell",
+      "Aaron Moten",
+      "Walton Goggins"
+    ],
+    "mood_tags": [
+      "divertida",
+      "épica",
+      "aventura"
+    ],
+    "original_language": "en",
     "rating": 8.3,
     "poster_url": "https://image.tmdb.org/t/p/w500/AnsSKR9LuK0T9bAOcPVA3PUvyWj.jpg",
     "platforms_mx": [
@@ -1103,6 +1573,18 @@
       "acción",
       "corporaciones"
     ],
+    "director": "Eric Kripke",
+    "cast": [
+      "Karl Urban",
+      "Jack Quaid",
+      "Antony Starr"
+    ],
+    "mood_tags": [
+      "tensa",
+      "divertida",
+      "oscura"
+    ],
+    "original_language": "en",
     "rating": 8.5,
     "poster_url": "https://image.tmdb.org/t/p/w500/2zmTngn1tYC1AvfnrFLhxeD82hz.jpg",
     "platforms_mx": [
@@ -1129,6 +1611,18 @@
       "familia millonaria",
       "intriga"
     ],
+    "director": "Jesse Armstrong",
+    "cast": [
+      "Brian Cox",
+      "Jeremy Strong",
+      "Sarah Snook"
+    ],
+    "mood_tags": [
+      "tensa",
+      "para pensar",
+      "humor"
+    ],
+    "original_language": "en",
     "rating": 8.5,
     "poster_url": "https://image.tmdb.org/t/p/w500/7HW47XbkNQ5fiwQFYGWdw9gs144.jpg",
     "platforms_mx": [
@@ -1156,6 +1650,18 @@
       "obra maestra",
       "suspenso"
     ],
+    "director": "Vince Gilligan",
+    "cast": [
+      "Bryan Cranston",
+      "Aaron Paul",
+      "Anna Gunn"
+    ],
+    "mood_tags": [
+      "tensa",
+      "clásico",
+      "oscura"
+    ],
+    "original_language": "en",
     "rating": 8.9,
     "poster_url": "https://image.tmdb.org/t/p/w500/ztkUQFLlC19CCMYHW9o1zWhJRNq.jpg",
     "platforms_mx": [
@@ -1183,6 +1689,18 @@
       "grogu",
       "espacio"
     ],
+    "director": "Jon Favreau",
+    "cast": [
+      "Pedro Pascal",
+      "Carl Weathers",
+      "Giancarlo Esposito"
+    ],
+    "mood_tags": [
+      "aventura",
+      "épica",
+      "ligera"
+    ],
+    "original_language": "en",
     "rating": 8.4,
     "poster_url": "https://image.tmdb.org/t/p/w500/eU1i6eHXlzMOlEq0ku1Rzq7Y4wA.jpg",
     "platforms_mx": [
@@ -1211,6 +1729,18 @@
       "nostalgia",
       "misterio"
     ],
+    "director": "Matt Duffer",
+    "cast": [
+      "Millie Bobby Brown",
+      "Finn Wolfhard",
+      "Winona Ryder"
+    ],
+    "mood_tags": [
+      "nostalgia",
+      "misterio",
+      "aventura"
+    ],
+    "original_language": "en",
     "rating": 8.6,
     "poster_url": "https://image.tmdb.org/t/p/w500/49WJfeN0moxb9IPfGn8AIqMGskD.jpg",
     "platforms_mx": [
@@ -1237,6 +1767,18 @@
       "conspiración",
       "ciencia ficción dura"
     ],
+    "director": "David Benioff",
+    "cast": [
+      "Jess Hong",
+      "Liam Cunningham",
+      "Eiza González"
+    ],
+    "mood_tags": [
+      "para pensar",
+      "misterio",
+      "épica"
+    ],
+    "original_language": "en",
     "rating": 7.5,
     "poster_url": "https://static.tvmaze.com/uploads/images/original_untouched/652/1631884.jpg",
     "platforms_mx": [
@@ -1264,6 +1806,18 @@
       "rebelión",
       "suspenso"
     ],
+    "director": "Graham Yost",
+    "cast": [
+      "Rebecca Ferguson",
+      "Common",
+      "Tim Robbins"
+    ],
+    "mood_tags": [
+      "misterio",
+      "tensa",
+      "para pensar"
+    ],
+    "original_language": "en",
     "rating": 8.2,
     "poster_url": "https://static.tvmaze.com/uploads/images/original_untouched/631/1577677.jpg",
     "platforms_mx": [
@@ -1291,11 +1845,24 @@
       "sobrenatural",
       "corta duración"
     ],
+    "director": "Sunghoo Park",
+    "cast": [
+      "Junya Enoki",
+      "Yuma Uchida",
+      "Asami Seto"
+    ],
+    "mood_tags": [
+      "adrenalina",
+      "épica",
+      "corta duración"
+    ],
+    "original_language": "ja",
     "rating": 8.6,
     "poster_url": "https://image.tmdb.org/t/p/w500/hFWP5HkbVEe40hrXgtCeQxoccHE.jpg",
     "platforms_mx": [
       "netflix",
-      "prime"
+      "prime",
+      "crunchyroll"
     ]
   },
   {
@@ -1320,11 +1887,24 @@
       "supervivencia",
       "corta duración"
     ],
+    "director": "Tetsurō Araki",
+    "cast": [
+      "Yuki Kaji",
+      "Yui Ishikawa",
+      "Marina Inoue"
+    ],
+    "mood_tags": [
+      "épica",
+      "tensa",
+      "misterio"
+    ],
+    "original_language": "ja",
     "rating": 8.7,
     "poster_url": "https://image.tmdb.org/t/p/w500/hTP1DtLGFamjfu8WqjnuQdP1n4i.jpg",
     "platforms_mx": [
       "prime",
-      "netflix"
+      "netflix",
+      "crunchyroll"
     ]
   },
   {
@@ -1347,6 +1927,18 @@
       "intriga política",
       "épica histórica"
     ],
+    "director": "Rachel Kondo",
+    "cast": [
+      "Hiroyuki Sanada",
+      "Cosmo Jarvis",
+      "Anna Sawai"
+    ],
+    "mood_tags": [
+      "épica",
+      "visual",
+      "tensa"
+    ],
+    "original_language": "en",
     "rating": 8.5,
     "poster_url": "https://image.tmdb.org/t/p/w500/7O4iVfOMQmdCSxhOg1WnzG1AgYT.jpg",
     "platforms_mx": [
@@ -1374,10 +1966,489 @@
       "realeza",
       "épica"
     ],
+    "director": "Ryan Condal",
+    "cast": [
+      "Matt Smith",
+      "Emma D'Arcy",
+      "Olivia Cooke"
+    ],
+    "mood_tags": [
+      "épica",
+      "tensa",
+      "oscura"
+    ],
+    "original_language": "en",
     "rating": 8.4,
     "poster_url": "https://image.tmdb.org/t/p/w500/t9XkeE7HzOsdQcDDDapDYh8Rrmt.jpg",
     "platforms_mx": [
       "max"
+    ]
+  },
+  {
+    "id": "movie:1391",
+    "tmdb_id": 1398,
+    "title": "Y Tu Mamá También",
+    "original_title": "Y Tu Mamá También",
+    "media_type": "movie",
+    "year": 2001,
+    "runtime_minutes": 106,
+    "genres": [
+      "Drama",
+      "Romance",
+      "Comedia"
+    ],
+    "overview": "Dos jóvenes mexicanos emprenden un viaje por carretera hacia una playa secreta en Oaxaca acompañados de una mujer mayor.",
+    "keywords": [
+      "méxico",
+      "viaje",
+      "juventud",
+      "culto",
+      "corta duración"
+    ],
+    "director": "Alfonso Cuarón",
+    "cast": [
+      "Gael García Bernal",
+      "Diego Luna",
+      "Maribel Verdú"
+    ],
+    "mood_tags": [
+      "nostalgia",
+      "clásico",
+      "para pensar"
+    ],
+    "original_language": "es",
+    "rating": 7.5,
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BNTRmZmNlMjktZDRkMi00OGNjLWJkZGUtMDljNDViMGE3MjNhXkEyXkFqcGc@._V1_QL75_UX500_.jpg",
+    "platforms_mx": [
+      "vix",
+      "mubi"
+    ]
+  },
+  {
+    "id": "movie:1417",
+    "tmdb_id": 1417,
+    "title": "El Laberinto del Fauno",
+    "original_title": "El laberinto del fauno",
+    "media_type": "movie",
+    "year": 2006,
+    "runtime_minutes": 118,
+    "genres": [
+      "Fantasía",
+      "Drama",
+      "Terror"
+    ],
+    "overview": "En la España de posguerra, una niña descubre un laberinto subterráneo habitado por criaturas fantásticas y oscuras.",
+    "keywords": [
+      "fantasía oscura",
+      "fábula",
+      "posguerra",
+      "visual"
+    ],
+    "director": "Guillermo del Toro",
+    "cast": [
+      "Ivana Baquero",
+      "Sergi López",
+      "Maribel Verdú"
+    ],
+    "mood_tags": [
+      "visual",
+      "oscura",
+      "para pensar"
+    ],
+    "original_language": "es",
+    "rating": 7.8,
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BOTc1NTAxMWItMWFlNy00MmU2LTkwMTMtNzMwOTg5OTQ5YTFiXkEyXkFqcGc@._V1_QL75_UX500_.jpg",
+    "platforms_mx": [
+      "vix",
+      "prime"
+    ]
+  },
+  {
+    "id": "movie:372058",
+    "tmdb_id": 372058,
+    "title": "Your Name (Kimi no Na wa.)",
+    "original_title": "君の名は。",
+    "media_type": "movie",
+    "year": 2016,
+    "runtime_minutes": 106,
+    "genres": [
+      "Animación",
+      "Romance",
+      "Drama",
+      "Fantasía"
+    ],
+    "overview": "Dos adolescentes desconocidos en Japón descubren que intercambian sus cuerpos misteriosamente mientras un cometa se acerca.",
+    "keywords": [
+      "anime",
+      "tiempo",
+      "destino",
+      "visual",
+      "corta duración"
+    ],
+    "director": "Makoto Shinkai",
+    "cast": [
+      "Ryunosuke Kamiki",
+      "Mone Kamishiraishi"
+    ],
+    "mood_tags": [
+      "visual",
+      "nostalgia",
+      "feel-good"
+    ],
+    "original_language": "ja",
+    "rating": 8.5,
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BMjI1ODZkYTgtYTY3Yy00ZTJkLWFkOTgtZDUyYWM4MzQwNjk0XkEyXkFqcGc@._V1_QL75_UX500_.jpg",
+    "platforms_mx": [
+      "crunchyroll",
+      "netflix"
+    ]
+  },
+  {
+    "id": "tv:120089",
+    "tmdb_id": 120089,
+    "title": "SPY x FAMILY",
+    "original_title": "SPY×FAMILY",
+    "media_type": "tv",
+    "year": 2022,
+    "runtime_minutes": 24,
+    "genres": [
+      "Animación",
+      "Comedia",
+      "Acción",
+      "Familia"
+    ],
+    "overview": "Un espía debe formar una familia falsa para cumplir una misión secreta, sin saber que su esposa es asesina y su hija es telépata.",
+    "keywords": [
+      "anime",
+      "espías",
+      "familia",
+      "comedia",
+      "corta duración"
+    ],
+    "director": "Kazuhiro Furuhashi",
+    "cast": [
+      "Takuya Eguchi",
+      "Atsumi Tanezaki",
+      "Saori Hayami"
+    ],
+    "mood_tags": [
+      "ligera",
+      "divertida",
+      "feel-good"
+    ],
+    "original_language": "ja",
+    "rating": 8.6,
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BZDkwNjc0NWEtNzJlOC00N2YwLTk4MjktZGFlZDE2Y2QzOWI0XkEyXkFqcGc@._V1_QL75_UX500_.jpg",
+    "platforms_mx": [
+      "crunchyroll",
+      "netflix"
+    ]
+  },
+  {
+    "id": "tv:85937",
+    "tmdb_id": 85937,
+    "title": "Demon Slayer (Kimetsu no Yaiba)",
+    "original_title": "鬼滅の刃",
+    "media_type": "tv",
+    "year": 2019,
+    "runtime_minutes": 24,
+    "genres": [
+      "Animación",
+      "Acción",
+      "Fantasía"
+    ],
+    "overview": "Tanjiro emprende un peligroso camino para vengar a su familia y devolverle la humanidad a su hermana Nezuko.",
+    "keywords": [
+      "anime",
+      "espadas",
+      "hermanos",
+      "visual",
+      "corta duración"
+    ],
+    "director": "Haruo Sotozaki",
+    "cast": [
+      "Natsuki Hanae",
+      "Akari Kitō",
+      "Hiro Shimono"
+    ],
+    "mood_tags": [
+      "épica",
+      "visual",
+      "adrenalina"
+    ],
+    "original_language": "ja",
+    "rating": 8.7,
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BMWU1OGEwNmQtNGM3MS00YTYyLThmYmMtN2FjYzQzNzNmNTE0XkEyXkFqcGc@._V1_QL75_UX500_.jpg",
+    "platforms_mx": [
+      "crunchyroll",
+      "netflix"
+    ]
+  },
+  {
+    "id": "movie:353081",
+    "tmdb_id": 447365,
+    "title": "Misión Imposible: Repercusión",
+    "original_title": "Mission: Impossible - Fallout",
+    "media_type": "movie",
+    "year": 2018,
+    "runtime_minutes": 147,
+    "genres": [
+      "Acción",
+      "Aventura",
+      "Thriller"
+    ],
+    "overview": "Ethan Hunt y su equipo del FMI corren contra el reloj tras una misión fallida para evitar una catástrofe nuclear.",
+    "keywords": [
+      "espías",
+      "persecuciones",
+      "adrenalina",
+      "acción"
+    ],
+    "director": "Christopher McQuarrie",
+    "cast": [
+      "Tom Cruise",
+      "Henry Cavill",
+      "Rebecca Ferguson"
+    ],
+    "mood_tags": [
+      "tensa",
+      "adrenalina",
+      "épica"
+    ],
+    "original_language": "en",
+    "rating": 7.4,
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BZmUwZTg2YmMtMmZjOS00ZDYwLWI2ZDgtZDcyY2ZmMWMwZDdlXkEyXkFqcGc@._V1_QL75_UX500_.jpg",
+    "platforms_mx": [
+      "paramount",
+      "netflix"
+    ]
+  },
+  {
+    "id": "movie:37165",
+    "tmdb_id": 9472,
+    "title": "El Show de Truman",
+    "original_title": "The Truman Show",
+    "media_type": "movie",
+    "year": 1998,
+    "runtime_minutes": 103,
+    "genres": [
+      "Comedia",
+      "Drama",
+      "Ciencia ficción"
+    ],
+    "overview": "Un hombre descubre poco a poco que toda su vida ha sido transmitida en vivo como el reality show más grande del mundo.",
+    "keywords": [
+      "medios",
+      "sátira",
+      "identidad",
+      "culto",
+      "corta duración"
+    ],
+    "director": "Peter Weir",
+    "cast": [
+      "Jim Carrey",
+      "Laura Linney",
+      "Ed Harris"
+    ],
+    "mood_tags": [
+      "para pensar",
+      "clásico",
+      "nostalgia"
+    ],
+    "original_language": "en",
+    "rating": 8.1,
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BNzA3ZjZlNzYtMTdjMy00NjMzLTk5ZGYtMTkyYzNiOGM1YmM3XkEyXkFqcGc@._V1_QL75_UX500_.jpg",
+    "platforms_mx": [
+      "paramount",
+      "prime"
+    ]
+  },
+  {
+    "id": "tv:117488",
+    "tmdb_id": 117376,
+    "title": "Yellowjackets",
+    "original_title": "Yellowjackets",
+    "media_type": "tv",
+    "year": 2021,
+    "runtime_minutes": 56,
+    "genres": [
+      "Drama",
+      "Misterio",
+      "Thriller"
+    ],
+    "overview": "Un equipo juvenil de fútbol sobrevive a un accidente aéreo en el bosque y carga con un oscuro secreto veinticinco años después.",
+    "keywords": [
+      "supervivencia",
+      "misterio",
+      "psicológico",
+      "suspenso"
+    ],
+    "director": "Ashley Lyle",
+    "cast": [
+      "Melanie Lynskey",
+      "Christina Ricci",
+      "Juliette Lewis"
+    ],
+    "mood_tags": [
+      "tensa",
+      "oscura",
+      "misterio"
+    ],
+    "original_language": "en",
+    "rating": 7.6,
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BY2U2MmM2YjMtYjMxYS00OTAxLWExNGQtM2U0ZGFjNTM3MGI5XkEyXkFqcGc@._V1_QL75_UX500_.jpg",
+    "platforms_mx": [
+      "paramount",
+      "netflix"
+    ]
+  },
+  {
+    "id": "movie:965150",
+    "tmdb_id": 76600,
+    "title": "Aftersun",
+    "original_title": "Aftersun",
+    "media_type": "movie",
+    "year": 2022,
+    "runtime_minutes": 102,
+    "genres": [
+      "Drama"
+    ],
+    "overview": "Sophie recuerda las últimas vacaciones de verano que pasó junto a su joven padre veinte años atrás en Turquía.",
+    "keywords": [
+      "memoria",
+      "familia",
+      "cine de autor",
+      "corta duración"
+    ],
+    "director": "Charlotte Wells",
+    "cast": [
+      "Paul Mescal",
+      "Frankie Corio",
+      "Celia Rowlson-Hall"
+    ],
+    "mood_tags": [
+      "para pensar",
+      "nostalgia",
+      "cine de autor"
+    ],
+    "original_language": "en",
+    "rating": 7.7,
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BZWU5Y2MyZjQtNGVjYi00ZDRkLTk1MGYtYmNlMzI0MTFmNDU2XkEyXkFqcGc@._V1_QL75_UX500_.jpg",
+    "platforms_mx": [
+      "mubi"
+    ]
+  },
+  {
+    "id": "movie:843",
+    "tmdb_id": 152,
+    "title": "Deseando Amar (In the Mood for Love)",
+    "original_title": "花樣年華",
+    "media_type": "movie",
+    "year": 2000,
+    "runtime_minutes": 98,
+    "genres": [
+      "Drama",
+      "Romance"
+    ],
+    "overview": "En el Hong Kong de 1962, dos vecinos descubren que sus cónyuges tienen una aventura y desarrollan un vínculo íntimo y contenido.",
+    "keywords": [
+      "romance",
+      "clásico",
+      "visual",
+      "cine de autor",
+      "corta duración"
+    ],
+    "director": "Wong Kar-wai",
+    "cast": [
+      "Tony Leung Chiu-wai",
+      "Maggie Cheung"
+    ],
+    "mood_tags": [
+      "nostalgia",
+      "visual",
+      "clásico"
+    ],
+    "original_language": "zh",
+    "rating": 8.1,
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BN2Q4NjllMDgtOTk2Zi00YzM1LWJmOTMtNmRiZDgyZGJmMjQzXkEyXkFqcGc@._V1_QL75_UX500_.jpg",
+    "platforms_mx": [
+      "mubi"
+    ]
+  },
+  {
+    "id": "movie:193466",
+    "tmdb_id": 7345,
+    "title": "Nosotros los Nobles",
+    "original_title": "Nosotros los Nobles",
+    "media_type": "movie",
+    "year": 2013,
+    "runtime_minutes": 108,
+    "genres": [
+      "Comedia",
+      "Familia"
+    ],
+    "overview": "Un empresario millonario finge estar en bancarrota para darles una lección de humildad y trabajo a sus tres hijos consentidos.",
+    "keywords": [
+      "méxico",
+      "comedia familiar",
+      "sátira",
+      "ligera"
+    ],
+    "director": "Gary Alazraki",
+    "cast": [
+      "Gonzalo Vega",
+      "Luis Gerardo Méndez",
+      "Karla Souza"
+    ],
+    "mood_tags": [
+      "ligera",
+      "divertida",
+      "feel-good"
+    ],
+    "original_language": "es",
+    "rating": 7.1,
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BMTQ5MjQ0OTA4OF5BMl5BanBnXkFtZTcwNTkxODYyOQ@@._V1_QL75_UX500_.jpg",
+    "platforms_mx": [
+      "vix",
+      "max"
+    ]
+  },
+  {
+    "id": "movie:906126",
+    "tmdb_id": 49026,
+    "title": "La Sociedad de la Nieve",
+    "original_title": "La sociedad de la nieve",
+    "media_type": "movie",
+    "year": 2023,
+    "runtime_minutes": 144,
+    "genres": [
+      "Drama",
+      "Historia",
+      "Aventura"
+    ],
+    "overview": "Tras estrellarse su vuelo en los Andes en 1972, los sobrevivientes deben unir fuerzas para resistir en la montaña extrema.",
+    "keywords": [
+      "supervivencia",
+      "historia real",
+      "solidaridad",
+      "épica"
+    ],
+    "director": "J.A. Bayona",
+    "cast": [
+      "Enzo Vogrincic",
+      "Matías Recalt",
+      "Agustín Pardella"
+    ],
+    "mood_tags": [
+      "épica",
+      "tensa",
+      "para pensar"
+    ],
+    "original_language": "es",
+    "rating": 8.0,
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BODM1MWQ1MWUtMDM1ZS00ZjI3LTg4ZTMtNmI1ZDAwNmE4MTNiXkEyXkFqcGc@._V1_QL75_UX500_.jpg",
+    "platforms_mx": [
+      "netflix"
     ]
   }
 ]

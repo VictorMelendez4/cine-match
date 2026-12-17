@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-echo "Starting CineMatch Backend (FastAPI) on http://127.0.0.1:8000 ..."
+echo "Starting Tanda MX Backend (FastAPI) on http://127.0.0.1:8000 ..."
 (
   cd "$ROOT_DIR/backend"
   source .venv/bin/activate
@@ -11,7 +11,7 @@ echo "Starting CineMatch Backend (FastAPI) on http://127.0.0.1:8000 ..."
 ) &
 BACK_PID=$!
 
-echo "Starting CineMatch Frontend (Vite) on http://127.0.0.1:5173 ..."
+echo "Starting Tanda MX Frontend (Vite) on http://127.0.0.1:5173 ..."
 (
   cd "$ROOT_DIR/frontend"
   npm run dev

@@ -1,16 +1,16 @@
 [project]
-name = "cine-match-backend"
+name = "tanda-mx-backend"
 version = "0.1.0"
-description = "Group movie & series recommender for Mexico streaming platforms using vector embeddings and TMDB API."
+description = "Tanda MX group movie & series recommender for Mexico streaming platforms using vector embeddings and TMDB API."
 requires-python = ">=3.11"
 dependencies = [
-    "fastapi>=0.115.0",
-    "uvicorn[standard]>=0.32.0",
-    "pydantic>=2.9.0",
-    "pydantic-settings>=2.6.0",
-    "httpx>=0.27.0",
-    "numpy>=1.26.0",
-    "sentence-transformers>=3.0.0",
+    "fastapi>=0.168.1",
+    "uvicorn[standard]>=0.57.0",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
+    "httpx>=0.29.0",
+    "numpy>=2.5.0",
+    "sentence-transformers>=6.3.0",
 ]
 
 [project.optional-dependencies]
@@ -24,6 +24,7 @@ dev = [
 testpaths = ["tests"]
 pythonpath = ["."]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
 line-length = 100

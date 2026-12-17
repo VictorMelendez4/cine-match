@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-15T18:45:00Z",
+  "title": "Design System: Tanda MX",
+  "extensions": {
+    "colorMeta": {
+      "tungsten-amber": {
+        "role": "primary",
+        "displayName": "Tungsten Amber",
+        "canonical": "#e89b3c",
+        "tonalRamp": ["#2d1b06", "#58370c", "#895615", "#ba7621", "#e89b3c", "#f2ae52", "#f6c684", "#fbe2be"]
+      },
+      "terracotta-veto": {
+        "role": "error",
+        "displayName": "Terracotta Veto",
+        "canonical": "#e06352",
+        "tonalRamp": ["#2d110d", "#56221b", "#82342a", "#b0493b", "#e06352", "#ea8375", "#f2aba1", "#fad5cf"]
+      },
+      "espresso-ground": {
+        "role": "neutral",
+        "displayName": "Espresso Ground",
+        "canonical": "#13100e",
+        "tonalRamp": ["#13100e", "#1a1512", "#26201b", "#312822", "#4a3d34", "#9b8c7d", "#b9aa99", "#f5efe6"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Top 5 section heading." },
+      "headline": { "displayName": "Headline", "purpose": "Result titles and participant name input." },
+      "label": { "displayName": "Mono Data", "purpose": "Monumental ranks (01-05), match %, runtimes, and slot counters." }
+    },
+    "shadows": [],
+    "motion": [
+      { "name": "ease-console", "value": "cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "200ms subtle settle transition on Top 5 consensus view entrance." },
+      { "name": "color-shift", "value": "150ms ease", "purpose": "Tactile border and surface feedback on console controls." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Decision CTA",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Triggers group recommendation once all participants have 2-3 favorites.",
+      "html": "<button class=\"ds-btn-primary\">Ver Top 5</button>",
+      "css": ".ds-btn-primary { background: var(--sala-amber, #e89b3c); color: var(--sala-amber-ink, #1a1208); border: none; border-radius: 12px; padding: 10px 20px; font-family: 'Albert Sans', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.025em; cursor: pointer; transition: background-color 150ms ease; } .ds-btn-primary:hover { background: var(--sala-amber-hover, #f2ae52); } .ds-btn-primary:focus-visible { outline: 2px solid #e89b3c; outline-offset: 2px; }"
+    },
+    {
+      "name": "Platform Switch",
+      "kind": "chip",
+      "refersTo": "button-secondary",
+      "description": "Toggles a Mexico streaming platform directly on the canvas.",
+      "html": "<button class=\"ds-plat-chip\" aria-pressed=\"true\"><span class=\"ds-dot\"></span>Netflix</button>",
+      "css": ".ds-plat-chip { display: inline-flex; align-items: center; gap: 8px; background: var(--sala-elevated, #26201b); color: var(--sala-ink, #f5efe6); border: 1px solid var(--sala-hairline-strong, #4a3d34); border-radius: 8px; padding: 6px 12px; font-family: 'Albert Sans', sans-serif; font-size: 12px; font-weight: 600; cursor: pointer; transition: border-color 150ms ease, background-color 150ms ease; } .ds-plat-chip:hover { border-color: #e89b3c; } .ds-dot { width: 8px; height: 8px; border-radius: 9999px; background: #e50914; }"
+    },
+    {
+      "name": "Open Name Input",
+      "kind": "input",
+      "refersTo": "input-open",
+      "description": "Unboxed bottom-bordered field for naming each participant on the couch.",
+      "html": "<input class=\"ds-input-open\" type=\"text\" value=\"Ana\" />",
+      "css": ".ds-input-open { width: 100%; background: transparent; color: var(--sala-ink, #f5efe6); border: none; border-bottom: 1px solid var(--sala-hairline, #312822); padding: 6px 0; font-family: 'Albert Sans', sans-serif; font-size: 18px; font-weight: 700; caret-color: #e89b3c; transition: border-color 150ms ease; } .ds-input-open:focus-visible { outline: 2px solid #e89b3c; outline-offset: 2px; border-bottom-color: #e89b3c; }"
+    },
+    {
+      "name": "Hairline Channel Tabs",
+      "kind": "nav",
+      "refersTo": "surface-band",
+      "description": "Open hairline-anchored participant switcher with bottom active indicator.",
+      "html": "<nav class=\"ds-tablist\" role=\"tablist\"><button class=\"ds-tab-active\" role=\"tab\"><span class=\"ds-num\">1</span>Ana</button><button class=\"ds-tab\" role=\"tab\"><span>2</span>Diego</button></nav>",
+      "css": ".ds-tablist { display: flex; flex-wrap: wrap; gap: 16px; border-bottom: 1px solid var(--sala-hairline, #312822); } .ds-tab-active { display: inline-flex; align-items: center; gap: 8px; background: transparent; color: #f5efe6; border: none; border-bottom: 2px solid #e89b3c; padding: 10px 4px; font-size: 12px; font-weight: 600; } .ds-num { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 6px; background: #e89b3c; color: #1a1208; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; } .ds-tab { display: inline-flex; align-items: center; gap: 8px; background: transparent; color: #b9aa99; border: none; border-bottom: 2px solid transparent; padding: 10px 4px; font-size: 12px; font-weight: 600; }"
+    },
+    {
+      "name": "Unboxed Consensus Result Row",
+      "kind": "list-item",
+      "refersTo": "surface-band",
+      "description": "Hairline-divided recommendation row pairing monumental mono rank with fairness readout and borderless match rail.",
+      "html": "<li class=\"ds-result-row ds-result-featured\"><span class=\"ds-rank\">01</span><div class=\"ds-meta\"><h3>Silo</h3><p>63.8% · Mín. 58.7%</p></div></li>",
+      "css": ".ds-result-row { display: grid; grid-template-columns: auto 1fr; gap: 20px; padding: 20px; color: #f5efe6; border-bottom: 1px solid #312822; } .ds-result-featured { background: var(--sala-surface, #1a1512); } .ds-rank { font-family: 'JetBrains Mono', monospace; font-size: 40px; line-height: 1; font-weight: 700; color: #e89b3c; } .ds-meta h3 { margin: 0; font-size: 20px; font-weight: 700; } .ds-meta p { margin: 4px 0 0; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #b9aa99; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Consola de Sala Nocturna",
+    "overview": "Tanda MX is built for 2 to 5 people sitting on a living-room couch in dim evening light, passing one phone or laptop around to settle \"¿qué vemos hoy?\" across Mexico's streaming catalogs. Rather than borrowing the cool slate-blue solo diary aesthetic of Letterboxd or wrapping controls inside nested cards, the interface behaves like an unboxed, hairline-anchored warm espresso cinema console illuminated by tungsten amber.",
+    "keyCharacteristics": [
+      "Unboxed warm espresso-obsidian canvas (#13100e ground, #1a1512 subtle tonal band, #26201b active surface, #312822 hairlines) tuned for low-light living rooms.",
+      "Single tungsten-amber accent (#e89b3c) paired with warm bone text (#f5efe6) and terracotta (#e06352) reserved exclusively for vetoes and validation/error alerts.",
+      "Architectural JetBrains Mono tabular numerals (01–05 ranks, % match scores, runtimes, counts) contrasted with Albert Sans UI typography.",
+      "Zero Letterboxd DNA: custom interlocking split-aperture viewfinder BrandMark, zero circles, zero cool slate #14181C, zero #00E054 green, and zero three-dot motifs."
+    ],
+    "rules": [
+      { "name": "The One-Accent Console Rule", "body": "Only Tungsten Amber (#e89b3c) signals primary actions, selection, and positive consensus; Terracotta Veto (#e06352) appears strictly for avoided genres, remove-hover states, and validation alerts.", "section": "colors" },
+      { "name": "The Warm-Dark Ground Rule", "body": "Every dark surface carries a warm espresso undertone—never cool slate or blue-gray.", "section": "colors" },
+      { "name": "The Zero-Nested-Card Rule", "body": "Never nest bordered or elevated containers inside other bordered or elevated containers; use 1px #312822 hairlines, open grid spacing, and flat #1a1512 bands.", "section": "layout" },
+      { "name": "The Mono-For-Data-Only Rule", "body": "JetBrains Mono is reserved strictly for numbers, codes (MX), counts (2 de 3 elegidos), and rankings (01–05)—never for prose or general UI copy.", "section": "typography" },
+      { "name": "The No-Ghost-Shadow Rule", "body": "Elevation is declared once via 1px hairlines and flat value steps—never stack soft shadows or colored zero-offset glow halos onto containers.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do wrap interactive chip rows (PlatformSelector, ParticipantTabs) on narrow mobile screens so no control is clipped mid-label.",
+      "Do use the two-row header + body layout on <640px mobile in Top5Results so metadata and genres stay legible.",
+      "Do keep JetBrains Mono (tabular-nums) for every score, runtime, slot number, and rank numeral.",
+      "Do preserve keyboard :focus-visible outlines and at least 28px touch targets on overlay remove controls."
+    ],
+    "donts": [
+      "Don't nest cards inside cards, box tab rails around tabs, or wrap poster tiles and result rows in bordered cards.",
+      "Don't reintroduce Letterboxd colors (#14181C, #1C2228, #2C3440, #00E054, #00C030, #FF8000, #40BCF4) or the 3-dot mark anywhere.",
+      "Don't place kickers or eyebrows above headings, emoji icons in UI chrome, or decorative shadows on flat containers.",
+      "Don't display non-functional interactive toggles on the results screen or expose destructive reset actions (Ejemplo) inside the results header."
+    ]
+  }
+}

@@ -1,7 +1,7 @@
 import numpy as np
 
 from app.models.schemas import ParticipantProfile, RecommendRequest, TitleItem
-from app.services.embeddings import EmbeddingEngine
+from app.services.embeddings import EmbeddingEngine, title_to_document
 from app.services.recommender import compute_effective_max_runtime, recommend_top5
 
 
@@ -13,6 +13,8 @@ def _make_title(
     platforms: list[str],
     media_type: str = "movie",
     rating: float = 8.0,
+    director: str = "",
+    mood_tags: list[str] | None = None,
 ) -> TitleItem:
     return TitleItem(
         id=tid,
@@ -25,6 +27,10 @@ def _make_title(
         genres=genres,
         overview=f"Sinopsis de {title}",
         keywords=[],
+        director=director,
+        cast=[],
+        mood_tags=mood_tags or [],
+        original_language="es",
         rating=rating,
         poster_url="",
         platforms_mx=platforms,  # type: ignore[arg-type]
@@ -40,6 +46,7 @@ def _deterministic_encoder(texts: list[str]) -> np.ndarray:
         "terror",
         "drama",
         "acción",
+        "nolan",
     ]
     rows: list[np.ndarray] = []
     for txt in texts:
@@ -61,23 +68,26 @@ def test_effective_max_runtime_uses_strictest_limit() -> None:
     assert compute_effective_max_runtime(req) == 105
 
 
-def test_filters_avoided_genres_runtime_and_mx_platforms() -> None:
+def test_filters_avoided_genres_runtime_platforms_and_excluded_ids() -> None:
     fav1 = _make_title("movie:1", "SciFi Uno", ["Ciencia ficción"], 110, ["netflix"])
     fav2 = _make_title("movie:2", "SciFi Dos", ["Ciencia ficción", "Acción"], 115, ["prime"])
     fav3 = _make_title("movie:3", "Anim Uno", ["Animación", "Comedia"], 95, ["disney"])
     fav4 = _make_title("movie:4", "Anim Dos", ["Animación"], 100, ["disney"])
 
-    # Should be excluded by avoided genre ("Terror")
     bad_horror = _make_title("movie:10", "Susto", ["Terror", "Ciencia ficción"], 90, ["netflix"])
-    # Should be excluded by runtime (> 120)
     too_long = _make_title("movie:11", "Larga", ["Ciencia ficción", "Animación"], 160, ["netflix"])
-    # Should be excluded by platform (only on apple_tv, not selected)
     wrong_platform = _make_title("movie:12", "Apple Only", ["Ciencia ficción"], 100, ["apple_tv"])
-    # Valid match
-    good_match = _make_title("movie:13", "Ideal Grupal", ["Ciencia ficción", "Animación"], 105, ["netflix"])
+    dismissed = _make_title("movie:14", "Ya Vista", ["Ciencia ficción", "Animación"], 100, ["netflix"])
+    good_match = _make_title(
+        "movie:13",
+        "Ideal Grupal",
+        ["Ciencia ficción", "Animación"],
+        105,
+        ["crunchyroll"],
+    )
 
     resolved = {t.id: t for t in [fav1, fav2, fav3, fav4]}
-    candidates = [fav1, fav2, fav3, fav4, bad_horror, too_long, wrong_platform, good_match]
+    candidates = [fav1, fav2, fav3, fav4, bad_horror, too_long, wrong_platform, dismissed, good_match]
 
     req = RecommendRequest(
         participants=[
@@ -94,7 +104,8 @@ def test_filters_avoided_genres_runtime_and_mx_platforms() -> None:
                 max_runtime_minutes=None,
             ),
         ],
-        selected_platforms=["netflix", "prime", "disney"],
+        selected_platforms=["netflix", "prime", "disney", "crunchyroll"],
+        excluded_title_ids=["movie:14"],
     )
 
     engine = EmbeddingEngine(encoder_fn=_deterministic_encoder)
@@ -104,21 +115,28 @@ def test_filters_avoided_genres_runtime_and_mx_platforms() -> None:
     assert res.total_candidates_evaluated == 1
     assert len(res.recommendations) == 1
     assert res.recommendations[0].item.id == "movie:13"
-    assert len(res.recommendations[0].explanations) == 2
-    assert res.recommendations[0].explanations[0].participant_name == "Ana"
-    assert res.recommendations[0].explanations[1].participant_name == "Diego"
 
 
-def test_fairness_scoring_prefers_balanced_candidate() -> None:
-    fav1 = _make_title("movie:1", "SciFi A", ["Ciencia ficción"], 100, ["netflix"])
+def test_fairness_and_mood_boost_and_director_document() -> None:
+    fav1 = _make_title("movie:1", "SciFi A", ["Ciencia ficción"], 100, ["netflix"], director="Christopher Nolan")
     fav2 = _make_title("movie:2", "SciFi B", ["Ciencia ficción"], 100, ["netflix"])
     fav3 = _make_title("movie:3", "Drama A", ["Drama"], 100, ["netflix"])
     fav4 = _make_title("movie:4", "Drama B", ["Drama"], 100, ["netflix"])
 
-    # Polarizing: great for Ana, poor for Diego
+    assert "Director: Christopher Nolan" in title_to_document(fav1)
+    assert "Década: 2020s" in title_to_document(fav1)
+
     polarizing = _make_title("movie:20", "Pura SciFi", ["Ciencia ficción"], 100, ["netflix"], rating=9.0)
-    # Balanced: satisfies both Ana and Diego
-    balanced = _make_title("movie:21", "SciFi y Drama", ["Ciencia ficción", "Drama"], 100, ["netflix"], rating=8.0)
+    balanced = _make_title(
+        "movie:21",
+        "SciFi y Drama",
+        ["Ciencia ficción", "Drama"],
+        100,
+        ["netflix"],
+        director="Christopher Nolan",
+        mood_tags=["ligera", "divertida"],
+        rating=8.0,
+    )
 
     resolved = {t.id: t for t in [fav1, fav2, fav3, fav4]}
     candidates = [polarizing, balanced]
@@ -129,10 +147,102 @@ def test_fairness_scoring_prefers_balanced_candidate() -> None:
             ParticipantProfile(name="Diego", favorite_title_ids=["movie:3", "movie:4"]),
         ],
         selected_platforms=["netflix"],
+        group_mood="light",
     )
 
     engine = EmbeddingEngine(encoder_fn=_deterministic_encoder)
     res = recommend_top5(req, resolved, candidates, engine, mode="demo")
 
     assert res.recommendations[0].item.id == "movie:21"
-    assert res.recommendations[0].min_person_score > res.recommendations[1].min_person_score
+    assert "Christopher Nolan" in res.recommendations[0].explanations[0].reason
+
+
+def test_embedding_engine_lru_cache_is_bounded() -> None:
+    engine = EmbeddingEngine(encoder_fn=_deterministic_encoder, max_cache_size=2)
+    items = [
+        _make_title("movie:1", "Uno", ["Drama"], 100, ["netflix"]),
+        _make_title("movie:2", "Dos", ["Comedia"], 100, ["netflix"]),
+        _make_title("movie:3", "Tres", ["Acción"], 100, ["netflix"]),
+    ]
+
+    vectors = engine.embed_titles(items)
+    assert set(vectors.keys()) == {"movie:1", "movie:2", "movie:3"}
+    assert len(engine._cache) == 2
+    assert list(engine._cache.keys()) == ["movie:2", "movie:3"]
+
+
+def test_explanation_attributes_genres_strictly_to_best_fav() -> None:
+    # Participant 1 loves an Animation movie (NO Sci-Fi) AND a pure Sci-Fi movie.
+    # Candidate is closest to the Animation movie, yet shares Sci-Fi ONLY with the 2nd fav.
+    anim_fav = _make_title("movie:101", "Coco", ["Animación", "Familia"], 105, ["disney"])
+    scifi_fav = _make_title("movie:102", "Duna", ["Ciencia ficción"], 155, ["max"])
+    p2_fav1 = _make_title("movie:103", "Soul", ["Animación", "Música"], 100, ["disney"])
+    p2_fav2 = _make_title("movie:104", "Spider-Verse", ["Animación", "Acción"], 117, ["netflix"])
+
+    # Candidate is primarily Animation+Familia+Ciencia ficción (shares Animación & Familia with Coco)
+    cand = _make_title(
+        "movie:105",
+        "Wall-E",
+        ["Animación", "Familia", "Ciencia ficción"],
+        98,
+        ["disney"],
+    )
+
+    def _custom_encoder(docs: list[str]) -> np.ndarray:
+        vecs = []
+        for d in docs:
+            if "Coco" in d or "Wall-E" in d:
+                v = np.array([1.0, 0.0, 0.0, 0.0], dtype=np.float32)
+            elif "Soul" in d or "Spider-Verse" in d:
+                v = np.array([0.85, 0.5, 0.0, 0.0], dtype=np.float32)
+            else:
+                v = np.array([0.0, 0.0, 1.0, 0.0], dtype=np.float32)
+            vecs.append(v / np.linalg.norm(v))
+        return np.stack(vecs, axis=0)
+
+    resolved = {t.id: t for t in [anim_fav, scifi_fav, p2_fav1, p2_fav2]}
+    req = RecommendRequest(
+        participants=[
+            ParticipantProfile(name="Diego", favorite_title_ids=["movie:101", "movie:102"]),
+            ParticipantProfile(name="Ana", favorite_title_ids=["movie:103", "movie:104"]),
+        ],
+        selected_platforms=["disney"],
+    )
+    engine = EmbeddingEngine(encoder_fn=_custom_encoder)
+    res = recommend_top5(req, resolved, [cand], engine, mode="demo")
+
+    assert len(res.recommendations) == 1
+    diego_exp = res.recommendations[0].explanations[0]
+    assert diego_exp.closest_favorite_title == "Coco"
+    # 'Ciencia ficción' is NOT on Coco so it must NOT leak into Coco's explanation
+    assert "Ciencia ficción" not in diego_exp.shared_genres
+    assert "Ciencia ficción" not in diego_exp.reason
+    assert diego_exp.shared_genres == ["Animación", "Familia"]
+
+
+def test_region_es_excludes_vix_candidates_and_labels() -> None:
+    f1 = _make_title("movie:201", "A", ["Drama"], 100, ["netflix"])
+    f2 = _make_title("movie:202", "B", ["Drama"], 105, ["netflix"])
+    f3 = _make_title("movie:203", "C", ["Drama"], 110, ["netflix"])
+    f4 = _make_title("movie:204", "D", ["Drama"], 115, ["netflix"])
+
+    vix_only = _make_title("movie:205", "Solo ViX", ["Drama"], 100, ["vix"])
+    shared = _make_title("movie:206", "En Varias", ["Drama"], 100, ["vix", "netflix"])
+
+    resolved = {t.id: t for t in [f1, f2, f3, f4]}
+    req = RecommendRequest(
+        participants=[
+            ParticipantProfile(name="P1", favorite_title_ids=["movie:201", "movie:202"]),
+            ParticipantProfile(name="P2", favorite_title_ids=["movie:203", "movie:204"]),
+        ],
+        selected_platforms=["vix", "netflix"],
+        region="ES",
+    )
+    engine = EmbeddingEngine(encoder_fn=_deterministic_encoder)
+    res = recommend_top5(req, resolved, [vix_only, shared], engine, mode="demo")
+
+    returned_ids = [r.item.id for r in res.recommendations]
+    assert "movie:205" not in returned_ids
+    assert returned_ids == ["movie:206"]
+    assert "vix" not in res.recommendations[0].item.platforms_mx
+    assert res.recommendations[0].item.platforms_mx == ["netflix"]

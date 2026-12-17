@@ -1,356 +1,428 @@
-import { ArrowLeft, Check, Loader2, Plus } from "lucide-react";
-import { useEffect, useState } from "react";
-import { fetchCatalogMeta, fetchRecommendations, searchTitles } from "./api/client";
-import { MemberCard } from "./components/MemberCard";
+import { ArrowLeft, Loader2 } from "lucide-react";
+import { useCallback, useEffect, useRef } from "react";
+import { flushSync } from "react-dom";
+import { BrandMark } from "./components/BrandMark";
+import { ParticipantTabs } from "./components/ParticipantTabs";
+import { ParticipantWorkspace } from "./components/ParticipantWorkspace";
 import { PlatformSelector } from "./components/PlatformSelector";
+import { RegionMenu } from "./components/RegionMenu";
+import { RoomBar } from "./components/RoomBar";
+import { TitleSearch } from "./components/TitleSearch";
 import { Top5Results } from "./components/Top5Results";
-import type {
-  MediaTypeFilter,
-  ParticipantDraft,
-  PlatformId,
-  RecommendResponse,
+import { useGroupSession } from "./hooks/useGroupSession";
+import { useRoomSession } from "./hooks/useRoomSession";
+import {
+  getPlatformsForRegion,
+  type MediaTypeFilter,
+  type MoodId,
+  type ParticipantDraft,
+  type PlatformId,
+  type RecommendResponse,
+  type RegionCode,
+  type TitleItem,
 } from "./types";
 
-const DEFAULT_GENRES = [
-  "Acción",
-  "Animación",
-  "Aventura",
-  "Ciencia ficción",
-  "Comedia",
-  "Crimen",
-  "Drama",
-  "Familia",
-  "Fantasía",
-  "Historia",
-  "Misterio",
-  "Música",
-  "Romance",
-  "Terror",
-  "Thriller",
-];
-
-function createEmptyMember(index: number): ParticipantDraft {
-  return {
-    id: `member-${Date.now()}-${index}`,
-    name: `Persona ${index + 1}`,
-    favorites: [],
-    avoidedGenres: [],
-    maxRuntimeMinutes: null,
-  };
-}
-
 export default function App() {
-  const [members, setMembers] = useState<ParticipantDraft[]>([
-    createEmptyMember(0),
-    createEmptyMember(1),
-  ]);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [selectedPlatforms, setSelectedPlatforms] = useState<PlatformId[]>([
-    "netflix",
-    "prime",
-    "max",
-    "disney",
-    "apple_tv",
-  ]);
-  const [mediaTypeFilter, setMediaTypeFilter] = useState<MediaTypeFilter>("all");
-  const [availableGenres, setAvailableGenres] = useState<string[]>(DEFAULT_GENRES);
-  const [view, setView] = useState<"session" | "results">("session");
-  const [results, setResults] = useState<RecommendResponse | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const local = useGroupSession();
+  const roomCtrl = useRoomSession();
+
+  const inRoom = Boolean(roomCtrl.room && roomCtrl.myMember);
+  const activeRegion: RegionCode = roomCtrl.room ? roomCtrl.room.region : local.region;
+  const activePlatforms: PlatformId[] = roomCtrl.room
+    ? roomCtrl.room.selected_platforms
+    : local.selectedPlatforms;
+  const activeMediaFilter: MediaTypeFilter = roomCtrl.room
+    ? roomCtrl.room.media_type_filter
+    : local.mediaTypeFilter;
+  const activeMood: MoodId = roomCtrl.room ? roomCtrl.room.group_mood : local.groupMood;
+
+  const myRoomDraft: ParticipantDraft | null = roomCtrl.myMember
+    ? {
+        id: roomCtrl.myMember.id,
+        name: roomCtrl.myMember.name,
+        favorites: roomCtrl.myMember.favorite_titles,
+        avoidedGenres: roomCtrl.myMember.avoided_genres,
+        maxRuntimeMinutes: roomCtrl.myMember.max_runtime_minutes,
+      }
+    : null;
+
+  const currentMember = inRoom && myRoomDraft ? myRoomDraft : local.activeMember;
+  const activeResults = inRoom ? roomCtrl.room?.results ?? null : local.results;
+  const showingResults = local.view === "results" && activeResults !== null;
+
+  const prevRoomResultsRef = useRef<RecommendResponse | null>(null);
+  const { setView } = local;
+  const switchView = useCallback(
+    (nextView: "session" | "results") => {
+      const reducedMotion =
+        typeof window !== "undefined" &&
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const docWithTransition = document as Document & {
+        startViewTransition?: (cb: () => void) => unknown;
+      };
+      if (!reducedMotion && typeof docWithTransition.startViewTransition === "function") {
+        docWithTransition.startViewTransition(() => {
+          flushSync(() => setView(nextView));
+        });
+        return;
+      }
+      setView(nextView);
+    },
+    [setView]
+  );
 
   useEffect(() => {
-    let active = true;
-    fetchCatalogMeta()
-      .then((meta) => {
-        if (active && meta.genres.length > 0) {
-          setAvailableGenres(meta.genres);
-        }
-      })
-      .catch(() => {
-        // Keep defaults if catalog metadata is temporarily unavailable
+    const nextResults = roomCtrl.room?.results ?? null;
+    if (inRoom && nextResults && nextResults !== prevRoomResultsRef.current) {
+      switchView("results");
+    }
+    prevRoomResultsRef.current = nextResults;
+  }, [inRoom, roomCtrl.room?.results, switchView]);
+
+  const handleRegionChange = (nextRegion: RegionCode) => {
+    local.setRegion(nextRegion);
+    if (inRoom) {
+      const allowed = new Set(getPlatformsForRegion(nextRegion));
+      const filteredPlatforms = activePlatforms.filter((p) => allowed.has(p));
+      const nextPlatforms =
+        filteredPlatforms.length > 0
+          ? filteredPlatforms
+          : (["netflix", "prime", "max", "disney"] as PlatformId[]).filter((p) =>
+              allowed.has(p)
+            );
+      void roomCtrl.syncSettings({
+        region: nextRegion,
+        selectedPlatforms: nextPlatforms,
+        mediaTypeFilter: activeMediaFilter,
+        groupMood: activeMood,
       });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const handleTogglePlatform = (platform: PlatformId) => {
-    setSelectedPlatforms((prev) => {
-      if (prev.includes(platform)) {
-        return prev.length > 1 ? prev.filter((p) => p !== platform) : prev;
-      }
-      return [...prev, platform];
-    });
-  };
-
-  const handleAddMember = () => {
-    if (members.length >= 5) return;
-    const nextIndex = members.length;
-    setMembers((prev) => [...prev, createEmptyMember(nextIndex)]);
-    setActiveIndex(nextIndex);
-    setView("session");
-  };
-
-  const handleRemoveMember = (id: string) => {
-    if (members.length <= 2) return;
-    setMembers((prev) => {
-      const next = prev.filter((m) => m.id !== id);
-      setActiveIndex((curr) => Math.max(0, Math.min(curr, next.length - 1)));
-      return next;
-    });
-  };
-
-  const handleUpdateMember = (updated: ParticipantDraft) => {
-    setMembers((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
-    setError(null);
-  };
-
-  const handleLoadExample = async () => {
-    setError(null);
-    try {
-      const { results: catalog } = await searchTitles("", "all", 24);
-      const byId = new Map(catalog.map((t) => [t.id, t]));
-      const pick = (ids: string[]) =>
-        ids.map((id) => byId.get(id)).filter((t): t is NonNullable<typeof t> => Boolean(t));
-
-      const p1 = pick(["movie:27205", "movie:329865"]);
-      const p2 = pick(["movie:324857", "movie:354912"]);
-      const p3 = pick(["movie:496243", "movie:546554"]);
-
-      if (p1.length >= 2 && p2.length >= 2 && p3.length >= 2) {
-        setMembers([
-          {
-            id: "ex-1",
-            name: "Ana",
-            favorites: p1,
-            avoidedGenres: ["Terror"],
-            maxRuntimeMinutes: 150,
-          },
-          {
-            id: "ex-2",
-            name: "Diego",
-            favorites: p2,
-            avoidedGenres: ["Terror"],
-            maxRuntimeMinutes: 150,
-          },
-          {
-            id: "ex-3",
-            name: "Sofía",
-            favorites: p3,
-            avoidedGenres: [],
-            maxRuntimeMinutes: null,
-          },
-        ]);
-        setActiveIndex(0);
-        setView("session");
-      }
-    } catch {
-      setError("No se pudo conectar con el catálogo para cargar el ejemplo.");
     }
   };
 
-  const readyCount = members.filter(
-    (m) => m.name.trim().length > 0 && m.favorites.length >= 2 && m.favorites.length <= 3
-  ).length;
-  const firstIncomplete = members.find(
-    (m) => m.name.trim().length === 0 || m.favorites.length < 2
-  );
-  const isReady = readyCount === members.length;
-
-  const handleRecommend = async () => {
-    setError(null);
-    if (!isReady) {
-      const missingIndex = members.findIndex(
-        (m) => m.name.trim().length === 0 || m.favorites.length < 2
-      );
-      if (missingIndex >= 0) {
-        setActiveIndex(missingIndex);
-      }
-      setError("Cada integrante necesita nombre y al menos 2 títulos elegidos.");
+  const handleTogglePlatform = (plat: PlatformId) => {
+    if (inRoom) {
+      const next = activePlatforms.includes(plat)
+        ? activePlatforms.length > 1
+          ? activePlatforms.filter((p) => p !== plat)
+          : activePlatforms
+        : [...activePlatforms, plat];
+      void roomCtrl.syncSettings({
+        region: activeRegion,
+        selectedPlatforms: next,
+        mediaTypeFilter: activeMediaFilter,
+        groupMood: activeMood,
+      });
       return;
     }
+    local.togglePlatform(plat);
+  };
 
-    setLoading(true);
-    try {
-      const response = await fetchRecommendations({
-        participants: members.map((m) => ({
-          name: m.name.trim(),
-          favorite_title_ids: m.favorites.map((f) => f.id),
-          avoided_genres: m.avoidedGenres,
-          max_runtime_minutes: m.maxRuntimeMinutes,
-        })),
-        selected_platforms: selectedPlatforms,
-        media_type_filter: mediaTypeFilter,
+  const handleChangeMood = (nextMood: MoodId) => {
+    local.setGroupMood(nextMood);
+    if (inRoom) {
+      void roomCtrl.syncSettings({
+        region: activeRegion,
+        selectedPlatforms: activePlatforms,
+        mediaTypeFilter: activeMediaFilter,
+        groupMood: nextMood,
       });
-      setResults(response);
-      setView("results");
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudieron obtener recomendaciones.");
-    } finally {
-      setLoading(false);
     }
   };
 
-  const safeActiveIndex = Math.min(activeIndex, members.length - 1);
-  const activeMember = members[safeActiveIndex];
+  const handleChangeMediaType = (nextType: MediaTypeFilter) => {
+    local.setMediaTypeFilter(nextType);
+    if (inRoom) {
+      void roomCtrl.syncSettings({
+        region: activeRegion,
+        selectedPlatforms: activePlatforms,
+        mediaTypeFilter: nextType,
+        groupMood: activeMood,
+      });
+    }
+  };
+
+  const handleUpdateCurrentMember = (updated: ParticipantDraft) => {
+    if (inRoom) {
+      roomCtrl.syncMyProfile({
+        name: updated.name,
+        favorites: updated.favorites,
+        avoidedGenres: updated.avoidedGenres,
+        maxRuntimeMinutes: updated.maxRuntimeMinutes,
+        ready: updated.favorites.length >= 2,
+      });
+      return;
+    }
+    local.updateMember(updated);
+  };
+
+  const handleToggleFavorite = (title: TitleItem) => {
+    const exists = currentMember.favorites.some((f) => f.id === title.id);
+    if (exists) {
+      handleUpdateCurrentMember({
+        ...currentMember,
+        favorites: currentMember.favorites.filter((f) => f.id !== title.id),
+      });
+      return;
+    }
+    if (currentMember.favorites.length >= 3) return;
+    handleUpdateCurrentMember({
+      ...currentMember,
+      favorites: [...currentMember.favorites, title],
+    });
+  };
+
+  const handleRecommendClick = async () => {
+    if (inRoom) {
+      const ok = await roomCtrl.triggerRecommend();
+      if (ok) {
+        switchView("results");
+      }
+      return;
+    }
+    await local.submitRecommendations();
+  };
+
+  const roomMembersReady = roomCtrl.room
+    ? roomCtrl.room.members.filter((m) => m.favorite_titles.length >= 2).length
+    : 0;
+  const roomTotalMembers = roomCtrl.room ? roomCtrl.room.members.length : 0;
+  const roomIsReady = inRoom && roomTotalMembers >= 2 && roomMembersReady === roomTotalMembers;
+  const effectiveReady = inRoom ? roomIsReady : local.isReady;
+  const effectiveLoading = inRoom ? roomCtrl.roomLoading : local.loading;
+  const effectiveError = inRoom ? roomCtrl.roomError : local.error;
+
+  const statusText = inRoom
+    ? roomTotalMembers < 2
+      ? "Comparte el QR o código para que se una al menos 1 persona más"
+      : roomIsReady
+        ? `${roomMembersReady} de ${roomTotalMembers} listos en sala`
+        : `${roomMembersReady} de ${roomTotalMembers} con 2+ títulos elegidos`
+    : local.isReady
+      ? `${local.readyCount} de ${local.members.length} listos`
+      : `Falta elegir títulos para ${local.firstIncomplete?.name.trim() || "un integrante"}`;
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#14181C] text-[#F4F6F8]">
-      {/* Grounded top navigation bar */}
-      <header className="sticky top-0 z-30 border-b border-[#2C3440] bg-[#14181C]/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3">
-          {view === "results" ? (
-            <button
-              type="button"
-              onClick={() => setView("session")}
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-[#F4F6F8] transition hover:text-[#00E054]"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Editar sesión
-            </button>
-          ) : (
-            <div className="flex items-center gap-2.5">
-              <span className="flex items-center gap-1" aria-hidden="true">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#FF8000]" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[#00E054]" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[#40BCF4]" />
-              </span>
-              <h1 className="text-base font-bold tracking-tight text-[#F4F6F8]">
-                CineMatch <span className="font-normal text-[#99AABB]">MX</span>
-              </h1>
+    <div className="flex min-h-screen flex-col bg-[#13100E] text-[#F5EFE6]">
+      <header className="sticky top-0 z-30 border-b border-[#312822] bg-[#13100E]">
+        <div className="mx-auto flex w-full max-w-[1680px] items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-10 xl:px-12">
+          <div className="flex items-center gap-2.5">
+            <BrandMark />
+            <div className="flex items-center gap-2">
+              {showingResults ? (
+                <span className="font-editorial text-xl font-semibold tracking-[-0.02em] text-[#F5EFE6]">
+                  Tanda
+                </span>
+              ) : (
+                <h1 className="font-editorial text-xl font-semibold tracking-[-0.02em] text-[#F5EFE6]">
+                  Tanda
+                </h1>
+              )}
+              <RegionMenu value={activeRegion} onChange={handleRegionChange} />
             </div>
-          )}
+          </div>
 
-          <div className="flex items-center gap-3">
-            {view === "results" && (
-              <h1 className="sr-only">CineMatch MX — Resultados del grupo</h1>
-            )}
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={handleLoadExample}
-              className="text-xs font-medium text-[#99AABB] transition hover:text-[#F4F6F8]"
+              onClick={() => roomCtrl.setRoomPanelOpen((prev) => !prev)}
+              className={`min-h-[32px] rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors duration-150 ${
+                inRoom
+                  ? "bg-[#E89B3C]/15 text-[#E89B3C] ring-1 ring-[#E89B3C]/50"
+                  : "bg-[#1A1512] text-[#F5EFE6] hover:bg-[#26201B] hover:text-[#E89B3C]"
+              }`}
             >
-              Ejemplo
+              {inRoom ? `Sala ${roomCtrl.room?.code}` : "Sala en vivo"}
             </button>
+
+            {showingResults ? (
+              <>
+                <h1 className="sr-only">Tanda — Resultados del grupo</h1>
+                <button
+                  type="button"
+                  onClick={() => switchView("session")}
+                  className="inline-flex min-h-[32px] items-center gap-2 rounded-lg bg-[#1A1512] px-3 py-1.5 text-xs font-semibold text-[#F5EFE6] transition-colors duration-150 hover:bg-[#26201B] hover:text-[#E89B3C]"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  Editar sesión
+                </button>
+              </>
+            ) : (
+              !inRoom && (
+                <button
+                  type="button"
+                  onClick={local.loadExample}
+                  className="min-h-[32px] rounded-lg bg-[#1A1512] px-3 py-1.5 text-xs font-semibold text-[#B9AA99] transition-colors duration-150 hover:bg-[#26201B] hover:text-[#F5EFE6]"
+                >
+                  Ejemplo
+                </button>
+              )
+            )}
           </div>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-4xl flex-1 px-4 pb-8">
-        <PlatformSelector
-          selectedPlatforms={selectedPlatforms}
-          onTogglePlatform={handleTogglePlatform}
-        />
+      <main className="mx-auto w-full max-w-[1680px] flex-1 px-4 pb-10 sm:px-6 lg:px-10 xl:px-12">
+        {(roomCtrl.roomPanelOpen || inRoom) && (
+          <RoomBar
+            room={roomCtrl.room}
+            myMemberId={roomCtrl.memberId}
+            pendingCode={roomCtrl.pendingJoinCode}
+            wsConnected={roomCtrl.wsConnected}
+            loading={roomCtrl.roomLoading}
+            error={roomCtrl.roomError}
+            onCreateRoom={(hostName) =>
+              void roomCtrl.startRoom({
+                hostName: hostName || currentMember.name,
+                region: activeRegion,
+                selectedPlatforms: activePlatforms,
+                mediaTypeFilter: activeMediaFilter,
+                groupMood: activeMood,
+              })
+            }
+            onJoinRoom={(code, name) => void roomCtrl.enterRoom(code, name)}
+            onLeaveRoom={() => {
+              void roomCtrl.exitRoom();
+              switchView("session");
+            }}
+            onClosePanel={() => roomCtrl.setRoomPanelOpen(false)}
+          />
+        )}
 
-        {view === "session" ? (
+        {!showingResults ? (
           <>
-            {/* Horizontal participant tab strip */}
-            <nav
-              aria-label="Integrantes de la sesión"
-              className="flex items-center gap-1 overflow-x-auto no-scrollbar border-b border-[#2C3440] pt-1"
-            >
-              {members.map((m, idx) => {
-                const isActive = idx === safeActiveIndex;
-                const memberDone = m.name.trim().length > 0 && m.favorites.length >= 2;
-                const displayName = m.name.trim() || `Persona ${idx + 1}`;
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    onClick={() => setActiveIndex(idx)}
-                    className={`-mb-px inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 text-xs font-semibold whitespace-nowrap transition ${
-                      isActive
-                        ? "border-[#00E054] text-[#F4F6F8]"
-                        : "border-transparent text-[#667788] hover:text-[#99AABB]"
-                    }`}
-                  >
-                    <span>{displayName}</span>
-                    {memberDone ? (
-                      <Check className="h-3.5 w-3.5 text-[#00E054]" />
-                    ) : (
-                      <span className="text-[11px] font-normal text-[#667788]">
-                        {m.favorites.length}/3
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-
-              {members.length < 5 && (
-                <button
-                  type="button"
-                  onClick={handleAddMember}
-                  aria-label="Agregar persona"
-                  className="-mb-px inline-flex shrink-0 items-center gap-1 border-b-2 border-transparent px-3 py-2.5 text-xs font-medium whitespace-nowrap text-[#99AABB] transition hover:text-[#F4F6F8]"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  Persona
-                </button>
-              )}
-            </nav>
-
-            {error && (
-              <div
-                role="alert"
-                className="mt-4 border-l-2 border-[#F05252] bg-[#1C2228] px-3 py-2 text-xs font-medium text-[#F4F6F8]"
-              >
-                {error}
-              </div>
-            )}
-
-            <MemberCard
-              member={activeMember}
-              index={safeActiveIndex}
-              availableGenres={availableGenres}
-              canRemove={members.length > 2}
-              mediaTypeFilter={mediaTypeFilter}
-              onChangeMediaType={setMediaTypeFilter}
-              onUpdate={handleUpdateMember}
-              onRemove={() => handleRemoveMember(activeMember.id)}
+            <PlatformSelector
+              region={activeRegion}
+              selectedPlatforms={activePlatforms}
+              groupMood={activeMood}
+              onTogglePlatform={handleTogglePlatform}
+              onChangeMood={handleChangeMood}
             />
+
+            <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start lg:gap-8 xl:grid-cols-[360px_minmax(0,1fr)] xl:gap-10">
+              <aside className="lg:sticky lg:top-[61px] lg:max-h-[calc(100vh-185px)] lg:overflow-y-auto lg:border-r lg:border-[#312822] lg:py-4 lg:pr-8 xl:pr-10">
+                {!inRoom && (
+                  <ParticipantTabs
+                    members={local.members}
+                    activeIndex={local.activeIndex}
+                    onSelect={local.setActiveIndex}
+                    onAdd={local.addMember}
+                  />
+                )}
+
+                {effectiveError && (
+                  <div
+                    role="alert"
+                    className="mt-4 flex items-center gap-2.5 rounded-lg bg-[#E06352]/10 px-4 py-2.5 text-xs font-medium text-[#F5EFE6]"
+                  >
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-full bg-[#E06352]"
+                      aria-hidden="true"
+                    />
+                    <span>{effectiveError}</span>
+                  </div>
+                )}
+
+                <ParticipantWorkspace
+                  member={currentMember}
+                  index={inRoom ? 0 : local.activeIndex}
+                  availableGenres={local.availableGenres}
+                  canRemove={!inRoom && local.members.length > 2}
+                  onUpdate={handleUpdateCurrentMember}
+                  onToggleTitle={handleToggleFavorite}
+                  onRemove={() => local.removeMember(currentMember.id)}
+                />
+              </aside>
+
+              <div className="min-w-0 py-5 lg:py-6">
+                <TitleSearch
+                  selectedTitles={currentMember.favorites}
+                  onToggleTitle={handleToggleFavorite}
+                  mediaTypeFilter={activeMediaFilter}
+                  onChangeMediaType={handleChangeMediaType}
+                  region={activeRegion}
+                />
+              </div>
+            </div>
           </>
         ) : (
-          <div className="space-y-6 pt-2">
-            {results && <Top5Results data={results} />}
-            <div className="border-t border-[#2C3440] pt-4">
+          <div className="space-y-6 pt-5">
+            {activeResults && (
+              <Top5Results
+                data={activeResults}
+                selectedPlatforms={activePlatforms}
+                votes={inRoom ? roomCtrl.room?.votes : local.localVotes}
+                myVotes={inRoom ? roomCtrl.myVotes : undefined}
+                rouletteWinnerId={
+                  inRoom ? roomCtrl.room?.roulette_winner_id : local.rouletteWinnerId
+                }
+                dismissing={effectiveLoading}
+                onDismiss={(tid) =>
+                  inRoom ? void roomCtrl.dismissTitle(tid) : void local.dismissLocalTitle(tid)
+                }
+                onVote={(tid, dir) =>
+                  inRoom ? void roomCtrl.voteTitle(tid, dir) : local.voteLocal(tid, dir)
+                }
+                onSpinRoulette={() =>
+                  inRoom ? void roomCtrl.spinRoulette() : local.spinLocalRoulette()
+                }
+              />
+            )}
+            <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
-                onClick={() => setView("session")}
-                className="rounded-[4px] border border-[#2C3440] px-4 py-2 text-xs font-semibold text-[#F4F6F8] transition hover:border-[#455468] hover:bg-[#1C2228]"
+                onClick={() => switchView("session")}
+                className="min-h-[36px] rounded-lg bg-[#1A1512] px-4 py-2 text-xs font-semibold text-[#F5EFE6] transition-colors duration-150 hover:bg-[#26201B] hover:text-[#E89B3C]"
               >
                 Ajustar gustos
               </button>
+              {inRoom && (
+                <button
+                  type="button"
+                  onClick={() => void roomCtrl.triggerRecommend()}
+                  className="min-h-[36px] rounded-lg bg-[#26201B] px-4 py-2 text-xs font-semibold text-[#E89B3C] transition-colors duration-150 hover:bg-[#312822]"
+                >
+                  Recalcular para la sala
+                </button>
+              )}
             </div>
           </div>
         )}
       </main>
 
-      {/* Grounded sticky bottom bar in session mode */}
-      {view === "session" && (
-        <footer className="sticky bottom-0 z-20 border-t border-[#2C3440] bg-[#14181C]/95 backdrop-blur-sm">
-          <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3">
-            <p className="min-w-0 truncate text-xs text-[#99AABB]">
-              {isReady
-                ? `${readyCount} de ${members.length} listos`
-                : `Falta elegir títulos para ${
-                    firstIncomplete?.name.trim() || "un integrante"
-                  }`}
-            </p>
+      {!showingResults && (
+        <footer className="sticky bottom-0 z-20 border-t border-[#312822] bg-[#13100E]">
+          <div className="mx-auto flex w-full max-w-[1680px] items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-10 xl:px-12">
+            <div className="flex min-w-0 items-center gap-2.5">
+              {!inRoom && (
+                <div className="hidden items-center gap-1 sm:flex" aria-hidden="true">
+                  {local.members.map((m) => {
+                    const done = m.name.trim().length > 0 && m.favorites.length >= 2;
+                    return (
+                      <span
+                        key={m.id}
+                        className={`h-1 w-4 rounded-sm transition-colors duration-150 ${
+                          done ? "bg-[#E89B3C]" : "bg-[#312822]"
+                        }`}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+              <p className="min-w-0 truncate text-xs font-medium text-[#B9AA99]">{statusText}</p>
+            </div>
+
             <button
               type="button"
-              disabled={loading}
-              onClick={handleRecommend}
-              className={`inline-flex shrink-0 items-center gap-2 rounded-[4px] px-4 py-2 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${
-                isReady
-                  ? "bg-[#00C030] text-[#07160B] hover:bg-[#00D639]"
-                  : "border border-[#2C3440] bg-[#1C2228] text-[#F4F6F8] hover:border-[#455468]"
+              disabled={effectiveLoading}
+              onClick={() => void handleRecommendClick()}
+              className={`inline-flex min-h-[36px] shrink-0 items-center gap-2 rounded-md px-5 py-2 text-xs font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60 ${
+                effectiveReady
+                  ? "bg-[#E89B3C] text-[#1A1208] hover:bg-[#F2AE52]"
+                  : "border border-[#4A3D34] bg-[#1A1512] text-[#F5EFE6] hover:border-[#E89B3C]/60"
               }`}
             >
-              {loading ? (
+              {effectiveLoading ? (
                 <>
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   Buscando coincidencias...
