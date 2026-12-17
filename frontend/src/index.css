@@ -1,20 +1,20 @@
 @import "tailwindcss";
 
 :root {
-  --sala-ground: #13100e;
-  --sala-surface: #1a1512;
-  --sala-panel: #1c1714;
-  --sala-elevated: #26201b;
-  --sala-well: #0e0c0a;
-  --sala-hairline: #312822;
-  --sala-hairline-strong: #4a3d34;
-  --sala-ink: #f5efe6;
-  --sala-ink-secondary: #b9aa99;
-  --sala-ink-muted: #9b8c7d;
-  --sala-amber: #e89b3c;
-  --sala-amber-hover: #f2ae52;
-  --sala-amber-ink: #1a1208;
-  --sala-veto: #e06352;
+  --sala-ground: #0d0c0b;
+  --sala-surface: #161412;
+  --sala-panel: #1a1715;
+  --sala-elevated: #23201c;
+  --sala-well: #090807;
+  --sala-hairline: #282420;
+  --sala-hairline-strong: #3d3730;
+  --sala-ink: #f3efe8;
+  --sala-ink-secondary: #c2b9ac;
+  --sala-ink-muted: #968d81;
+  --sala-amber: #e5a93b;
+  --sala-amber-hover: #f0ba54;
+  --sala-amber-ink: #141009;
+  --sala-veto: #d9584a;
   --ease-out-console: cubic-bezier(0.16, 1, 0.3, 1);
   color-scheme: dark;
 }
@@ -40,6 +40,8 @@
   button,
   input {
     text-underline-offset: 0.2em;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: rgba(232, 155, 60, 0.16);
   }
 
   button:focus-visible,
@@ -53,6 +55,7 @@
 .font-editorial {
   font-family: "Newsreader", Georgia, "Times New Roman", serif;
   font-optical-sizing: auto;
+  text-wrap: balance;
 }
 
 .font-num {
@@ -126,7 +129,24 @@
 }
 
 .animate-panel-reveal {
-  animation: panel-reveal 200ms var(--ease-out-console) both;
+  transform-origin: top center;
+  animation: panel-reveal 180ms var(--ease-out-console) both;
+}
+
+@keyframes menu-pop {
+  from {
+    opacity: 0.01;
+    transform: scale(0.96) translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-menu-pop {
+  transform-origin: top left;
+  animation: menu-pop 160ms var(--ease-out-console) both;
 }
 
 @keyframes poster-shimmer {
@@ -138,8 +158,14 @@
   }
 }
 
+.premiere-stage {
+  background:
+    radial-gradient(ellipse 65% 80% at 8% 0%, rgba(229, 169, 59, 0.085), transparent 62%),
+    #161412;
+}
+
 .poster-shimmer {
-  background: linear-gradient(110deg, #1a1512 30%, #26201b 50%, #1a1512 70%);
+  background: linear-gradient(110deg, #161412 30%, #23201c 50%, #161412 70%);
   background-size: 200% 100%;
   animation: poster-shimmer 1.4s ease-in-out infinite;
 }
@@ -187,6 +213,7 @@
   .animate-card-deal,
   .animate-badge-pop,
   .animate-panel-reveal,
+  .animate-menu-pop,
   .animate-live-pulse,
   .animate-roulette-flash,
   .poster-shimmer {
@@ -205,5 +232,13 @@
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation: none !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --sala-hairline: #5b4d42;
+    --sala-hairline-strong: #7d6b5c;
+    --sala-ink-muted: #d2c5b6;
   }
 }

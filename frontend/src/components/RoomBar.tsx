@@ -84,6 +84,8 @@ export function RoomBar({
           >
             <input
               type="text"
+              name="room-host-name"
+              autoComplete="off"
               value={hostName}
               onChange={(e) => setHostName(e.target.value)}
               placeholder="Tu nombre (anfitrión)"
@@ -94,7 +96,7 @@ export function RoomBar({
             <button
               type="submit"
               disabled={loading}
-              className="min-h-[34px] rounded-md bg-[#E89B3C] px-4 py-1.5 text-xs font-bold text-[#1A1208] transition-colors hover:bg-[#F2AE52] disabled:opacity-60"
+              className="min-h-[34px] rounded-md bg-[#E89B3C] px-4 py-1.5 text-xs font-bold text-[#1A1208] transition-[background-color,transform] duration-100 ease-out hover:bg-[#F2AE52] active:scale-[0.97] disabled:opacity-60"
             >
               Crear sala
             </button>
@@ -110,6 +112,9 @@ export function RoomBar({
           >
             <input
               type="text"
+              name="room-join-code"
+              autoComplete="off"
+              spellCheck={false}
               value={joinCode}
               onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
               placeholder="Código (ej. A4K9P2)"
@@ -119,6 +124,8 @@ export function RoomBar({
             />
             <input
               type="text"
+              name="room-join-name"
+              autoComplete="off"
               value={joinName}
               onChange={(e) => setJoinName(e.target.value)}
               placeholder="Tu nombre"
@@ -129,7 +136,7 @@ export function RoomBar({
             <button
               type="submit"
               disabled={loading || joinCode.trim().length !== 6}
-              className="min-h-[34px] rounded-md border border-[#4A3D34] bg-[#26201B] px-4 py-1.5 text-xs font-semibold text-[#F5EFE6] transition-colors hover:border-[#E89B3C] disabled:opacity-50"
+              className="min-h-[34px] rounded-md border border-[#4A3D34] bg-[#26201B] px-4 py-1.5 text-xs font-semibold text-[#F5EFE6] transition-[border-color,transform] duration-100 ease-out hover:border-[#E89B3C] active:scale-[0.97] disabled:opacity-50"
             >
               Unirme
             </button>
@@ -154,7 +161,10 @@ export function RoomBar({
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold text-[#B9AA99]">Sala</span>
-            <span className="font-code rounded bg-[#26201B] px-2 py-0.5 text-sm font-bold tracking-widest text-[#E89B3C]">
+            <span
+              translate="no"
+              className="font-code rounded bg-[#26201B] px-2 py-0.5 text-sm font-bold tracking-widest text-[#E89B3C]"
+            >
               {room.code}
             </span>
           </div>

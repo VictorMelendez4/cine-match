@@ -52,10 +52,10 @@ export function ParticipantWorkspace({
       : "Todos los géneros";
 
   return (
-    <section className="pt-4 lg:pt-3.5">
-      <div className="border-b border-[#312822]">
-        <div className="space-y-4 border-b border-[#312822] pb-4">
-          <div className="min-w-0 space-y-2.5">
+    <section className="pt-5">
+      <div className="border-b border-[#282420]">
+        <div className="space-y-4 border-b border-[#282420] pb-5">
+          <div className="min-w-0 space-y-1.5">
             <div className="flex items-center justify-between gap-3">
               <div className="relative flex flex-1 items-center">
                 <label htmlFor={`name-${member.id}`} className="sr-only">
@@ -63,69 +63,73 @@ export function ParticipantWorkspace({
                 </label>
                 <input
                   id={`name-${member.id}`}
+                  name={`participant-name-${member.id}`}
                   type="text"
+                  autoComplete="off"
                   value={member.name}
                   onChange={(e) => onUpdate({ ...member, name: e.target.value })}
                   placeholder={`Persona ${index + 1}`}
                   maxLength={40}
-                  className="font-editorial w-full border-b border-[#312822] bg-transparent py-1.5 pr-8 text-xl font-semibold tracking-[-0.015em] text-[#F5EFE6] placeholder:text-[#9B8C7D] transition-colors duration-150 focus:border-[#E89B3C] focus:outline-none"
+                  className="font-editorial w-full border-b border-[#282420] bg-transparent py-1.5 pr-8 text-2xl font-semibold tracking-[-0.02em] text-[#F3EFE8] placeholder:text-[#968D81] transition-colors duration-150 focus:border-[#E5A93B] focus:outline-none"
                 />
                 <Pencil
                   aria-hidden="true"
-                  className="pointer-events-none absolute right-1 h-3.5 w-3.5 text-[#9B8C7D]"
+                  className="pointer-events-none absolute right-1 h-3.5 w-3.5 text-[#968D81]"
                 />
               </div>
               {canRemove && (
                 <button
                   type="button"
                   onClick={onRemove}
-                  className="min-h-[32px] shrink-0 px-2 py-1.5 text-xs font-medium text-[#9B8C7D] transition-colors duration-150 hover:text-[#E06352]"
+                  className="min-h-[32px] shrink-0 px-2 py-1.5 text-xs font-medium text-[#968D81] transition-colors duration-150 hover:text-[#D9584A]"
                 >
                   Quitar persona
                 </button>
               )}
             </div>
-            <p className="text-xs text-[#B9AA99]">
-              Elige 2 o 3 títulos que te gusten para cruzarlos con el resto del grupo.
-            </p>
           </div>
 
           <div>
             <div className="mb-2.5 flex items-baseline justify-between gap-4">
-              <span className="text-xs font-medium text-[#B9AA99]">Tus favoritos</span>
+              <span className="text-xs font-medium text-[#C2B9AC]">Tus favoritos</span>
               <span
                 className={`font-num text-xs font-semibold ${
-                  member.favorites.length >= 2 ? "text-[#E89B3C]" : "text-[#B9AA99]"
+                  member.favorites.length >= 2 ? "text-[#E5A93B]" : "text-[#968D81]"
                 }`}
               >
                 {member.favorites.length} de 3 elegidos
               </span>
             </div>
 
-            <div className="flex items-center gap-3 lg:grid lg:grid-cols-3">
+            <div className="flex items-start gap-3 lg:grid lg:grid-cols-3">
               {[0, 1, 2].map((slotIdx) => {
                 const fav = member.favorites[slotIdx];
                 if (fav) {
                   return (
-                    <div key={fav.id} className="animate-badge-pop relative w-14 shrink-0 sm:w-16 lg:w-full">
-                      <Poster item={fav} compact />
-                      <button
-                        type="button"
-                        aria-label={`Quitar ${fav.title}`}
-                        onClick={() => onToggleTitle(fav)}
-                        className="absolute -top-2 -right-2 flex h-7 w-7 items-center justify-center rounded-full bg-[#26201B] text-[#F5EFE6] ring-1 ring-[#4A3D34] transition-colors duration-150 hover:bg-[#E06352] hover:text-[#13100E] hover:ring-[#E06352]"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
+                    <div key={fav.id} className="animate-badge-pop w-16 shrink-0 lg:w-full">
+                      <div className="relative">
+                        <Poster item={fav} compact />
+                        <button
+                          type="button"
+                          aria-label={`Quitar ${fav.title}`}
+                          onClick={() => onToggleTitle(fav)}
+                          className="absolute -top-2 -right-2 flex h-7 w-7 items-center justify-center rounded-full bg-[#23201C] text-[#F3EFE8] ring-1 ring-[#3D3730] transition-colors duration-150 hover:bg-[#D9584A] hover:text-[#0D0C0B] hover:ring-[#D9584A]"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                      <p className="mt-1.5 hidden truncate text-[11px] font-medium text-[#C2B9AC] lg:block">
+                        {fav.title}
+                      </p>
                     </div>
                   );
                 }
                 return (
                   <div
                     key={`empty-${slotIdx}`}
-                    className="font-editorial font-num flex aspect-[2/3] w-14 shrink-0 items-center justify-center rounded-md border border-dashed border-[#4A3D34] bg-[#1A1512] text-sm font-medium text-[#9B8C7D] sm:w-16 lg:w-full"
+                    className="font-editorial font-num flex aspect-[2/3] w-16 shrink-0 items-center justify-center rounded-md border border-dashed border-[#3D3730] bg-[#161412] text-sm font-medium text-[#968D81] lg:w-full"
                   >
-                    {String(slotIdx + 1).padStart(2, "0")}
+                    {slotIdx + 1}
                   </div>
                 );
               })}

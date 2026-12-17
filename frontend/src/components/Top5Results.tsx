@@ -75,17 +75,17 @@ export function Top5Results({
 
   return (
     <section className="animate-console-settle pt-1">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-[#312822] pb-4">
-        <div className="space-y-1">
-          <h2 className="font-editorial text-2xl font-semibold tracking-[-0.02em] text-[#F5EFE6] sm:text-[1.75rem]">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 border-b border-[#282420] pb-5">
+        <div className="space-y-1.5">
+          <h2 className="font-editorial text-3xl leading-[1.08] font-semibold tracking-[-0.025em] text-[#F3EFE8] sm:text-4xl">
             Top {data.recommendations.length} para el grupo
           </h2>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#9B8C7D]">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#968D81]">
             <span className="font-num">
               {data.total_candidates_evaluated} opciones evaluadas
             </span>
             {data.effective_max_runtime && (
-              <span className="font-num text-[#E89B3C]">
+              <span className="font-num text-[#E5A93B]">
                 Límite grupal: {data.effective_max_runtime} min
               </span>
             )}
@@ -100,6 +100,7 @@ export function Top5Results({
                   .map((plat) => (
                   <span
                     key={plat}
+                    translate="no"
                     className="inline-flex items-center gap-1.5 font-medium text-[#F5EFE6]"
                   >
                     <PlatformIcon platform={plat} size="sm" />
@@ -125,14 +126,16 @@ export function Top5Results({
           <button
             type="button"
             onClick={handleCopyWhatsApp}
-            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md bg-[#1A1512] px-3 py-1.5 text-xs font-semibold text-[#F5EFE6] transition-colors hover:bg-[#26201B] hover:text-[#E89B3C]"
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md bg-[#1A1512] px-3 py-1.5 text-xs font-semibold text-[#F5EFE6] transition-[background-color,color,transform] duration-100 ease-out hover:bg-[#26201B] hover:text-[#E89B3C] active:scale-[0.97]"
           >
             {sharedCopied ? (
-              <Check className="h-3.5 w-3.5 text-[#E89B3C]" />
+              <Check className="h-3.5 w-3.5 text-[#E89B3C]" aria-hidden="true" />
             ) : (
-              <Share2 className="h-3.5 w-3.5" />
+              <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
             )}
-            {sharedCopied ? "Copiado para WhatsApp" : "Copiar para WhatsApp"}
+            <span aria-live="polite">
+              {sharedCopied ? "Copiado para WhatsApp" : "Copiar para WhatsApp"}
+            </span>
           </button>
         </div>
       </div>
@@ -200,37 +203,37 @@ export function Top5Results({
               <li
                 key={item.id}
                 style={{ "--deal-delay": `${idx * 65}ms` } as CSSProperties}
-                className={`animate-card-deal px-4 py-6 sm:px-6 lg:px-8 lg:py-8 xl:col-span-2 ${
+                className={`animate-card-deal border-t-2 border-t-[#E5A93B] px-5 py-8 sm:px-8 lg:px-10 lg:py-10 xl:col-span-2 ${
                   isRouletteWinner
-                    ? "animate-roulette-flash bg-[#241B12] ring-1 ring-inset ring-[#E89B3C]"
-                    : "bg-[#1A1512]"
+                    ? "animate-roulette-flash bg-[#211A11] ring-1 ring-inset ring-[#E5A93B]"
+                    : "premiere-stage"
                 }`}
               >
-                <article className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(320px,0.9fr)] lg:items-start lg:gap-10">
-                  <div className="flex items-start gap-4 sm:gap-6">
-                    <div className="w-20 shrink-0 sm:w-28 lg:w-32">
+                <article className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(340px,0.85fr)] lg:items-start lg:gap-12">
+                  <div className="flex items-start gap-5 sm:gap-7">
+                    <div className="w-24 shrink-0 sm:w-36 lg:w-44">
                       <Poster item={item} />
                     </div>
 
-                    <div className="min-w-0 flex-1 space-y-3">
-                      <div className="flex items-start gap-3 sm:gap-4">
+                    <div className="min-w-0 flex-1 space-y-3.5">
+                      <div className="flex items-start gap-4">
                         <span
                           aria-hidden="true"
-                          className="font-editorial font-num shrink-0 text-3xl leading-none font-semibold tracking-tight text-[#E89B3C] sm:text-5xl lg:text-6xl"
+                          className="font-editorial font-num shrink-0 text-4xl leading-none font-semibold tracking-tight text-[#E5A93B] sm:text-5xl lg:text-6xl"
                         >
                           {rankLabel}
                         </span>
                         <div className="min-w-0">
-                          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                            <h3 className="font-editorial text-xl leading-snug font-semibold tracking-[-0.015em] text-[#F5EFE6] sm:text-[1.625rem]">
+                          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                            <h3 className="font-editorial text-2xl leading-[1.12] font-semibold tracking-[-0.02em] text-[#F3EFE8] sm:text-3xl lg:text-[2.125rem]">
                               {item.title}
                             </h3>
-                            <span className="text-[11px] font-semibold text-[#E89B3C]">
+                            <span className="text-xs font-semibold text-[#E5A93B]">
                               {isRouletteWinner ? "Elegida por ruleta" : "Mejor consenso"}
                             </span>
                           </div>
 
-                          <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-[#B9AA99]">
+                          <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[#C2B9AC]">
                             <span className="font-num whitespace-nowrap">{item.year}</span>
                             <span className="whitespace-nowrap">
                               {item.media_type === "movie" ? "Película" : "Serie"}
@@ -238,30 +241,33 @@ export function Top5Results({
                             <span className="font-num whitespace-nowrap">
                               {item.runtime_minutes} {item.media_type === "tv" ? "min/ep" : "min"}
                             </span>
-                            <span className="font-num inline-flex items-center gap-1 whitespace-nowrap text-[#F5EFE6]">
+                            <span className="font-num inline-flex items-center gap-1 whitespace-nowrap text-[#F3EFE8]">
                               <Star
-                                className="h-3 w-3 fill-[#E89B3C] text-[#E89B3C]"
+                                className="h-3 w-3 fill-[#E5A93B] text-[#E5A93B]"
                                 aria-hidden="true"
                               />
                               {item.rating.toFixed(1)}
                             </span>
                           </p>
-                          <p className="mt-0.5 text-xs text-[#9B8C7D]">
-                            {item.genres.join(" · ")}
-                            {item.director ? ` · Dir. ${item.director}` : ""}
+                          <p className="mt-1 text-xs text-[#968D81]">
+                            <span>{item.genres.join(", ")}</span>
+                            {item.director ? (
+                              <span className="ml-2 text-[#C2B9AC]">Dir. {item.director}</span>
+                            ) : null}
                           </p>
                         </div>
                       </div>
 
-                      <p className="max-w-[65ch] text-xs leading-relaxed text-[#B9AA99]">
+                      <p className="max-w-[64ch] text-pretty text-[13px] leading-relaxed text-[#C2B9AC]">
                         {item.overview}
                       </p>
 
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
                         {item.platforms_mx.map((plat) => (
                           <span
                             key={plat}
-                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F5EFE6]"
+                            translate="no"
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F3EFE8]"
                           >
                             <PlatformIcon platform={plat} size="sm" />
                             {PLATFORM_LABELS[plat]}
@@ -273,33 +279,35 @@ export function Top5Results({
                     </div>
                   </div>
 
-                  <div className="space-y-4 lg:border-l lg:border-[#312822] lg:pl-8">
+                  <div className="space-y-5 lg:border-l lg:border-[#282420] lg:pl-9">
                     <div className="flex items-baseline justify-between gap-4">
                       <div>
-                        <span className="font-editorial font-num block text-2xl font-semibold text-[#E89B3C] sm:text-3xl">
+                        <span className="font-editorial font-num block text-4xl leading-none font-semibold text-[#E5A93B] sm:text-5xl">
                           {rec.group_score}%
                         </span>
-                        <span className="font-num block text-xs text-[#B9AA99]">
-                          Mín. {rec.min_person_score}%
+                        <span className="font-num mt-1 block text-xs text-[#C2B9AC]">
+                          Mínimo individual {rec.min_person_score}%
                         </span>
                       </div>
-                      <span className="text-xs font-semibold text-[#9B8C7D]">
-                        Afinidad por integrante
+                      <span className="text-xs font-medium text-[#968D81]">
+                        Por integrante
                       </span>
                     </div>
 
-                    <ul className="grid grid-cols-1 gap-x-6 gap-y-3 border-t border-[#312822] pt-3 sm:grid-cols-2 lg:grid-cols-1">
+                    <ul className="grid grid-cols-1 gap-x-6 gap-y-3.5 border-t border-[#282420] pt-4 sm:grid-cols-2 lg:grid-cols-1">
                       {rec.explanations.map((exp, expIdx) => (
                         <li key={`${exp.participant_name}-${expIdx}`}>
                           <div className="flex items-center justify-between gap-2 text-xs">
-                            <span className="font-semibold text-[#F5EFE6]">
+                            <span className="font-semibold text-[#F3EFE8]">
                               {exp.participant_name}
                             </span>
-                            <span className="font-num font-semibold text-[#E89B3C]">
+                            <span className="font-num font-semibold text-[#E5A93B]">
                               {exp.match_score}%
                             </span>
                           </div>
-                          <p className="mt-0.5 text-xs leading-snug text-[#B9AA99]">{exp.reason}</p>
+                          <p className="mt-0.5 text-pretty text-xs leading-snug text-[#968D81]">
+                            {exp.reason}
+                          </p>
                         </li>
                       ))}
                     </ul>
@@ -369,15 +377,17 @@ export function Top5Results({
                         {item.rating.toFixed(1)}
                       </span>
                     </p>
-                    <p className="mt-0.5 text-xs text-[#9B8C7D]">
-                      {item.genres.join(" · ")}
-                      {item.director ? ` · Dir. ${item.director}` : ""}
+                    <p className="mt-1 text-xs text-[#9B8C7D]">
+                      <span>{item.genres.join(", ")}</span>
+                      {item.director ? (
+                        <span className="ml-2 text-[#B9AA99]">Dir. {item.director}</span>
+                      ) : null}
                     </p>
                   </div>
                 </div>
 
                 <div className="col-span-2 row-start-2 space-y-3 sm:col-span-1 sm:col-start-2 sm:row-start-2">
-                  <p className="max-w-[68ch] text-xs leading-relaxed text-[#B9AA99]">
+                  <p className="max-w-[68ch] text-pretty text-xs leading-relaxed text-[#B9AA99]">
                     {item.overview}
                   </p>
 
@@ -385,6 +395,7 @@ export function Top5Results({
                     {item.platforms_mx.map((plat) => (
                       <span
                         key={plat}
+                        translate="no"
                         className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F5EFE6]"
                       >
                         <PlatformIcon platform={plat} size="sm" />

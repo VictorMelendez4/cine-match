@@ -46,8 +46,8 @@ export function Poster({ item, className = "", compact = false }: PosterProps) {
 
   return (
     <div
-      className={`relative aspect-[2/3] w-full overflow-hidden rounded-lg bg-[#1A1512] ${
-        showImage ? "" : "border border-[#312822]"
+      className={`relative aspect-[2/3] w-full overflow-hidden rounded-[6px] bg-[#161412] ${
+        showImage ? "ring-1 ring-inset ring-white/10" : "border border-[#282420]"
       } ${className}`}
     >
       {showImage ? (
@@ -57,14 +57,17 @@ export function Poster({ item, className = "", compact = false }: PosterProps) {
             ref={imgRef}
             src={safeUrl}
             alt={item.title}
+            width={200}
+            height={300}
             loading="lazy"
+            decoding="async"
             referrerPolicy="no-referrer"
             onLoad={() => setLoaded(true)}
             onError={() => {
               setFailed(true);
               setLoaded(true);
             }}
-            className={`h-full w-full object-cover transition-[opacity,transform] duration-300 ease-out group-hover:scale-[1.025] ${
+            className={`h-full w-full object-cover transition-[opacity,transform] duration-200 ease-out group-hover:scale-[1.02] ${
               loaded ? "scale-100 opacity-100" : "scale-[1.015] opacity-0"
             }`}
           />

@@ -28,9 +28,12 @@ export function PlatformSelector({
   const regionPlatforms = getPlatformsForRegion(region);
 
   return (
-    <section aria-label="Plataformas y vibra del grupo" className="space-y-2.5 border-b border-[#312822] py-3">
-      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1.5 sm:gap-x-2">
-        <span className="shrink-0 pr-2 text-xs font-semibold tracking-wide text-[#9B8C7D]">
+    <section
+      aria-label="Plataformas y vibra del grupo"
+      className="flex flex-col gap-3 border-b border-[#282420] py-4 xl:flex-row xl:items-center xl:justify-between xl:gap-6"
+    >
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="shrink-0 pr-2 text-[11px] font-semibold tracking-wide text-[#968D81]">
           Catálogo {REGION_LABELS[region]}
         </span>
         {regionPlatforms.map((plat) => {
@@ -41,26 +44,26 @@ export function PlatformSelector({
               type="button"
               onClick={() => onTogglePlatform(plat)}
               aria-pressed={active}
-              className={`inline-flex min-h-[30px] shrink-0 items-center gap-2 rounded border-b-2 px-2.5 py-1 text-xs whitespace-nowrap transition-[background-color,color,border-color,transform] duration-150 active:scale-[0.97] ${
+              className={`inline-flex min-h-[32px] shrink-0 items-center gap-2 rounded-md border px-2.5 py-1 text-xs whitespace-nowrap transition-[background-color,color,border-color,transform] duration-100 ease-out active:scale-[0.97] ${
                 active
-                  ? "border-[#E89B3C] bg-[#1A1512] font-semibold text-[#F5EFE6]"
-                  : "border-transparent bg-transparent font-medium text-[#9B8C7D] hover:bg-[#1A1512] hover:text-[#B9AA99]"
+                  ? "border-[#3D3730] bg-[#1A1715] font-semibold text-[#F3EFE8]"
+                  : "border-transparent bg-transparent font-medium text-[#968D81] hover:border-[#282420] hover:bg-[#161412] hover:text-[#C2B9AC]"
               }`}
             >
               <PlatformIcon
                 platform={plat}
                 size="md"
-                className={active ? "opacity-100" : "opacity-45"}
+                className={active ? "opacity-100" : "opacity-40 grayscale-[30%]"}
               />
-              {PLATFORM_LABELS[plat]}
+              <span translate="no">{PLATFORM_LABELS[plat]}</span>
             </button>
           );
         })}
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1.5 border-t border-[#312822]/60 pt-2.5">
-        <span className="shrink-0 pr-2 text-xs font-semibold tracking-wide text-[#9B8C7D]">
-          Vibra de hoy
+      <div className="flex flex-wrap items-center gap-1 border-t border-[#282420]/70 pt-3 xl:shrink-0 xl:border-t-0 xl:border-l xl:border-[#282420] xl:pt-0 xl:pl-6">
+        <span className="shrink-0 pr-2 text-[11px] font-semibold tracking-wide text-[#968D81]">
+          Vibra
         </span>
         {ALL_MOODS.map((mood) => {
           const active = groupMood === mood;
@@ -70,10 +73,10 @@ export function PlatformSelector({
               type="button"
               onClick={() => onChangeMood(mood)}
               aria-pressed={active}
-              className={`min-h-[28px] shrink-0 rounded px-2.5 py-1 text-xs whitespace-nowrap transition-colors duration-150 ${
+              className={`min-h-[30px] shrink-0 rounded-md px-2.5 py-1 text-xs whitespace-nowrap transition-[background-color,color,transform] duration-100 ease-out active:scale-[0.97] ${
                 active
-                  ? "bg-[#E89B3C]/15 font-semibold text-[#E89B3C] ring-1 ring-[#E89B3C]/50"
-                  : "bg-transparent font-medium text-[#9B8C7D] hover:bg-[#1A1512] hover:text-[#F5EFE6]"
+                  ? "bg-[#E5A93B]/15 font-semibold text-[#E5A93B] ring-1 ring-[#E5A93B]/45"
+                  : "bg-transparent font-medium text-[#968D81] hover:bg-[#161412] hover:text-[#F3EFE8]"
               }`}
             >
               {MOOD_LABELS[mood]}

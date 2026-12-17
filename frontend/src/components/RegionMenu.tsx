@@ -78,7 +78,7 @@ export function RegionMenu({ value, onChange }: RegionMenuProps) {
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
         onKeyDown={handleTriggerKeyDown}
-        className="inline-flex min-h-[28px] cursor-pointer items-center gap-2 rounded border border-[#312822] bg-[#1A1512] px-2.5 py-1 text-xs transition-colors duration-150 hover:border-[#4A3D34] hover:bg-[#26201B]"
+        className="inline-flex min-h-[28px] cursor-pointer items-center gap-2 rounded border border-[#312822] bg-[#1A1512] px-2.5 py-1 text-xs transition-[background-color,border-color,transform] duration-100 ease-out hover:border-[#4A3D34] hover:bg-[#26201B] active:scale-[0.97]"
       >
         <RegionFlag region={value} />
         <span className="font-medium text-[#F5EFE6]">{REGION_LABELS[value]}</span>
@@ -94,7 +94,7 @@ export function RegionMenu({ value, onChange }: RegionMenuProps) {
         <div
           role="listbox"
           aria-label="Seleccionar país del catálogo"
-          className="animate-panel-reveal absolute top-full left-0 z-40 mt-1.5 w-48 rounded-md border border-[#4A3D34] bg-[#1A1512] py-1 shadow-[0_12px_28px_rgba(0,0,0,0.6)]"
+          className="animate-menu-pop absolute top-full left-0 z-40 mt-1.5 w-48 overscroll-contain rounded-md border border-[#4A3D34] bg-[#1A1512] py-1 shadow-[0_12px_28px_rgba(0,0,0,0.6)]"
         >
           {ALL_REGIONS.map((code, idx) => {
             const isSelected = code === value;
@@ -113,7 +113,7 @@ export function RegionMenu({ value, onChange }: RegionMenuProps) {
                   triggerRef.current?.focus();
                 }}
                 onKeyDown={(e) => handleOptionKeyDown(e, idx)}
-                className={`flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left text-xs transition-colors duration-100 focus:bg-[#26201B] focus:outline-none ${
+                className={`flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left text-xs transition-colors duration-100 focus-visible:bg-[#26201B] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#E89B3C] ${
                   isSelected
                     ? "bg-[#26201B] text-[#F5EFE6]"
                     : "text-[#B9AA99] hover:bg-[#26201B]/70 hover:text-[#F5EFE6]"

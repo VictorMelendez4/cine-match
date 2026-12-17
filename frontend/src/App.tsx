@@ -203,21 +203,34 @@ export default function App() {
       : `Falta elegir títulos para ${local.firstIncomplete?.name.trim() || "un integrante"}`;
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#13100E] text-[#F5EFE6]">
-      <header className="sticky top-0 z-30 border-b border-[#312822] bg-[#13100E]">
+    <div className="flex min-h-screen flex-col bg-[#0D0C0B] text-[#F3EFE8]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-[#E5A93B] focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-[#141009]"
+      >
+        Ir al contenido principal
+      </a>
+      <header className="sticky top-0 z-30 border-b border-[#282420] bg-[#0D0C0B]">
         <div className="mx-auto flex w-full max-w-[1680px] items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-10 xl:px-12">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-3">
             <BrandMark />
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3">
               {showingResults ? (
-                <span className="font-editorial text-xl font-semibold tracking-[-0.02em] text-[#F5EFE6]">
+                <span
+                  translate="no"
+                  className="font-editorial text-[1.35rem] leading-none font-semibold tracking-[-0.025em] text-[#F3EFE8]"
+                >
                   Tanda
                 </span>
               ) : (
-                <h1 className="font-editorial text-xl font-semibold tracking-[-0.02em] text-[#F5EFE6]">
+                <h1
+                  translate="no"
+                  className="font-editorial text-[1.35rem] leading-none font-semibold tracking-[-0.025em] text-[#F3EFE8]"
+                >
                   Tanda
                 </h1>
               )}
+              <span className="hidden h-4 w-px bg-[#282420] sm:inline-block" aria-hidden="true" />
               <RegionMenu value={activeRegion} onChange={handleRegionChange} />
             </div>
           </div>
@@ -226,10 +239,10 @@ export default function App() {
             <button
               type="button"
               onClick={() => roomCtrl.setRoomPanelOpen((prev) => !prev)}
-              className={`min-h-[32px] rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors duration-150 ${
+              className={`min-h-[32px] rounded-md border px-3 py-1.5 text-xs font-semibold transition-[background-color,color,border-color,transform] duration-100 ease-out active:scale-[0.97] ${
                 inRoom
-                  ? "bg-[#E89B3C]/15 text-[#E89B3C] ring-1 ring-[#E89B3C]/50"
-                  : "bg-[#1A1512] text-[#F5EFE6] hover:bg-[#26201B] hover:text-[#E89B3C]"
+                  ? "border-[#E5A93B]/60 bg-[#E5A93B]/15 text-[#E5A93B]"
+                  : "border-[#282420] bg-[#161412] text-[#F3EFE8] hover:border-[#3D3730] hover:bg-[#23201C] hover:text-[#E5A93B]"
               }`}
             >
               {inRoom ? `Sala ${roomCtrl.room?.code}` : "Sala en vivo"}
@@ -241,9 +254,9 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => switchView("session")}
-                  className="inline-flex min-h-[32px] items-center gap-2 rounded-lg bg-[#1A1512] px-3 py-1.5 text-xs font-semibold text-[#F5EFE6] transition-colors duration-150 hover:bg-[#26201B] hover:text-[#E89B3C]"
+                  className="inline-flex min-h-[32px] items-center gap-2 rounded-md border border-[#282420] bg-[#161412] px-3 py-1.5 text-xs font-semibold text-[#F3EFE8] transition-[background-color,color,border-color,transform] duration-100 ease-out hover:border-[#3D3730] hover:bg-[#23201C] hover:text-[#E5A93B] active:scale-[0.97]"
                 >
-                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                   Editar sesión
                 </button>
               </>
@@ -252,7 +265,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={local.loadExample}
-                  className="min-h-[32px] rounded-lg bg-[#1A1512] px-3 py-1.5 text-xs font-semibold text-[#B9AA99] transition-colors duration-150 hover:bg-[#26201B] hover:text-[#F5EFE6]"
+                  className="min-h-[32px] rounded-md border border-[#282420] bg-transparent px-3 py-1.5 text-xs font-medium text-[#C2B9AC] transition-[background-color,color,border-color,transform] duration-100 ease-out hover:border-[#3D3730] hover:bg-[#161412] hover:text-[#F3EFE8] active:scale-[0.97]"
                 >
                   Ejemplo
                 </button>
@@ -262,7 +275,10 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1680px] flex-1 px-4 pb-10 sm:px-6 lg:px-10 xl:px-12">
+      <main
+        id="main-content"
+        className="mx-auto w-full max-w-[1680px] flex-1 px-4 pb-10 sm:px-6 lg:px-10 xl:px-12"
+      >
         {(roomCtrl.roomPanelOpen || inRoom) && (
           <RoomBar
             room={roomCtrl.room}
@@ -291,6 +307,22 @@ export default function App() {
 
         {!showingResults ? (
           <>
+            <section className="flex flex-col gap-2 border-b border-[#282420] pt-6 pb-5 sm:flex-row sm:items-end sm:justify-between">
+              <div className="space-y-1">
+                <h2 className="font-editorial text-3xl leading-[1.06] font-semibold tracking-[-0.025em] text-[#F3EFE8] sm:text-4xl">
+                  ¿Qué vemos hoy?
+                </h2>
+                <p className="max-w-[58ch] text-xs leading-relaxed text-[#968D81] sm:text-[13px]">
+                  Cada integrante elige 2 o 3 títulos que disfrute; cruzamos sus gustos para armar la
+                  cartelera justa del grupo.
+                </p>
+              </div>
+              <p className="font-num shrink-0 text-xs font-medium text-[#C2B9AC]">
+                {inRoom ? `${roomTotalMembers} en sala` : `${local.members.length} integrantes`} ·{" "}
+                <span className="text-[#E5A93B]">{activePlatforms.length} plataformas</span>
+              </p>
+            </section>
+
             <PlatformSelector
               region={activeRegion}
               selectedPlatforms={activePlatforms}
@@ -299,8 +331,8 @@ export default function App() {
               onChangeMood={handleChangeMood}
             />
 
-            <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start lg:gap-8 xl:grid-cols-[360px_minmax(0,1fr)] xl:gap-10">
-              <aside className="lg:sticky lg:top-[61px] lg:max-h-[calc(100vh-185px)] lg:overflow-y-auto lg:border-r lg:border-[#312822] lg:py-4 lg:pr-8 xl:pr-10">
+            <div className="grid grid-cols-1 lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start lg:gap-10 xl:grid-cols-[380px_minmax(0,1fr)] xl:gap-12">
+              <aside className="overscroll-contain lg:sticky lg:top-[61px] lg:max-h-[calc(100vh-140px)] lg:overflow-y-auto lg:border-r lg:border-[#282420] lg:py-6 lg:pr-9 xl:pr-11">
                 {!inRoom && (
                   <ParticipantTabs
                     members={local.members}
@@ -372,7 +404,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => switchView("session")}
-                className="min-h-[36px] rounded-lg bg-[#1A1512] px-4 py-2 text-xs font-semibold text-[#F5EFE6] transition-colors duration-150 hover:bg-[#26201B] hover:text-[#E89B3C]"
+                className="min-h-[36px] rounded-md bg-[#1A1512] px-4 py-2 text-xs font-semibold text-[#F5EFE6] transition-[background-color,color,transform] duration-100 ease-out hover:bg-[#26201B] hover:text-[#E89B3C] active:scale-[0.97]"
               >
                 Ajustar gustos
               </button>
@@ -380,7 +412,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => void roomCtrl.triggerRecommend()}
-                  className="min-h-[36px] rounded-lg bg-[#26201B] px-4 py-2 text-xs font-semibold text-[#E89B3C] transition-colors duration-150 hover:bg-[#312822]"
+                  className="min-h-[36px] rounded-md bg-[#26201B] px-4 py-2 text-xs font-semibold text-[#E89B3C] transition-[background-color,transform] duration-100 ease-out hover:bg-[#312822] active:scale-[0.97]"
                 >
                   Recalcular para la sala
                 </button>
@@ -391,41 +423,53 @@ export default function App() {
       </main>
 
       {!showingResults && (
-        <footer className="sticky bottom-0 z-20 border-t border-[#312822] bg-[#13100E]">
-          <div className="mx-auto flex w-full max-w-[1680px] items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-10 xl:px-12">
-            <div className="flex min-w-0 items-center gap-2.5">
+        <footer className="sticky bottom-0 z-20 border-t border-[#282420] bg-[#0D0C0B]">
+          <div className="mx-auto flex w-full max-w-[1680px] items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-10 xl:px-12">
+            <div className="flex min-w-0 items-center gap-3">
               {!inRoom && (
-                <div className="hidden items-center gap-1 sm:flex" aria-hidden="true">
-                  {local.members.map((m) => {
+                <div className="hidden items-center gap-1.5 sm:flex" aria-hidden="true">
+                  {local.members.map((m, idx) => {
                     const done = m.name.trim().length > 0 && m.favorites.length >= 2;
                     return (
                       <span
                         key={m.id}
-                        className={`h-1 w-4 rounded-sm transition-colors duration-150 ${
-                          done ? "bg-[#E89B3C]" : "bg-[#312822]"
+                        className={`font-num inline-flex h-6 items-center gap-1 rounded px-2 text-[11px] font-medium transition-colors duration-150 ${
+                          done
+                            ? "bg-[#E5A93B]/15 text-[#E5A93B]"
+                            : "bg-[#161412] text-[#968D81]"
                         }`}
-                      />
+                      >
+                        <span className="max-w-[72px] truncate">
+                          {m.name.trim() || `P${idx + 1}`}
+                        </span>
+                        <span>{done ? "✓" : `${m.favorites.length}/2`}</span>
+                      </span>
                     );
                   })}
                 </div>
               )}
-              <p className="min-w-0 truncate text-xs font-medium text-[#B9AA99]">{statusText}</p>
+              <p
+                aria-live="polite"
+                className="min-w-0 truncate text-xs font-medium text-[#C2B9AC]"
+              >
+                {statusText}
+              </p>
             </div>
 
             <button
               type="button"
               disabled={effectiveLoading}
               onClick={() => void handleRecommendClick()}
-              className={`inline-flex min-h-[36px] shrink-0 items-center gap-2 rounded-md px-5 py-2 text-xs font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60 ${
+              className={`inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-md px-5 py-2 text-xs font-semibold transition-[background-color,border-color,transform] duration-100 ease-out active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60 ${
                 effectiveReady
-                  ? "bg-[#E89B3C] text-[#1A1208] hover:bg-[#F2AE52]"
-                  : "border border-[#4A3D34] bg-[#1A1512] text-[#F5EFE6] hover:border-[#E89B3C]/60"
+                  ? "bg-[#E5A93B] text-[#141009] hover:bg-[#F0BA54]"
+                  : "border border-[#3D3730] bg-[#161412] text-[#F3EFE8] hover:border-[#E5A93B]/60"
               }`}
             >
               {effectiveLoading ? (
                 <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  Buscando coincidencias...
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  Buscando coincidencias…
                 </>
               ) : (
                 "Ver Top 5"
