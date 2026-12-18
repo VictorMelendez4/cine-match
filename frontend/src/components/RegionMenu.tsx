@@ -81,7 +81,10 @@ export function RegionMenu({ value, onChange }: RegionMenuProps) {
         className="inline-flex min-h-[28px] cursor-pointer items-center gap-2 rounded border border-[#312822] bg-[#1A1512] px-2.5 py-1 text-xs transition-[background-color,border-color,transform] duration-100 ease-out hover:border-[#4A3D34] hover:bg-[#26201B] active:scale-[0.97]"
       >
         <RegionFlag region={value} />
-        <span className="font-medium text-[#F5EFE6]">{REGION_LABELS[value]}</span>
+        <span className="font-medium whitespace-nowrap text-[#F5EFE6] sm:hidden">{value}</span>
+        <span className="hidden font-medium whitespace-nowrap text-[#F5EFE6] sm:inline">
+          {REGION_LABELS[value]}
+        </span>
         <ChevronDown
           aria-hidden="true"
           className={`h-3.5 w-3.5 text-[#9B8C7D] transition-transform duration-150 ${

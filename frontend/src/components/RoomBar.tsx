@@ -120,7 +120,7 @@ export function RoomBar({
               placeholder="Código (ej. A4K9P2)"
               aria-label="Código de sala"
               maxLength={6}
-              className="font-code w-36 border-b border-[#312822] bg-transparent py-1.5 text-sm uppercase text-[#F5EFE6] placeholder:text-[#9B8C7D] focus:border-[#E89B3C] focus:outline-none"
+              className="font-code w-44 border-b border-[#312822] bg-transparent py-1.5 text-sm uppercase text-[#F5EFE6] placeholder:text-[#9B8C7D] focus:border-[#E89B3C] focus:outline-none"
             />
             <input
               type="text"

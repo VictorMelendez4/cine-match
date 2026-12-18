@@ -211,21 +211,21 @@ export default function App() {
         Ir al contenido principal
       </a>
       <header className="sticky top-0 z-30 border-b border-[#282420] bg-[#0D0C0B]">
-        <div className="mx-auto flex w-full max-w-[1680px] items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-10 xl:px-12">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex w-full max-w-[1680px] items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3 lg:px-10 xl:px-12">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <BrandMark />
-            <div className="flex items-center gap-3">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
               {showingResults ? (
                 <span
                   translate="no"
-                  className="font-editorial text-[1.35rem] leading-none font-semibold tracking-[-0.025em] text-[#F3EFE8]"
+                  className="font-editorial text-[1.25rem] leading-none font-semibold tracking-[-0.025em] text-[#F3EFE8] sm:text-[1.35rem]"
                 >
                   Tanda
                 </span>
               ) : (
                 <h1
                   translate="no"
-                  className="font-editorial text-[1.35rem] leading-none font-semibold tracking-[-0.025em] text-[#F3EFE8]"
+                  className="font-editorial text-[1.25rem] leading-none font-semibold tracking-[-0.025em] text-[#F3EFE8] sm:text-[1.35rem]"
                 >
                   Tanda
                 </h1>
@@ -235,11 +235,11 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => roomCtrl.setRoomPanelOpen((prev) => !prev)}
-              className={`min-h-[32px] rounded-md border px-3 py-1.5 text-xs font-semibold transition-[background-color,color,border-color,transform] duration-100 ease-out active:scale-[0.97] ${
+              className={`min-h-[32px] shrink-0 whitespace-nowrap rounded-md border px-2.5 py-1.5 text-xs font-semibold transition-[background-color,color,border-color,transform] duration-100 ease-out active:scale-[0.97] sm:px-3 ${
                 inRoom
                   ? "border-[#E5A93B]/60 bg-[#E5A93B]/15 text-[#E5A93B]"
                   : "border-[#282420] bg-[#161412] text-[#F3EFE8] hover:border-[#3D3730] hover:bg-[#23201C] hover:text-[#E5A93B]"
@@ -254,10 +254,12 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => switchView("session")}
-                  className="inline-flex min-h-[32px] items-center gap-2 rounded-md border border-[#282420] bg-[#161412] px-3 py-1.5 text-xs font-semibold text-[#F3EFE8] transition-[background-color,color,border-color,transform] duration-100 ease-out hover:border-[#3D3730] hover:bg-[#23201C] hover:text-[#E5A93B] active:scale-[0.97]"
+                  className="inline-flex min-h-[32px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-[#282420] bg-[#161412] px-2.5 py-1.5 text-xs font-semibold text-[#F3EFE8] transition-[background-color,color,border-color,transform] duration-100 ease-out hover:border-[#3D3730] hover:bg-[#23201C] hover:text-[#E5A93B] active:scale-[0.97] sm:gap-2 sm:px-3"
                 >
-                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                  Editar sesión
+                  <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>
+                    Editar<span className="hidden sm:inline"> sesión</span>
+                  </span>
                 </button>
               </>
             ) : (
@@ -265,7 +267,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={local.loadExample}
-                  className="min-h-[32px] rounded-md border border-[#282420] bg-transparent px-3 py-1.5 text-xs font-medium text-[#C2B9AC] transition-[background-color,color,border-color,transform] duration-100 ease-out hover:border-[#3D3730] hover:bg-[#161412] hover:text-[#F3EFE8] active:scale-[0.97]"
+                  className="min-h-[32px] shrink-0 whitespace-nowrap rounded-md border border-[#282420] bg-transparent px-2.5 py-1.5 text-xs font-medium text-[#C2B9AC] transition-[background-color,color,border-color,transform] duration-100 ease-out hover:border-[#3D3730] hover:bg-[#161412] hover:text-[#F3EFE8] active:scale-[0.97] sm:px-3"
                 >
                   Ejemplo
                 </button>
