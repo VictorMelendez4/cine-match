@@ -203,14 +203,14 @@ export default function App() {
       : `Falta elegir títulos para ${local.firstIncomplete?.name.trim() || "un integrante"}`;
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#0D0C0B] text-[#F3EFE8]">
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-[#0D0C0B] text-[#F3EFE8]">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-[#E5A93B] focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-[#141009]"
       >
         Ir al contenido principal
       </a>
-      <header className="sticky top-0 z-30 border-b border-[#282420] bg-[#0D0C0B]">
+      <header className="sticky top-0 z-30 border-b border-[#282420] bg-[#0D0C0B] pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex w-full max-w-[1680px] items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3 lg:px-10 xl:px-12">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <BrandMark />
@@ -425,7 +425,7 @@ export default function App() {
       </main>
 
       {!showingResults && (
-        <footer className="sticky bottom-0 z-20 border-t border-[#282420] bg-[#0D0C0B]">
+        <footer className="sticky bottom-0 z-20 border-t border-[#282420] bg-[#0D0C0B] pb-[env(safe-area-inset-bottom)]">
           <div className="mx-auto flex w-full max-w-[1680px] items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-10 xl:px-12">
             <div className="flex min-w-0 items-center gap-3">
               {!inRoom && (

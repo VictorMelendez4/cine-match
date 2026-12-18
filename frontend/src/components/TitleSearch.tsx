@@ -1,5 +1,5 @@
 import { Check, Loader2, Search, Star, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { searchTitles } from "../api/client";
 import {
   PLATFORM_LABELS,
@@ -32,7 +32,8 @@ export function TitleSearch({
   const [results, setResults] = useState<TitleItem[]>([]);
   const [loading, setLoading] = useState(false);
 
-  const selectedIds = new Set(selectedTitles.map((t) => t.id));
+  const selectedIds = useMemo(() => new Set(selectedTitles.map((t) => t.id)), [selectedTitles]);
+  const allowedPlats = useMemo(() => getPlatformsForRegion(region), [region]);
   const isFull = selectedTitles.length >= maxSelections;
 
   useEffect(() => {
@@ -141,7 +142,6 @@ export function TitleSearch({
           {results.map((item) => {
             const isSelected = selectedIds.has(item.id);
             const disabled = isFull && !isSelected;
-            const allowedPlats = getPlatformsForRegion(region);
             const itemPlatforms = item.platforms_mx.filter((p) => allowedPlats.includes(p));
             return (
               <button

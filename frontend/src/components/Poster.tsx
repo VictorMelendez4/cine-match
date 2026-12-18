@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import type { TitleItem } from "../types";
 import { isSafePosterUrl } from "../utils/urlSafety";
 
@@ -25,7 +25,11 @@ function getPaletteIndex(id: string): number {
   return hash % POSTER_PALETTES.length;
 }
 
-export function Poster({ item, className = "", compact = false }: PosterProps) {
+export const Poster = memo(function Poster({
+  item,
+  className = "",
+  compact = false,
+}: PosterProps) {
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const imgRef = useRef<HTMLImageElement | null>(null);
@@ -105,4 +109,4 @@ export function Poster({ item, className = "", compact = false }: PosterProps) {
       )}
     </div>
   );
-}
+});
