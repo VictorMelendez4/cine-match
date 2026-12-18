@@ -2,12 +2,22 @@
 
 > **Recomendador grupal de películas y series adaptado al catálogo de streaming en México** | **Group movie & series recommender tailored to the Mexican streaming catalog**
 
+[![CI](https://github.com/VictorMelendez4/cine-match/actions/workflows/ci.yml/badge.svg)](https://github.com/VictorMelendez4/cine-match/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/Python-3.12+-blue.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688.svg)](https://fastapi.tiangolo.com/)
 [![React](https://img.shields.io/badge/React-19-61DAFB.svg)](https://react.dev/)
+[![PWA](https://img.shields.io/badge/PWA-Installable-E89B3C.svg)](frontend/public/manifest.webmanifest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-amber.svg)](LICENSE)
 
 [Español](#-español) · [English](#-english)
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/mobile-picker.png" alt="Tanda MX — Sesión grupal y plataformas" width="240" /><br /><sub><b>Sesión y plataformas (MX)</b></sub></td>
+    <td align="center"><img src="docs/screenshots/mobile-room-qr.png" alt="Tanda MX — Sala en vivo con código QR" width="240" /><br /><sub><b>Sala en vivo + QR</b></sub></td>
+    <td align="center"><img src="docs/screenshots/mobile-top5.png" alt="Tanda MX — Top 5 Premiere y votación" width="240" /><br /><sub><b>Top 5 Premiere + votación</b></sub></td>
+  </tr>
+</table>
 
 ---
 
@@ -24,6 +34,8 @@
 - **TMDB API + Modo Demo Offline:** Funciona de inmediato sin API key gracias al catálogo curado offline de 62 títulos (`mx_demo_catalog.json`), o en vivo conectando tu API key gratuita de [TMDB](https://www.themoviedb.org/settings/api) (incluyendo créditos y expansión de `/recommendations`).
 - **Identidad y diseño *Consola de Sala Nocturna* (sin tarjetas anidadas):** Emblema geométrico propio de apertura dividida (`BrandMark`), tipografía `Albert Sans` + `JetBrains Mono`, navegación por pestañas con línea base (`ParticipantTabs`), espacio abierto sin tarjetas anidadas (`ParticipantWorkspace`), cuadrícula editorial (`TitleSearch`) y lista `Top5Results` dividida por líneas finas con diseño móvil en dos filas (`390px`) y escritorio (`1280px`), sin similitud visual con Letterboxd.
 
+- **PWA instalable y CI automático:** Lista para instalar en pantalla de inicio en Android/iOS (`manifest.webmanifest` + Service Worker sin cachear `/api/*`) y validada en cada push con GitHub Actions (`pytest`, `ruff`, `vitest`, `eslint` y `vite build`).
+
 ### Endurecimiento de Seguridad (Sin Cuentas de Usuario)
 Tanda MX mantiene una arquitectura **100% sin estado y sin cuentas ni inicio de sesión**, endurecida en backend y frontend:
 - **Validación estricta (Pydantic v2):** `extra="forbid"`, validación ASCII de IDs (`^(movie|tv):[1-9][0-9]{0,9}$`), rechazo de IDs duplicados por participante y bloqueo de caracteres de control (`422`).
@@ -33,15 +45,15 @@ Tanda MX mantiene una arquitectura **100% sin estado y sin cuentas ni inicio de 
 
 ### Stack Tecnológico
 - **Backend:** Python 3.12, FastAPI, Pydantic v2, `sentence-transformers`, NumPy, HTTPX.
-- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, Lucide Icons.
-- **Calidad y Seguridad:** `pytest`, `ruff`, `pip-audit`, `vitest`, `eslint`, `npm audit`.
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, Lucide Icons, PWA.
+- **Calidad, CI y Seguridad:** GitHub Actions, `pytest`, `ruff`, `pip-audit`, `vitest`, `eslint`, `npm audit`.
 
 ### Instalación y Ejecución Local (Sin Docker)
 
 #### 1. Clonar el repositorio y configurar variables
 ```bash
-git clone https://github.com/VictorMelendez4/tanda-mx.git
-cd tanda-mx
+git clone https://github.com/VictorMelendez4/cine-match.git
+cd cine-match
 cp .env.example .env   # Opcional: agrega tu TMDB_API_KEY o ajusta CORS/límites en .env
 ```
 
@@ -102,6 +114,8 @@ npm audit --audit-level=high
 - **TMDB API + Offline Demo Mode:** Works out-of-the-box with zero API keys using a curated offline Mexico catalog (`mx_demo_catalog.json`), or live using a free [TMDB](https://www.themoviedb.org/settings/api) API key.
 - **Unboxed *Consola de Sala Nocturna* Identity:** Custom geometric split-aperture viewfinder mark (`BrandMark`), `Albert Sans` + `JetBrains Mono` typography, hairline-anchored `ParticipantTabs`, unboxed `ParticipantWorkspace` (zero nested cards), editorial `TitleSearch` poster grid, and hairline-divided `Top5Results` with a clean two-row mobile layout (`390px`) and desktop view (`1280px`)—with zero Letterboxd resemblance.
 
+- **Installable Mobile PWA & CI:** Ready to add to Android/iOS home screens (`manifest.webmanifest` + app-shell Service Worker that never caches `/api/*`) with automated GitHub Actions CI (`pytest`, `ruff`, `vitest`, `eslint`, and `vite build`).
+
 ### Stateless Cybersecurity Hardening (No User Accounts)
 Tanda MX remains **100% stateless with zero user accounts or logins**, hardened across API and UI:
 - **Strict Input & Schema Validation (Pydantic v2):** `extra="forbid"`, ASCII-only title ID regex (`^(movie|tv):[1-9][0-9]{0,9}$`), duplicate favorite ID rejection per participant, and ASCII control-character rejection (`422`).
@@ -111,15 +125,15 @@ Tanda MX remains **100% stateless with zero user accounts or logins**, hardened 
 
 ### Tech Stack
 - **Backend:** Python 3.12, FastAPI, Pydantic v2, `sentence-transformers`, NumPy, HTTPX.
-- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, Lucide Icons.
-- **Quality & Security:** `pytest`, `ruff`, `pip-audit`, `vitest`, `eslint`, `npm audit`.
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, Lucide Icons, PWA.
+- **Quality, CI & Security:** GitHub Actions, `pytest`, `ruff`, `pip-audit`, `vitest`, `eslint`, `npm audit`.
 
 ### Local Setup & Run (No Docker)
 
 #### 1. Clone the repository & configure environment
 ```bash
-git clone https://github.com/VictorMelendez4/tanda-mx.git
-cd tanda-mx
+git clone https://github.com/VictorMelendez4/cine-match.git
+cd cine-match
 cp .env.example .env   # Optional: add your TMDB_API_KEY or tune CORS/limits in .env
 ```
 
