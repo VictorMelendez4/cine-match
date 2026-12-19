@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: tanda-mx
+    runtime: python
+    plan: free
+    healthCheckPath: /health
+    buildCommand: cd frontend && npm ci && npm run build && cd ../backend && pip install .
+    startCommand: cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: DEMO_MODE
+        value: "true"
+      - key: SERVE_FRONTEND
+        value: "true"
+      - key: WATCH_REGION
+        value: MX
+      - key: TMDB_API_KEY
+        sync: false

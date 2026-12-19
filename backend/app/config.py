@@ -48,6 +48,8 @@ class Settings(BaseSettings):
     rate_limit_search_per_min: int = Field(default=60, ge=1)
     rate_limit_read_per_min: int = Field(default=120, ge=1)
     trusted_proxy_ips: str = ""
+    serve_frontend: bool = False
+    frontend_dist_dir: str = "../frontend/dist"
 
     model_config = SettingsConfigDict(
         env_file=(".env", "../.env"),

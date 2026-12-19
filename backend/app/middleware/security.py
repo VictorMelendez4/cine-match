@@ -10,6 +10,19 @@ _DOCS_CSP = (
     "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
     "script-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'"
 )
+_SPA_CSP = (
+    "default-src 'self'; "
+    "script-src 'self'; "
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+    "font-src 'self' https://fonts.gstatic.com; "
+    "img-src 'self' data: https://image.tmdb.org https://m.media-amazon.com https://static.tvmaze.com; "
+    "connect-src 'self' ws: wss:; "
+    "manifest-src 'self'; "
+    "worker-src 'self'; "
+    "frame-ancestors 'none'; "
+    "base-uri 'self'; "
+    "form-action 'self'"
+)
 
 
 def build_security_headers(
@@ -17,13 +30,17 @@ def build_security_headers(
     status_code: int,
     *,
     enable_docs: bool = False,
+    serve_frontend: bool = False,
 ) -> dict[str, str]:
     """Return the standard API security headers for a given path and HTTP status."""
-    csp = (
-        _DOCS_CSP
-        if enable_docs and path in ("/docs", "/redoc", "/docs/oauth2-redirect")
-        else _DEFAULT_CSP
-    )
+    is_api_or_health = path == "/health" or path == "/api" or path.startswith("/api/")
+    is_docs = enable_docs and path in ("/docs", "/redoc", "/docs/oauth2-redirect")
+    if is_docs:
+        csp = _DOCS_CSP
+    elif serve_frontend and not is_api_or_health and status_code < 400:
+        csp = _SPA_CSP
+    else:
+        csp = _DEFAULT_CSP
     headers: dict[str, str] = {
         "X-Content-Type-Options": "nosniff",
         "X-Frame-Options": "DENY",
@@ -53,9 +70,15 @@ async def _send_json_response(send: Send, status_code: int, payload: dict[str, s
 class SecurityHeadersMiddleware:
     """Attach strict API security headers and Cache-Control directives to every HTTP response."""
 
-    def __init__(self, app: ASGIApp, enable_docs: bool = False) -> None:
+    def __init__(
+        self,
+        app: ASGIApp,
+        enable_docs: bool = False,
+        serve_frontend: bool = False,
+    ) -> None:
         self.app = app
         self.enable_docs = enable_docs
+        self.serve_frontend = serve_frontend
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -72,6 +95,7 @@ class SecurityHeadersMiddleware:
                     path,
                     status_code,
                     enable_docs=self.enable_docs,
+                    serve_frontend=self.serve_frontend,
                 ).items():
                     headers[header_name] = header_value
 

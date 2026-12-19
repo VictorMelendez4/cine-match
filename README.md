@@ -178,3 +178,12 @@ npm run lint
 npm run build
 npm audit --audit-level=high
 ```
+
+## Despliegue gratuito (todo en un solo servicio)
+
+El repositorio incluye [`render.yaml`](render.yaml) para desplegar **frontend + backend + WebSockets en una sola URL** (sin Docker) en el plan gratuito de Render:
+
+1. Entra a [render.com/deploy](https://render.com/deploy?repo=https://github.com/VictorMelendez4/cine-match) con tu cuenta de GitHub.
+2. Render detectará `render.yaml`, compilará `frontend/dist`, instalará el backend Python y levantará `uvicorn` con `SERVE_FRONTEND=true`.
+3. (Opcional) Agrega `TMDB_API_KEY` en las variables de entorno si quieres usar el catálogo en vivo de TMDB en lugar del modo demo (`DEMO_MODE=true`).
+

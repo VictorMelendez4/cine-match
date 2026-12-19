@@ -576,3 +576,38 @@ async def test_ssrf_ipv4_mapped_ipv6_userinfo_and_tmdb_302_redirect_blocked(
     assert await tmdb_client._fetch_title_details("movie", 999) is None
     assert secret not in repr(tmdb_client)
     await tmdb_client.aclose()
+
+
+def test_spa_security_headers_and_same_origin_ws() -> None:
+    from app.middleware.security import build_security_headers
+
+    spa_headers = build_security_headers("/", 200, serve_frontend=True)
+    assert "script-src 'self'" in spa_headers["Content-Security-Policy"]
+    assert "connect-src 'self' ws: wss:" in spa_headers["Content-Security-Policy"]
+
+    api_headers = build_security_headers("/api/meta", 200, serve_frontend=True)
+    assert "default-src 'none'" in api_headers["Content-Security-Policy"]
+
+    assert app_main._is_allowed_ws_origin("https://tanda-mx.onrender.com", "tanda-mx.onrender.com")
+    assert not app_main._is_allowed_ws_origin("https://evil.example", "tanda-mx.onrender.com")
+
+
+def test_register_frontend_routes_serves_spa_and_blocks_api_fallback(tmp_path: Any) -> None:
+    from fastapi import FastAPI
+
+    dist_dir = tmp_path / "dist"
+    assets_dir = dist_dir / "assets"
+    assets_dir.mkdir(parents=True)
+    (dist_dir / "index.html").write_text("<html><body>Tanda SPA</body></html>", encoding="utf-8")
+    (assets_dir / "app.js").write_text("console.log('ok');", encoding="utf-8")
+
+    spa_app = FastAPI()
+    assert app_main.register_frontend_routes(spa_app, dist_dir) is True
+
+    spa_client = TestClient(spa_app, raise_server_exceptions=False)
+    assert "Tanda SPA" in spa_client.get("/").text
+    assert "Tanda SPA" in spa_client.get("/sala/ABC123").text
+    assert "console.log('ok');" in spa_client.get("/assets/app.js").text
+    assert spa_client.get("/api/missing").status_code == 404
+    assert "Tanda SPA" in spa_client.get("/../secret.txt").text
+

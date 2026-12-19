@@ -1,6 +1,8 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Annotated
+from urllib.parse import urlsplit
 
 from fastapi import (
     FastAPI,
@@ -13,7 +15,7 @@ from fastapi import (
 )
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import AfterValidator
 
 from app.config import settings
@@ -87,7 +89,11 @@ app.add_middleware(
     allow_headers=["Content-Type", "Accept", "X-Room-Token"],
     max_age=600,
 )
-app.add_middleware(SecurityHeadersMiddleware, enable_docs=settings.enable_docs)
+app.add_middleware(
+    SecurityHeadersMiddleware,
+    enable_docs=settings.enable_docs,
+    serve_frontend=settings.serve_frontend,
+)
 
 
 @app.exception_handler(RequestValidationError)
@@ -362,11 +368,24 @@ async def leave_room(
     return {"status": "left"}
 
 
+def _is_allowed_ws_origin(origin: str | None, host_header: str | None) -> bool:
+    if origin is None:
+        return True
+    if origin in settings.cors_origin_list:
+        return True
+    if host_header:
+        parsed = urlsplit(origin)
+        if parsed.scheme.lower() in ("http", "https") and parsed.netloc == host_header:
+            return True
+    return False
+
+
 @app.websocket("/api/rooms/{code}/ws")
 async def room_websocket(websocket: WebSocket, code: str) -> None:
     """Push live room state updates over WebSocket with strict Origin validation."""
     origin = websocket.headers.get("origin")
-    if origin is not None and origin not in settings.cors_origin_list:
+    host_header = websocket.headers.get("host")
+    if not _is_allowed_ws_origin(origin, host_header):
         await websocket.close(code=1008)
         return
 
@@ -393,3 +412,36 @@ async def room_websocket(websocket: WebSocket, code: str) -> None:
         pass
     finally:
         await room_store.disconnect_ws(code, websocket)
+
+
+def _resolve_frontend_dist() -> Path:
+    raw = Path(settings.frontend_dist_dir)
+    if raw.is_absolute():
+        return raw.resolve()
+    backend_root = Path(__file__).resolve().parents[1]
+    return (backend_root / raw).resolve()
+
+
+def register_frontend_routes(target_app: FastAPI, dist_dir: Path) -> bool:
+    """Mount static SPA routes when a compiled frontend build exists."""
+    resolved_dist = dist_dir.resolve()
+    index_file = resolved_dist / "index.html"
+    if not index_file.is_file():
+        return False
+
+    @target_app.get("/{full_path:path}", include_in_schema=False)
+    async def serve_spa(full_path: str) -> FileResponse:
+        cleaned = full_path.lstrip("/")
+        if cleaned == "api" or cleaned.startswith("api/"):
+            raise HTTPException(status_code=404, detail="Not found")
+        if cleaned:
+            candidate = (resolved_dist / cleaned).resolve()
+            if candidate.is_relative_to(resolved_dist) and candidate.is_file():
+                return FileResponse(candidate)
+        return FileResponse(index_file)
+
+    return True
+
+
+if settings.serve_frontend:
+    register_frontend_routes(app, _resolve_frontend_dist())
