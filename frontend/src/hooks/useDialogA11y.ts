@@ -137,6 +137,13 @@ export function useDialogA11y(
         try {
           const st = window.history.state as Record<string, unknown> | null;
           if (st && st.salaDialog === historyToken) {
+            window.addEventListener(
+              "popstate",
+              (e) => {
+                e.stopImmediatePropagation();
+              },
+              { capture: true, once: true }
+            );
             window.history.back();
           }
         } catch {
