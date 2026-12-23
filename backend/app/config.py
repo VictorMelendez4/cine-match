@@ -55,6 +55,7 @@ class Settings(BaseSettings):
     telemetry_admin_token: SecretStr = SecretStr("")
     telemetry_db_path: str = ""
     supabase_url: str = ""
+    supabase_service_role_key: SecretStr = SecretStr("")
 
     model_config = SettingsConfigDict(
         env_file=(".env", "../.env"),
@@ -113,6 +114,14 @@ class Settings(BaseSettings):
     def is_demo_mode(self) -> bool:
         """Return True if demo mode is forced or no TMDB API key is configured."""
         return self.demo_mode or not self.tmdb_api_key.get_secret_value().strip()
+
+    @property
+    def has_supabase_service(self) -> bool:
+        """Return True when server-side Supabase REST persistence is configured."""
+        return bool(
+            self.supabase_url.strip()
+            and self.supabase_service_role_key.get_secret_value().strip()
+        )
 
     @property
     def cors_origin_list(self) -> list[str]:

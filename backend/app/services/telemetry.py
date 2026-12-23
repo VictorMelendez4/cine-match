@@ -9,8 +9,11 @@ import sqlite3
 import statistics
 import threading
 import time
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
+
+import httpx
 
 from app.config import settings
 
@@ -37,10 +40,22 @@ class TelemetryStore:
     """Thread-safe anonymous event store backed by SQLite."""
 
     def __init__(self, db_path: Path | None = None) -> None:
+        self._explicit_db_path = db_path is not None
         configured = settings.telemetry_db_path.strip()
         self.db_path = db_path or (Path(configured) if configured else DEFAULT_TELEMETRY_DB_PATH)
         self._lock = threading.Lock()
         self._initialized = False
+
+    def _use_supabase(self) -> bool:
+        return not self._explicit_db_path and settings.has_supabase_service
+
+    def _supabase_headers(self) -> dict[str, str]:
+        key = settings.supabase_service_role_key.get_secret_value().strip()
+        return {
+            "apikey": key,
+            "Authorization": f"Bearer {key}",
+            "Content-Type": "application/json",
+        }
 
     def _connect(self) -> sqlite3.Connection:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -63,6 +78,27 @@ class TelemetryStore:
         duration_seconds: int | None = None,
         compatibility_pct: int | None = None,
     ) -> None:
+        if self._use_supabase():
+            payload = {
+                "event": event,
+                "mode": mode,
+                "device_mode": device_mode,
+                "won_by": won_by,
+                "channel": channel,
+                "duration_seconds": duration_seconds,
+                "compatibility_pct": compatibility_pct,
+            }
+            try:
+                with httpx.Client(timeout=4.0) as client:
+                    client.post(
+                        f"{settings.supabase_url.strip()}/rest/v1/telemetry_events",
+                        headers=self._supabase_headers(),
+                        json=payload,
+                    )
+            except Exception:
+                pass
+            return
+
         now = int(time.time())
         with self._lock:
             conn = self._connect()
@@ -91,11 +127,33 @@ class TelemetryStore:
 
     def get_summary(self, days: int = 30) -> dict[str, Any]:
         bounded_days = max(1, min(365, days))
+        if self._use_supabase():
+            cutoff_iso = (datetime.now(UTC) - timedelta(days=bounded_days)).isoformat()
+            rows: list[dict[str, Any]] = []
+            try:
+                with httpx.Client(timeout=5.0) as client:
+                    resp = client.get(
+                        f"{settings.supabase_url.strip()}/rest/v1/telemetry_events",
+                        headers=self._supabase_headers(),
+                        params={
+                            "select": "event,mode,device_mode,won_by,channel,duration_seconds,compatibility_pct",
+                            "created_at": f"gte.{cutoff_iso}",
+                            "limit": "10000",
+                        },
+                    )
+                    if resp.is_success:
+                        data = resp.json()
+                        if isinstance(data, list):
+                            rows = data
+            except Exception:
+                rows = []
+            return self._summarize_rows(rows, bounded_days)
+
         cutoff = int(time.time()) - bounded_days * 86_400
         with self._lock:
             conn = self._connect()
             try:
-                rows = conn.execute(
+                db_rows = conn.execute(
                     """
                     SELECT event, mode, device_mode, won_by, channel,
                            duration_seconds, compatibility_pct
@@ -106,6 +164,10 @@ class TelemetryStore:
                 ).fetchall()
             finally:
                 conn.close()
+        return self._summarize_rows([dict(r) for r in db_rows], bounded_days)
+
+    @staticmethod
+    def _summarize_rows(rows: list[Any], bounded_days: int) -> dict[str, Any]:
 
         games_started = 0
         games_completed = 0
