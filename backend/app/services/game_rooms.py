@@ -10,9 +10,13 @@ from collections import Counter, OrderedDict
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
+import httpx
 from fastapi import HTTPException, WebSocket
 
+from app.config import settings
 from app.models.game_schemas import (
     GameMemberPublic,
     GameMode,
@@ -185,7 +189,14 @@ class GameRoomStore:
             self._room_op_lock_refs[normalized] = self._room_op_lock_refs.get(normalized, 0) + 1
         try:
             async with lock:
+                await self._sync_from_supabase(normalized)
                 yield
+                async with self._lock:
+                    persisted_room = self._rooms.get(normalized)
+                if persisted_room is not None:
+                    await self._persist_to_supabase(persisted_room)
+                else:
+                    await self._delete_from_supabase(normalized)
         finally:
             async with self._lock:
                 refs = self._room_op_lock_refs.get(normalized, 0) - 1
@@ -195,6 +206,197 @@ class GameRoomStore:
                         self._room_op_locks.pop(normalized, None)
                 else:
                     self._room_op_lock_refs[normalized] = refs
+
+    @staticmethod
+    def _supabase_headers() -> dict[str, str]:
+        key = settings.supabase_service_role_key.get_secret_value().strip()
+        return {
+            "apikey": key,
+            "Authorization": f"Bearer {key}",
+            "Content-Type": "application/json",
+        }
+
+    @staticmethod
+    def _room_to_json(room: _GameRoom) -> dict[str, Any]:
+        return {
+            "code": room.code,
+            "mode": room.mode,
+            "region": room.region,
+            "selected_platforms": list(room.selected_platforms),
+            "media_type_filter": room.media_type_filter,
+            "group_mood": room.group_mood,
+            "updated_at_epoch": room.updated_at_epoch,
+            "version": room.version,
+            "max_runtime_minutes": room.max_runtime_minutes,
+            "seed_title": room.seed_title.model_dump(mode="json") if room.seed_title else None,
+            "pinned_titles": [t.model_dump(mode="json") for t in room.pinned_titles],
+            "phase": room.phase,
+            "excluded_title_ids": list(room.excluded_title_ids),
+            "deck": [t.model_dump(mode="json") for t in room.deck],
+            "deck_reasons": dict(room.deck_reasons),
+            "all_shown_items": {
+                k: v.model_dump(mode="json") for k, v in room.all_shown_items.items()
+            },
+            "rescue_used": room.rescue_used,
+            "ignore_match_shortcut": room.ignore_match_shortcut,
+            "match_title_ids": list(room.match_title_ids),
+            "finalists": [t.model_dump(mode="json") for t in room.finalists],
+            "vetoed_title": (
+                room.vetoed_title.model_dump(mode="json") if room.vetoed_title else None
+            ),
+            "tied_title_ids": list(room.tied_title_ids),
+            "reveal": room.reveal.model_dump(mode="json") if room.reveal else None,
+            "members": [
+                {
+                    "id": m.id,
+                    "token": m.token,
+                    "name": m.name,
+                    "is_host": m.is_host,
+                    "favorite_titles": [t.model_dump(mode="json") for t in m.favorite_titles],
+                    "proposal": m.proposal.model_dump(mode="json") if m.proposal else None,
+                    "swipes": dict(m.swipes),
+                    "used_super_yes": m.used_super_yes,
+                    "veto_submitted": m.veto_submitted,
+                    "veto_target": m.veto_target,
+                    "final_vote": m.final_vote,
+                }
+                for m in room.members
+            ],
+        }
+
+    @staticmethod
+    def _room_from_json(raw: dict[str, Any]) -> _GameRoom:
+        now = time.monotonic()
+        members = [
+            _GameMember(
+                id=str(m["id"]),
+                token=str(m["token"]),
+                name=str(m["name"]),
+                is_host=bool(m["is_host"]),
+                favorite_titles=[TitleItem.model_validate(t) for t in m.get("favorite_titles", [])],
+                proposal=(
+                    TitleItem.model_validate(m["proposal"]) if m.get("proposal") else None
+                ),
+                swipes=dict(m.get("swipes", {})),
+                used_super_yes=bool(m.get("used_super_yes", False)),
+                veto_submitted=bool(m.get("veto_submitted", False)),
+                veto_target=m.get("veto_target"),
+                final_vote=m.get("final_vote"),
+            )
+            for m in raw.get("members", [])
+        ]
+        return _GameRoom(
+            code=str(raw["code"]),
+            mode=raw["mode"],
+            region=raw["region"],
+            selected_platforms=list(raw.get("selected_platforms", [])),
+            media_type_filter=raw.get("media_type_filter", "all"),
+            group_mood=raw.get("group_mood", "any"),
+            members=members,
+            created_at=now,
+            updated_at=now,
+            updated_at_epoch=float(raw.get("updated_at_epoch", time.time())),
+            version=int(raw.get("version", 1)),
+            max_runtime_minutes=raw.get("max_runtime_minutes"),
+            seed_title=(
+                TitleItem.model_validate(raw["seed_title"]) if raw.get("seed_title") else None
+            ),
+            pinned_titles=[TitleItem.model_validate(t) for t in raw.get("pinned_titles", [])],
+            phase=raw.get("phase", "lobby"),
+            excluded_title_ids=list(raw.get("excluded_title_ids", [])),
+            deck=[TitleItem.model_validate(t) for t in raw.get("deck", [])],
+            deck_reasons=dict(raw.get("deck_reasons", {})),
+            all_shown_items={
+                str(k): TitleItem.model_validate(v)
+                for k, v in raw.get("all_shown_items", {}).items()
+            },
+            rescue_used=bool(raw.get("rescue_used", False)),
+            ignore_match_shortcut=bool(raw.get("ignore_match_shortcut", False)),
+            match_title_ids=list(raw.get("match_title_ids", [])),
+            finalists=[TitleItem.model_validate(t) for t in raw.get("finalists", [])],
+            vetoed_title=(
+                TitleItem.model_validate(raw["vetoed_title"]) if raw.get("vetoed_title") else None
+            ),
+            tied_title_ids=list(raw.get("tied_title_ids", [])),
+            reveal=(
+                GameRevealPayload.model_validate(raw["reveal"]) if raw.get("reveal") else None
+            ),
+        )
+
+    async def _sync_from_supabase(self, code: str) -> None:
+        if not settings.has_supabase_service:
+            return
+        normalized = self.normalize_code(code)
+        now_iso = datetime.now(UTC).isoformat()
+        try:
+            async with httpx.AsyncClient(timeout=4.0) as client:
+                resp = await client.get(
+                    f"{settings.supabase_url.strip()}/rest/v1/game_rooms",
+                    headers=self._supabase_headers(),
+                    params={
+                        "select": "state,version",
+                        "code": f"eq.{normalized}",
+                        "expires_at": f"gt.{now_iso}",
+                        "limit": "1",
+                    },
+                )
+            if not resp.is_success:
+                return
+            rows = resp.json()
+            if not isinstance(rows, list) or not rows:
+                return
+            row = rows[0]
+            remote_state = row.get("state")
+            if not isinstance(remote_state, dict):
+                return
+            room = self._room_from_json(remote_state)
+            async with self._lock:
+                local = self._rooms.get(normalized)
+                if local is None or room.version >= local.version:
+                    self._rooms[normalized] = room
+                    self._rooms.move_to_end(normalized)
+        except Exception:
+            return
+
+    async def _persist_to_supabase(self, room: _GameRoom) -> None:
+        if not settings.has_supabase_service:
+            return
+        expires_iso = (datetime.now(UTC) + timedelta(seconds=self.ttl_seconds)).isoformat()
+        headers = {
+            **self._supabase_headers(),
+            "Prefer": "resolution=merge-duplicates",
+        }
+        payload = {
+            "code": room.code,
+            "state": self._room_to_json(room),
+            "version": room.version,
+            "expires_at": expires_iso,
+            "updated_at": datetime.now(UTC).isoformat(),
+        }
+        try:
+            async with httpx.AsyncClient(timeout=4.0) as client:
+                await client.post(
+                    f"{settings.supabase_url.strip()}/rest/v1/game_rooms",
+                    headers=headers,
+                    params={"on_conflict": "code"},
+                    json=payload,
+                )
+        except Exception:
+            return
+
+    async def _delete_from_supabase(self, code: str) -> None:
+        if not settings.has_supabase_service:
+            return
+        normalized = self.normalize_code(code)
+        try:
+            async with httpx.AsyncClient(timeout=4.0) as client:
+                await client.delete(
+                    f"{settings.supabase_url.strip()}/rest/v1/game_rooms",
+                    headers=self._supabase_headers(),
+                    params={"code": f"eq.{normalized}"},
+                )
+        except Exception:
+            return
 
     def _purge_expired_locked(self, now: float) -> list[WebSocket]:
         expired = [
@@ -434,10 +636,12 @@ class GameRoomStore:
             )
         if to_close:
             await self._close_sockets(to_close, code=1001)
+        await self._persist_to_supabase(room)
         return session
 
     async def authorize_member_and_get_region(self, code: str, token: str | None) -> RegionCode:
         """Verify room existence and caller token before any external TMDB lookups."""
+        await self._sync_from_supabase(code)
         async with self._lock:
             room = self._get_room_locked(code)
             self._auth_member_locked(room, token)
@@ -445,6 +649,7 @@ class GameRoomStore:
 
     async def issue_ws_ticket(self, code: str, token: str | None) -> GameWsTicketResponse:
         """Issue a single-use 30s ticket authenticating one WebSocket upgrade."""
+        await self._sync_from_supabase(code)
         now = time.monotonic()
         async with self._lock:
             room = self._get_room_locked(code)
@@ -457,6 +662,7 @@ class GameRoomStore:
             return GameWsTicketResponse(ticket=ticket, expires_in_seconds=30)
 
     async def get_room_public(self, code: str) -> GameRoomPublicState:
+        await self._sync_from_supabase(code)
         async with self._lock:
             return self._get_room_locked(code).to_public()
 
@@ -1129,6 +1335,7 @@ class GameRoomStore:
         member_id: str | None = None,
     ) -> GameRoomMeResponse:
         """Return caller's private swipes/choices + public room snapshot (never peers' secrets)."""
+        await self._sync_from_supabase(code)
         async with self._lock:
             room = self._get_room_locked(code)
             member = self._resolve_member_locked(room, token=token, member_id=member_id)

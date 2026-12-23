@@ -809,7 +809,7 @@ export default function App() {
         ) : inLiveRoom && roomCtrl.room ? (
           /* 2. ACTIVE MULTI-DEVICE LIVE GAME ROOM */
           <div className="space-y-6 pt-5">
-            {!roomCtrl.wsConnected && (
+            {!roomCtrl.wsConnected && import.meta.env?.VITE_DISABLE_WS !== "true" && (
               <div
                 role="status"
                 aria-live="polite"

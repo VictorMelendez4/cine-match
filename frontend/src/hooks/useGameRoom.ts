@@ -170,9 +170,12 @@ export function useGameRoom() {
 
   const roomCode = room?.code ?? null;
   const activeSessionReady = Boolean(roomCode && memberId && token);
+  const wsDisabled =
+    typeof import.meta !== "undefined" &&
+    import.meta.env?.VITE_DISABLE_WS?.trim().toLowerCase() === "true";
 
   useEffect(() => {
-    if (!roomCode || !activeSessionReady) {
+    if (!roomCode || !activeSessionReady || wsDisabled) {
       setWsConnected(false);
       return;
     }
@@ -319,7 +322,7 @@ export function useGameRoom() {
       wsRef.current?.close();
       wsRef.current = null;
     };
-  }, [roomCode, activeSessionReady]);
+  }, [roomCode, activeSessionReady, wsDisabled]);
 
   const myMember = room?.members.find((m) => m.id === memberId) ?? null;
 

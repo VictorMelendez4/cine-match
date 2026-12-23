@@ -105,3 +105,42 @@ def test_telemetry_endpoints_and_summary_auth(tmp_path: Path, monkeypatch) -> No
     assert body["avg_compatibility_pct"] == 88.0
     assert body["started_by_mode"] == {"couple": 2}
     assert body["shares_by_channel"] == {"card_shared": 1}
+
+
+async def test_game_room_store_json_roundtrip_for_serverless() -> None:
+    from app.models.schemas import TitleItem
+    from app.services.game_rooms import GameRoomStore
+
+    store = GameRoomStore()
+    fav = TitleItem(
+        id="movie:27205",
+        tmdb_id=27205,
+        title="El Origen",
+        original_title="Inception",
+        media_type="movie",
+        year=2010,
+        runtime_minutes=148,
+        genres=["Ciencia ficción"],
+        overview="Sueños",
+        keywords=["sueños"],
+        rating=8.8,
+        platforms_mx=["max"],
+    )
+    created = await store.create_room(
+        host_name="Ana",
+        mode="couple",
+        region="MX",
+        selected_platforms=["max", "netflix"],
+        media_type_filter="all",
+        group_mood="any",
+        favorite_titles=[fav],
+        excluded_title_ids=[],
+    )
+    room_obj = store._rooms[created.room.code]
+    serialized = store._room_to_json(room_obj)
+    restored = store._room_from_json(serialized)
+    assert restored.code == room_obj.code
+    assert restored.version == room_obj.version
+    assert restored.members[0].token == created.member_token
+    assert restored.members[0].favorite_titles[0].id == "movie:27205"
+
