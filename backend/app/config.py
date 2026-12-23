@@ -13,7 +13,7 @@ _EMBEDDING_MODEL_RE = re.compile(r"^[A-Za-z0-9._/-]{1,120}$")
 def _parse_and_validate_cors_origins(raw: str) -> list[str]:
     origins: list[str] = []
     for entry in raw.split(","):
-        origin = entry.strip()
+        origin = entry.strip().strip('"').strip("'")
         if not origin:
             continue
         if origin == "*" or "*" in origin:
@@ -25,7 +25,7 @@ def _parse_and_validate_cors_origins(raw: str) -> list[str]:
             raise ValueError("CORS origin no puede incluir credenciales.")
         if not parsed.netloc or not parsed.hostname:
             raise ValueError("CORS origin debe incluir un host válido.")
-        if parsed.path or parsed.query or parsed.fragment:
+        if parsed.path not in ("", "/") or parsed.query or parsed.fragment:
             raise ValueError("CORS origin no puede incluir ruta, query ni fragmento.")
         origins.append(f"{parsed.scheme.lower()}://{parsed.netloc}")
     return origins
