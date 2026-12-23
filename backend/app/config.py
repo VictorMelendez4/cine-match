@@ -53,6 +53,7 @@ class Settings(BaseSettings):
     trusted_proxy_ips: str = ""
     static_dir: str = ""
     telemetry_admin_token: SecretStr = SecretStr("")
+    telemetry_db_path: str = ""
 
     model_config = SettingsConfigDict(
         env_file=(".env", "../.env"),

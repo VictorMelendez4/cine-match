@@ -12,6 +12,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+from app.config import settings
+
 DEFAULT_TELEMETRY_DB_PATH = Path(__file__).resolve().parent.parent / "data" / "telemetry.db"
 
 _SCHEMA_SQL = """
@@ -35,7 +37,8 @@ class TelemetryStore:
     """Thread-safe anonymous event store backed by SQLite."""
 
     def __init__(self, db_path: Path | None = None) -> None:
-        self.db_path = db_path or DEFAULT_TELEMETRY_DB_PATH
+        configured = settings.telemetry_db_path.strip()
+        self.db_path = db_path or (Path(configured) if configured else DEFAULT_TELEMETRY_DB_PATH)
         self._lock = threading.Lock()
         self._initialized = False
 

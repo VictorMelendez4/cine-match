@@ -16,7 +16,8 @@ WORKDIR /app
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    STATIC_DIR=/app/static
+    STATIC_DIR=/app/static \
+    TELEMETRY_DB_PATH=/data/telemetry.db
 
 RUN addgroup --system sala && adduser --system --ingroup sala sala
 
@@ -27,7 +28,7 @@ RUN pip install --no-cache-dir --upgrade pip \
 
 COPY --from=frontend-builder /build/frontend/dist /app/static
 
-RUN chown -R sala:sala /app
+RUN mkdir -p /data && chown -R sala:sala /app /data
 USER sala
 
 EXPOSE 8000
