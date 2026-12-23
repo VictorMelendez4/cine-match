@@ -6,6 +6,20 @@ export interface AuthUserSummary {
   email: string | null;
 }
 
+function formatAuthError(rawMessage: string): string {
+  const lower = rawMessage.toLowerCase();
+  if (lower.includes("rate limit") || lower.includes("too many requests")) {
+    return "Se alcanzó el límite temporal de envíos de correo. Espera unos minutos e intenta de nuevo.";
+  }
+  if (lower.includes("invalid") && lower.includes("email")) {
+    return "Ese correo electrónico no es válido o no está permitido.";
+  }
+  if (lower.includes("redirect")) {
+    return "La URL de regreso no está autorizada en Supabase.";
+  }
+  return rawMessage || "No se pudo completar la solicitud.";
+}
+
 export function useSupabaseAuth() {
   const authConfigured = isSupabaseConfigured();
   const [user, setUser] = useState<AuthUserSummary | null>(null);
@@ -59,7 +73,7 @@ export function useSupabaseAuth() {
       provider: "google",
       options: { redirectTo: window.location.origin },
     });
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(formatAuthError(error.message));
   }, []);
 
   const signInWithMagicLink = useCallback(async (email: string) => {
@@ -69,7 +83,7 @@ export function useSupabaseAuth() {
       email: email.trim(),
       options: { emailRedirectTo: window.location.origin },
     });
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(formatAuthError(error.message));
   }, []);
 
   const signOut = useCallback(async () => {
