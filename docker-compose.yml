@@ -7,6 +7,8 @@ services:
       dockerfile: Dockerfile
       args:
         VITE_PUBLIC_URL: ${VITE_PUBLIC_URL:-}
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY:-}
     container_name: kinori-app
     restart: unless-stopped
     env_file:
@@ -17,6 +19,7 @@ services:
       ENABLE_DOCS: "false"
       STATIC_DIR: /app/static
       TELEMETRY_DB_PATH: /data/telemetry.db
+      SUPABASE_URL: ${VITE_SUPABASE_URL:-}
     volumes:
       - telemetry_data:/data
     expose:

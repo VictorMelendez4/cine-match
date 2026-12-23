@@ -3,6 +3,23 @@ import react from "@vitejs/plugin-react";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
+function resolveSupabaseOrigin(raw: string | undefined): string {
+  const cleaned = (raw ?? "").trim();
+  if (!cleaned || cleaned.includes("*")) return "";
+  try {
+    const parsed = new URL(cleaned);
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password) return "";
+    return parsed.origin;
+  } catch {
+    return "";
+  }
+}
+
+const SUPABASE_ORIGIN = resolveSupabaseOrigin(process.env.VITE_SUPABASE_URL);
+const CONNECT_SRC = SUPABASE_ORIGIN
+  ? `connect-src 'self' ws: wss: ${SUPABASE_ORIGIN}`
+  : "connect-src 'self' ws: wss:";
+
 const PRODUCTION_CSP = [
   "default-src 'self'",
   "script-src 'self'",
@@ -11,7 +28,7 @@ const PRODUCTION_CSP = [
   "style-src-attr 'unsafe-inline'",
   "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' data: https://image.tmdb.org https://static.tvmaze.com https://m.media-amazon.com",
-  "connect-src 'self' ws: wss:",
+  CONNECT_SRC,
   "manifest-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
@@ -82,6 +99,7 @@ export default defineConfig({
           "react-vendor": ["react", "react-dom"],
           icons: ["lucide-react"],
           qrcode: ["qrcode"],
+          supabase: ["@supabase/supabase-js"],
         },
       },
     },
