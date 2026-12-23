@@ -1,0 +1,55 @@
+# Docker Compose for Oracle Cloud Always Free (24/7, $0/mes)
+# Includes Kinori (FastAPI + WebSockets + SPA) and Caddy (automatic HTTPS / TLS).
+services:
+  kinori:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_PUBLIC_URL: ${VITE_PUBLIC_URL:-}
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY:-}
+    container_name: kinori-app
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DEMO_MODE: ${DEMO_MODE:-false}
+      DEBUG: "false"
+      ENABLE_DOCS: "false"
+      STATIC_DIR: /app/static
+      TELEMETRY_DB_PATH: /data/telemetry.db
+      SUPABASE_URL: ${VITE_SUPABASE_URL:-}
+    volumes:
+      - telemetry_data:/data
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: kinori-caddy
+    restart: unless-stopped
+    depends_on:
+      kinori:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:-:80}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  telemetry_data:
+  caddy_data:
+  caddy_config:

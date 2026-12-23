@@ -53,6 +53,8 @@ class Settings(BaseSettings):
     trusted_proxy_ips: str = ""
     static_dir: str = ""
     telemetry_admin_token: SecretStr = SecretStr("")
+    telemetry_db_path: str = ""
+    supabase_url: str = ""
 
     model_config = SettingsConfigDict(
         env_file=(".env", "../.env"),
@@ -78,6 +80,25 @@ class Settings(BaseSettings):
     def _validate_cors_origins(cls, value: str) -> str:
         _parse_and_validate_cors_origins(value)
         return value
+
+    @field_validator("supabase_url")
+    @classmethod
+    def _validate_supabase_url(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            return ""
+        if "*" in cleaned:
+            raise ValueError("SUPABASE_URL no puede contener comodines ('*').")
+        parsed = urlsplit(cleaned)
+        if parsed.scheme.lower() != "https":
+            raise ValueError("SUPABASE_URL debe usar esquema https.")
+        if parsed.username is not None or parsed.password is not None:
+            raise ValueError("SUPABASE_URL no puede incluir credenciales.")
+        if not parsed.netloc or not parsed.hostname:
+            raise ValueError("SUPABASE_URL debe incluir un host válido.")
+        if parsed.path not in ("", "/") or parsed.query or parsed.fragment:
+            raise ValueError("SUPABASE_URL no puede incluir ruta, query ni fragmento.")
+        return f"https://{parsed.netloc}"
 
     @field_validator("trusted_proxy_ips")
     @classmethod

@@ -2,8 +2,10 @@ import "@testing-library/jest-dom/vitest";
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../src/App";
+import { AuthModal } from "../src/components/auth/AuthModal";
 import { BrandMark } from "../src/components/BrandMark";
 import { ErrorBoundary } from "../src/components/ErrorBoundary";
+import { LegalModal } from "../src/components/LegalModal";
 import { FinalStage } from "../src/components/game/FinalStage";
 import { LocalGameFlow } from "../src/components/game/LocalGameFlow";
 import { RevealCard } from "../src/components/game/RevealCard";
@@ -18,6 +20,7 @@ import { useGameRoom } from "../src/hooks/useGameRoom";
 import type { TitleItem } from "../src/types";
 import type { GameRoomPublicState } from "../src/types/game";
 import { recordWeeklyReturnIfEligible } from "../src/utils/analytics";
+import { mergeLocalAndCloudProfile } from "../src/utils/profileMerge";
 import { buildShareSummaryText } from "../src/utils/shareNightCard";
 import { isSafePosterUrl } from "../src/utils/urlSafety";
 
@@ -1692,5 +1695,158 @@ describe("Milestone 3 regressions: Differentiation, LocalGameFlow, Modals & useG
     expect(recordWeeklyReturnIfEligible(new Date("2026-12-02T12:00:00Z"))).toBe(false);
     expect(recordWeeklyReturnIfEligible(new Date("2026-12-10T12:00:00Z"))).toBe(true);
     expect(recordWeeklyReturnIfEligible(new Date("2026-12-11T12:00:00Z"))).toBe(false);
+  });
+
+  it("Supabase optional accounts: mergeLocalAndCloudProfile dedupes/caps, AuthModal validates email, WatchlistDrawer shows auth bar, LegalModal confirms account deletion", async () => {
+    // 1. mergeLocalAndCloudProfile deduplicates, preserves guest picks, respects caps & max(total_nights)
+    const manyFavs = Array.from({ length: 15 }, (_, idx) => ({
+      ...MOCK_TITLES[0],
+      id: `movie:${idx + 1}`,
+      title: `Peli ${idx + 1}`,
+    }));
+    const merged = mergeLocalAndCloudProfile(
+      {
+        display_name: "",
+        region: "MX",
+        selected_platforms: ["netflix"],
+        favorites: manyFavs.slice(0, 8),
+        watchlist: [MOCK_TITLES[0]],
+        watched_ids: ["movie:1", "movie:2"],
+        night_history: [
+          {
+            id: "n1",
+            dateIso: "2026-12-01T20:00:00.000Z",
+            mode: "couple",
+            winnerId: "movie:1",
+            winnerTitle: "Peli 1",
+            players: ["Ana", "Leo"],
+          },
+        ],
+        total_nights: 2,
+      },
+      {
+        display_name: "Ana",
+        region: "ES",
+        selected_platforms: ["max"],
+        favorites: manyFavs.slice(5),
+        watchlist: [MOCK_TITLES[0], MOCK_TITLES[1]],
+        watched_ids: ["movie:2", "movie:3"],
+        night_history: [
+          {
+            id: "n1-new",
+            dateIso: "2026-12-05T20:00:00.000Z",
+            mode: "couple",
+            winnerId: "movie:1",
+            winnerTitle: "Peli 1",
+            players: ["Ana", "Leo"],
+          },
+          {
+            id: "n2",
+            dateIso: "2026-12-04T20:00:00.000Z",
+            mode: "friends",
+            winnerId: "movie:9",
+            winnerTitle: "Peli 9",
+            players: ["Ana", "Leo", "Sam"],
+          },
+        ],
+        total_nights: 7,
+      }
+    );
+    expect(merged.display_name).toBe("Ana");
+    expect(merged.region).toBe("MX");
+    expect(merged.selected_platforms).toEqual(["netflix"]);
+    expect(merged.favorites).toHaveLength(12);
+    expect(merged.watchlist.map((w) => w.id)).toEqual([MOCK_TITLES[0].id, MOCK_TITLES[1].id]);
+    expect(merged.watched_ids).toEqual(["movie:2", "movie:3", "movie:1"]);
+    expect(merged.night_history).toHaveLength(2);
+    expect(merged.night_history[0].id).toBe("n1-new");
+    expect(merged.total_nights).toBe(7);
+
+    // 2. AuthModal validates email/password and submits sign-in / sign-up without email links
+    const onSignIn = vi.fn().mockResolvedValue(undefined);
+    const onSignUp = vi.fn().mockResolvedValue(undefined);
+    const onCloseAuth = vi.fn();
+    const { unmount: unmountAuth } = render(
+      <AuthModal onSignIn={onSignIn} onSignUp={onSignUp} onClose={onCloseAuth} />
+    );
+    expect(screen.getByText(/Opcional · Puedes seguir jugando en Kinori sin crear cuenta/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^Entrar$/i }));
+    expect(await screen.findByText(/Escribe un correo electrónico válido/i)).toBeInTheDocument();
+    expect(onSignIn).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText(/Correo electrónico/i), {
+      target: { value: "ana@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText(/Contraseña/i), {
+      target: { value: "12345" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^Entrar$/i }));
+    expect(await screen.findByText(/al menos 6 caracteres/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: /Crear cuenta/i }));
+    fireEvent.change(screen.getByLabelText(/Contraseña/i), {
+      target: { value: "secreta123" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^Crear cuenta$/i }));
+    await waitFor(() => expect(onSignUp).toHaveBeenCalledWith("ana@example.com", "secreta123"));
+    expect(onCloseAuth).toHaveBeenCalledTimes(1);
+    unmountAuth();
+
+    // 3. WatchlistDrawer displays optional auth strip
+    const onOpenAuth = vi.fn();
+    const { rerender: rerenderDrawer, unmount: unmountDrawer } = render(
+      <WatchlistDrawer
+        myFavorites={[]}
+        watchlist={[]}
+        history={[]}
+        watchedCount={0}
+        authConfigured
+        userEmail={null}
+        onOpenAuth={onOpenAuth}
+        onEditFavorites={vi.fn()}
+        onRemoveWatchlist={vi.fn()}
+        onClearWatched={vi.fn()}
+        onClose={vi.fn()}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Iniciar sesión/i }));
+    expect(onOpenAuth).toHaveBeenCalledTimes(1);
+
+    const onSignOut = vi.fn();
+    rerenderDrawer(
+      <WatchlistDrawer
+        myFavorites={[]}
+        watchlist={[]}
+        history={[]}
+        watchedCount={0}
+        authConfigured
+        userEmail="ana@example.com"
+        syncStatus="synced"
+        onSignOut={onSignOut}
+        onEditFavorites={vi.fn()}
+        onRemoveWatchlist={vi.fn()}
+        onClearWatched={vi.fn()}
+        onClose={vi.fn()}
+      />
+    );
+    expect(screen.getByText("ana@example.com")).toBeInTheDocument();
+    expect(screen.getByText(/Sincronizado en la nube/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Cerrar sesión/i }));
+    expect(onSignOut).toHaveBeenCalledTimes(1);
+    unmountDrawer();
+
+    // 4. LegalModal 2-step cloud account deletion
+    const onDeleteAccount = vi.fn().mockResolvedValue(undefined);
+    render(
+      <LegalModal
+        userEmail="ana@example.com"
+        onDeleteAccount={onDeleteAccount}
+        onClose={vi.fn()}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Eliminar mi cuenta y datos de la nube/i }));
+    expect(onDeleteAccount).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /Confirmar eliminación de cuenta/i }));
+    await waitFor(() => expect(onDeleteAccount).toHaveBeenCalledTimes(1));
   });
 });

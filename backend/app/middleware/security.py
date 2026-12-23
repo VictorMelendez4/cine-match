@@ -25,6 +25,17 @@ _SPA_CSP = (
 )
 
 
+def _build_spa_csp() -> str:
+    supabase_origin = settings.supabase_url.strip()
+    if not supabase_origin:
+        return _SPA_CSP
+    return _SPA_CSP.replace(
+        "connect-src 'self' ws: wss:;",
+        f"connect-src 'self' ws: wss: {supabase_origin};",
+        1,
+    )
+
+
 def _is_https_scope(scope: Scope) -> bool:
     if scope.get("scheme") == "https":
         return True
@@ -51,7 +62,7 @@ def build_security_headers(
     if enable_docs and path in ("/docs", "/redoc", "/docs/oauth2-redirect"):
         csp = _DOCS_CSP
     elif serve_spa and not path.startswith("/api/") and path not in ("/health", "/docs", "/redoc", "/docs/oauth2-redirect"):
-        csp = _SPA_CSP
+        csp = _build_spa_csp()
     else:
         csp = _DEFAULT_CSP
     headers: dict[str, str] = {

@@ -1,24 +1,41 @@
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import type { Plugin } from "vite";
+import { loadEnv, type Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
-const PRODUCTION_CSP = [
-  "default-src 'self'",
-  "script-src 'self'",
-  "style-src 'self' https://fonts.googleapis.com",
-  "style-src-elem 'self' https://fonts.googleapis.com",
-  "style-src-attr 'unsafe-inline'",
-  "font-src 'self' https://fonts.gstatic.com",
-  "img-src 'self' data: https://image.tmdb.org https://static.tvmaze.com https://m.media-amazon.com",
-  "connect-src 'self' ws: wss:",
-  "manifest-src 'self'",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-].join("; ");
+function resolveSupabaseOrigin(raw: string | undefined): string {
+  const cleaned = (raw ?? "").trim();
+  if (!cleaned || cleaned.includes("*")) return "";
+  try {
+    const parsed = new URL(cleaned);
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password) return "";
+    return parsed.origin;
+  } catch {
+    return "";
+  }
+}
 
-const PREVIEW_CSP = `${PRODUCTION_CSP}; frame-ancestors 'none'`;
+function buildProductionCsp(supabaseUrl: string | undefined): string {
+  const supabaseOrigin = resolveSupabaseOrigin(supabaseUrl);
+  const connectSrc = supabaseOrigin
+    ? `connect-src 'self' ws: wss: ${supabaseOrigin}`
+    : "connect-src 'self' ws: wss:";
+
+  return [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' https://fonts.googleapis.com",
+    "style-src-elem 'self' https://fonts.googleapis.com",
+    "style-src-attr 'unsafe-inline'",
+    "font-src 'self' https://fonts.gstatic.com",
+    "img-src 'self' data: https://image.tmdb.org https://static.tvmaze.com https://m.media-amazon.com",
+    connectSrc,
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join("; ");
+}
 
 const SHARED_SECURITY_HEADERS = {
   "X-Content-Type-Options": "nosniff",
@@ -27,7 +44,7 @@ const SHARED_SECURITY_HEADERS = {
   "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
 };
 
-function productionCspPlugin(): Plugin {
+function productionCspPlugin(productionCsp: string): Plugin {
   return {
     name: "sala-production-csp",
     apply: "build",
@@ -37,7 +54,7 @@ function productionCspPlugin(): Plugin {
           tag: "meta",
           attrs: {
             "http-equiv": "Content-Security-Policy",
-            content: PRODUCTION_CSP,
+            content: productionCsp,
           },
           injectTo: "head-prepend",
         },
@@ -58,37 +75,44 @@ const API_PROXY = {
   },
 };
 
-export default defineConfig({
-  plugins: [react(), tailwindcss(), productionCspPlugin()],
-  server: {
-    port: 5173,
-    allowedHosts: [".ngrok-free.app", ".ngrok-free.dev", ".ngrok.app"],
-    headers: SHARED_SECURITY_HEADERS,
-    proxy: API_PROXY,
-  },
-  preview: {
-    port: 4173,
-    allowedHosts: [".ngrok-free.app", ".ngrok-free.dev", ".ngrok.app"],
-    headers: {
-      ...SHARED_SECURITY_HEADERS,
-      "Content-Security-Policy": PREVIEW_CSP,
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), "");
+  const productionCsp = buildProductionCsp(env.VITE_SUPABASE_URL || process.env.VITE_SUPABASE_URL);
+  const previewCsp = `${productionCsp}; frame-ancestors 'none'`;
+
+  return {
+    plugins: [react(), tailwindcss(), productionCspPlugin(productionCsp)],
+    server: {
+      port: 5173,
+      allowedHosts: [".ngrok-free.app", ".ngrok-free.dev", ".ngrok.app"],
+      headers: SHARED_SECURITY_HEADERS,
+      proxy: API_PROXY,
     },
-    proxy: API_PROXY,
-  },
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          "react-vendor": ["react", "react-dom"],
-          icons: ["lucide-react"],
-          qrcode: ["qrcode"],
+    preview: {
+      port: 4173,
+      allowedHosts: [".ngrok-free.app", ".ngrok-free.dev", ".ngrok.app"],
+      headers: {
+        ...SHARED_SECURITY_HEADERS,
+        "Content-Security-Policy": previewCsp,
+      },
+      proxy: API_PROXY,
+    },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            "react-vendor": ["react", "react-dom"],
+            icons: ["lucide-react"],
+            qrcode: ["qrcode"],
+            supabase: ["@supabase/supabase-js"],
+          },
         },
       },
     },
-  },
-  test: {
-    environment: "jsdom",
-    globals: true,
-    setupFiles: "./tests/setup.ts",
-  },
+    test: {
+      environment: "jsdom",
+      globals: true,
+      setupFiles: "./tests/setup.ts",
+    },
+  };
 });

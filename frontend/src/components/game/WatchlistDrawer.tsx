@@ -1,4 +1,4 @@
-import { Bookmark, ExternalLink, Film, Heart, History, RotateCcw, Trash2, X } from "lucide-react";
+import { Bookmark, Cloud, ExternalLink, Film, Heart, History, LogOut, RotateCcw, Trash2, X } from "lucide-react";
 import { useRef } from "react";
 import { useDialogA11y } from "../../hooks/useDialogA11y";
 import { PLATFORM_LABELS, type TitleItem } from "../../types";
@@ -14,6 +14,11 @@ interface WatchlistDrawerProps {
   onEditFavorites: () => void;
   onRemoveWatchlist: (item: TitleItem) => void;
   onClearWatched: () => void;
+  authConfigured?: boolean;
+  userEmail?: string | null;
+  syncStatus?: "local" | "syncing" | "synced" | "error";
+  onOpenAuth?: () => void;
+  onSignOut?: () => void;
   onClose: () => void;
 }
 
@@ -50,6 +55,11 @@ export function WatchlistDrawer({
   onEditFavorites,
   onRemoveWatchlist,
   onClearWatched,
+  authConfigured = false,
+  userEmail = null,
+  syncStatus = "local",
+  onOpenAuth,
+  onSignOut,
   onClose,
 }: WatchlistDrawerProps) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -86,6 +96,57 @@ export function WatchlistDrawer({
         </div>
 
         <div className="flex-1 space-y-6 overflow-y-auto overscroll-contain px-5 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+          {authConfigured && (
+            <section className="flex items-center justify-between gap-3 border-b border-[#222631] pb-4 text-xs">
+              {userEmail ? (
+                <>
+                  <div className="min-w-0">
+                    <p className="inline-flex items-center gap-1.5 font-semibold text-[#FFFFFF]">
+                      <Cloud className="h-3.5 w-3.5 shrink-0 text-[#609BFF]" aria-hidden="true" />
+                      <span className="truncate">{userEmail}</span>
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#8E98AE]">
+                      {syncStatus === "syncing"
+                        ? "Sincronizando…"
+                        : syncStatus === "error"
+                          ? "Error de sincronización (guardado local)"
+                          : "Sincronizado en la nube"}
+                    </p>
+                  </div>
+                  {onSignOut && (
+                    <button
+                      type="button"
+                      onClick={onSignOut}
+                      className="inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-md border border-[#343A4B] bg-[#0E1015] px-2.5 py-1 text-[11px] font-medium text-[#B4BCCB] hover:text-[#FFFFFF]"
+                    >
+                      <LogOut className="h-3 w-3" aria-hidden="true" />
+                      Cerrar sesión
+                    </button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div className="min-w-0">
+                    <p className="font-semibold text-[#FFFFFF]">Guarda tu perfil</p>
+                    <p className="mt-0.5 text-[11px] text-[#8E98AE]">
+                      Guarda favoritas, vistas e historial en cualquier celular.
+                    </p>
+                  </div>
+                  {onOpenAuth && (
+                    <button
+                      type="button"
+                      onClick={onOpenAuth}
+                      className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-md bg-[#1D63DC] px-3 py-1.5 text-[11px] font-semibold text-[#FFFFFF] hover:bg-[#1752B8]"
+                    >
+                      <Cloud className="h-3.5 w-3.5" aria-hidden="true" />
+                      Iniciar sesión
+                    </button>
+                  )}
+                </>
+              )}
+            </section>
+          )}
+
           {/* TUS FAVORITAS */}
           <section className="space-y-3 border-b border-[#222631] pb-5">
             <div className="flex items-center justify-between">

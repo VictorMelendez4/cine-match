@@ -231,6 +231,25 @@ export function useGameStorage() {
     });
   }, []);
 
+  const hydrateFromCloud = useCallback(
+    (snapshot: {
+      display_name: string;
+      favorites: TitleItem[];
+      watchlist: TitleItem[];
+      watched_ids: string[];
+      night_history: NightHistoryEntry[];
+      total_nights: number;
+    }) => {
+      setMyName(snapshot.display_name);
+      setMyFavorites(snapshot.favorites);
+      setWatchlist(snapshot.watchlist);
+      setWatchedIds(snapshot.watched_ids);
+      setHistory(snapshot.night_history);
+      setTotalNights(snapshot.total_nights);
+    },
+    []
+  );
+
   return {
     myName,
     setMyName,
@@ -248,5 +267,6 @@ export function useGameStorage() {
     history,
     totalNights,
     recordNight,
+    hydrateFromCloud,
   };
 }

@@ -837,3 +837,28 @@ def test_normalize_tmdb_genres_blocks_english_horror_crime_in_family_mode() -> N
     assert "Fantasía" in normalized
     assert "Thriller" in normalized
     assert not {g.lower() for g in normalized}.isdisjoint(FAMILY_EXCLUDED_GENRES)
+
+
+def test_supabase_url_validator_and_spa_csp(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.middleware.security import build_security_headers
+
+    assert Settings(supabase_url="").supabase_url == ""
+    valid_cfg = Settings(supabase_url="https://demo123.supabase.co/")
+    assert valid_cfg.supabase_url == "https://demo123.supabase.co"
+
+    for bad_url in (
+        "http://demo123.supabase.co",
+        "https://*.supabase.co",
+        "https://user:pass@demo123.supabase.co",
+        "https://demo123.supabase.co/rest/v1",
+    ):
+        with pytest.raises(ValidationError):
+            Settings(supabase_url=bad_url)
+
+    monkeypatch.setattr(app_main.settings, "supabase_url", "https://demo123.supabase.co")
+    headers = build_security_headers("/", 200, serve_spa=True)
+    assert "connect-src 'self' ws: wss: https://demo123.supabase.co;" in headers["Content-Security-Policy"]
+
+    monkeypatch.setattr(app_main.settings, "supabase_url", "")
+    headers_default = build_security_headers("/", 200, serve_spa=True)
+    assert "connect-src 'self' ws: wss:;" in headers_default["Content-Security-Policy"]
