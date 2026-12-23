@@ -19,8 +19,14 @@ frontend/dist/
 .env
 .env.local
 
+# Local runtime telemetry DB
+backend/app/data/telemetry.db
+backend/app/data/telemetry.db-wal
+backend/app/data/telemetry.db-shm
+
 # OS / IDE
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
+.impeccable/

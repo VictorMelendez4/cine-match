@@ -1,19 +1,19 @@
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import (
     FastAPI,
-    Header,
     HTTPException,
     Query,
     Request,
-    WebSocket,
-    WebSocketDisconnect,
 )
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import AfterValidator
 
 from app.config import settings
@@ -24,36 +24,30 @@ from app.middleware.security import (
     build_security_headers,
 )
 from app.models.schemas import (
-    ROOM_CODE_RE,
     SUPPORTED_MOODS,
     SUPPORTED_PLATFORMS,
     SUPPORTED_REGIONS,
     CatalogMetaResponse,
     MediaTypeFilter,
-    RecommendRequest,
-    RecommendResponse,
     RegionCode,
-    RoomCreateRequest,
-    RoomDismissRequest,
-    RoomJoinRequest,
-    RoomProfileUpdateRequest,
-    RoomPublicState,
-    RoomSessionResponse,
-    RoomSettingsUpdateRequest,
-    RoomVoteRequest,
     SearchResponse,
     clean_no_control_chars,
 )
-from app.services.demo_catalog import get_all_demo_titles, get_all_genres
+from app.routers.game import create_game_router
+from app.services.catalog_db import catalog_db_available
+from app.services.demo_catalog import get_all_genres, get_demo_catalog_count
 from app.services.embeddings import EmbeddingEngine
-from app.services.recommender import recommend_top5
-from app.services.rooms import RoomStore
+from app.services.game_rooms import GameRoomStore
+from app.services.telemetry import TelemetryStore
 from app.services.tmdb_client import TMDBCatalogClient
+
+logger = logging.getLogger("sala.api")
 
 embedding_engine = EmbeddingEngine()
 catalog_client = TMDBCatalogClient()
 rate_limiter_store = RateLimiterStore()
-room_store = RoomStore()
+game_store = GameRoomStore()
+telemetry_store = TelemetryStore()
 
 
 @asynccontextmanager
@@ -62,8 +56,20 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     await catalog_client.aclose()
 
 
+def _resolve_static_root() -> Path | None:
+    raw = settings.static_dir.strip()
+    if not raw:
+        return None
+    candidate = Path(raw).resolve()
+    if candidate.is_dir() and (candidate / "index.html").is_file():
+        return candidate
+    return None
+
+
+_static_root = _resolve_static_root()
+
 app = FastAPI(
-    title="Tanda MX API",
+    title="CineMatch API",
     description="Group movie & series recommender adapted to regional streaming platforms.",
     version="0.2.0",
     debug=settings.debug,
@@ -73,7 +79,16 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.state.rate_limiter = rate_limiter_store
-app.state.room_store = room_store
+app.state.game_store = game_store
+app.state.telemetry_store = telemetry_store
+app.include_router(
+    create_game_router(
+        catalog_client=catalog_client,
+        embedding_engine=embedding_engine,
+        game_store=game_store,
+        telemetry_store=telemetry_store,
+    )
+)
 
 # Registered innermost-to-outermost (Starlette executes add_middleware in LIFO order):
 # Outermost -> Innermost: SecurityHeaders -> CORS -> MaxBodySize -> RateLimiter -> Router
@@ -87,7 +102,11 @@ app.add_middleware(
     allow_headers=["Content-Type", "Accept", "X-Room-Token"],
     max_age=600,
 )
-app.add_middleware(SecurityHeadersMiddleware, enable_docs=settings.enable_docs)
+app.add_middleware(
+    SecurityHeadersMiddleware,
+    enable_docs=settings.enable_docs,
+    serve_spa=bool(_static_root),
+)
 
 
 @app.exception_handler(RequestValidationError)
@@ -124,7 +143,8 @@ async def http_exception_handler(_request: Request, exc: HTTPException) -> JSONR
 
 
 @app.exception_handler(Exception)
-async def unhandled_exception_handler(request: Request, _exc: Exception) -> JSONResponse:
+async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    logger.exception("Unhandled error on %s %s: %s", request.method, request.url.path, type(exc).__name__)
     headers = build_security_headers(
         request.url.path,
         500,
@@ -141,43 +161,14 @@ async def unhandled_exception_handler(request: Request, _exc: Exception) -> JSON
     )
 
 
-async def _run_recommendation(payload: RecommendRequest) -> RecommendResponse:
-    all_loved_ids = list({tid for p in payload.participants for tid in p.favorite_title_ids})
-    resolved_titles = await catalog_client.get_titles_by_ids(
-        all_loved_ids,
-        region=payload.region,
-    )
-
-    missing_ids = [tid for tid in all_loved_ids if tid not in resolved_titles]
-    if missing_ids:
-        bounded_missing = ", ".join(missing_ids[:10])
-        raise HTTPException(
-            status_code=400,
-            detail=f"No se encontraron los títulos solicitados: {bounded_missing}",
-        )
-
-    candidates, mode = await catalog_client.get_candidate_pool(
-        selected_platforms=payload.selected_platforms,
-        media_type=payload.media_type_filter,
-        region=payload.region,
-        seed_title_ids=all_loved_ids,
-    )
-
-    return recommend_top5(
-        request=payload,
-        resolved_titles=resolved_titles,
-        candidates=candidates,
-        engine=embedding_engine,
-        mode=mode,
-    )
-
-
 @app.get("/health")
 async def health() -> dict[str, str]:
     """Health check endpoint."""
     return {
         "status": "ok",
         "mode": "demo" if catalog_client.use_demo else "tmdb",
+        "catalog_db": "ok" if catalog_db_available() else "missing",
+        "precomputed_embeddings": str(embedding_engine.precomputed_count),
     }
 
 
@@ -191,7 +182,7 @@ async def get_meta() -> CatalogMetaResponse:
         moods=SUPPORTED_MOODS,
         default_region="MX",
         mode="demo" if catalog_client.use_demo else "tmdb",
-        total_demo_titles=len(get_all_demo_titles()),
+        total_demo_titles=get_demo_catalog_count(),
     )
 
 
@@ -199,197 +190,40 @@ async def get_meta() -> CatalogMetaResponse:
 async def search_titles(
     q: Annotated[str, Query(max_length=100), AfterValidator(clean_no_control_chars)] = "",
     media_type: Annotated[MediaTypeFilter, Query()] = "all",
-    limit: Annotated[int, Query(ge=1, le=50)] = 15,
+    limit: Annotated[int, Query(ge=1, le=100)] = 15,
+    offset: Annotated[int, Query(ge=0, le=5000)] = 0,
     region: Annotated[RegionCode, Query()] = "MX",
 ) -> SearchResponse:
-    """Search movies and series in TMDB or offline curated catalog."""
+    """Search movies and series in TMDB or local FTS5 catalog with pagination."""
     results, mode = await catalog_client.search_titles(
         q,
         media_type=media_type,
         limit=limit,
         region=region,
+        offset=offset,
     )
-    return SearchResponse(results=results, mode="demo" if mode == "demo" else "tmdb")
-
-
-@app.post("/api/recommend", response_model=RecommendResponse)
-async def recommend(payload: RecommendRequest) -> RecommendResponse:
-    """Compute Top 5 group recommendations with per-person explanations."""
-    return await _run_recommendation(payload)
-
-
-@app.post("/api/rooms", response_model=RoomSessionResponse)
-async def create_room(payload: RoomCreateRequest) -> RoomSessionResponse:
-    """Create a new ephemeral multi-device room."""
-    return await room_store.create_room(
-        host_name=payload.host_name,
-        region=payload.region,
-        selected_platforms=payload.selected_platforms,
-        media_type_filter=payload.media_type_filter,
-        group_mood=payload.group_mood,
+    total = catalog_client.get_last_search_total(fallback=offset + len(results))
+    return SearchResponse(
+        results=results,
+        mode="demo" if mode == "demo" else "tmdb",
+        total=total,
+        has_more=(offset + len(results)) < total,
     )
 
 
-@app.get("/api/rooms/{code}", response_model=RoomPublicState)
-async def get_room(code: str) -> RoomPublicState:
-    """Fetch public state of an ephemeral room."""
-    return await room_store.get_room_public(code)
+if _static_root is not None:
+    _assets_dir = _static_root / "assets"
+    if _assets_dir.is_dir():
+        app.mount("/assets", StaticFiles(directory=str(_assets_dir)), name="assets")
 
-
-@app.post("/api/rooms/{code}/join", response_model=RoomSessionResponse)
-async def join_room(code: str, payload: RoomJoinRequest) -> RoomSessionResponse:
-    """Join an existing ephemeral room from another device."""
-    session = await room_store.join_room(code, payload.name)
-    await room_store.broadcast_state(session.room)
-    return session
-
-
-@app.post("/api/rooms/{code}/profile", response_model=RoomPublicState)
-async def update_room_profile(
-    code: str,
-    payload: RoomProfileUpdateRequest,
-    x_room_token: Annotated[str | None, Header(alias="X-Room-Token")] = None,
-) -> RoomPublicState:
-    """Update the authenticated caller's choices inside the room."""
-    state = await room_store.get_room_public(code)
-    resolved = await catalog_client.get_titles_by_ids(
-        payload.favorite_title_ids,
-        region=state.region,
-    )
-    missing = [tid for tid in payload.favorite_title_ids if tid not in resolved]
-    if missing:
-        raise HTTPException(
-            status_code=400,
-            detail=f"No se encontraron los títulos solicitados: {', '.join(missing[:5])}",
-        )
-    ordered_titles = [resolved[tid] for tid in payload.favorite_title_ids]
-    updated = await room_store.update_profile(
-        code,
-        x_room_token,
-        name=payload.name,
-        favorite_titles=ordered_titles,
-        avoided_genres=payload.avoided_genres,
-        max_runtime_minutes=payload.max_runtime_minutes,
-        ready=payload.ready,
-    )
-    await room_store.broadcast_state(updated)
-    return updated
-
-
-@app.post("/api/rooms/{code}/settings", response_model=RoomPublicState)
-async def update_room_settings(
-    code: str,
-    payload: RoomSettingsUpdateRequest,
-    x_room_token: Annotated[str | None, Header(alias="X-Room-Token")] = None,
-) -> RoomPublicState:
-    """Update shared room filters (region, platforms, media type, group mood)."""
-    updated = await room_store.update_settings(
-        code,
-        x_room_token,
-        region=payload.region,
-        selected_platforms=payload.selected_platforms,
-        media_type_filter=payload.media_type_filter,
-        group_mood=payload.group_mood,
-    )
-    await room_store.broadcast_state(updated)
-    return updated
-
-
-@app.post("/api/rooms/{code}/recommend", response_model=RoomPublicState)
-async def recommend_room(
-    code: str,
-    x_room_token: Annotated[str | None, Header(alias="X-Room-Token")] = None,
-) -> RoomPublicState:
-    """Compute Top 5 consensus results for the room and broadcast to all connected devices."""
-    req, _ = await room_store.build_recommend_request(code, x_room_token)
-    results = await _run_recommendation(req)
-    updated = await room_store.set_results(code, results)
-    await room_store.broadcast_state(updated)
-    return updated
-
-
-@app.post("/api/rooms/{code}/dismiss", response_model=RoomPublicState)
-async def dismiss_room_title(
-    code: str,
-    payload: RoomDismissRequest,
-    x_room_token: Annotated[str | None, Header(alias="X-Room-Token")] = None,
-) -> RoomPublicState:
-    """Mark a Top 5 pick as already seen and recalculate replacement shortlist."""
-    req, _ = await room_store.add_dismissed_title(code, x_room_token, payload.title_id)
-    results = await _run_recommendation(req)
-    updated = await room_store.set_results(code, results)
-    await room_store.broadcast_state(updated)
-    return updated
-
-
-@app.post("/api/rooms/{code}/vote", response_model=RoomPublicState)
-async def vote_room_title(
-    code: str,
-    payload: RoomVoteRequest,
-    x_room_token: Annotated[str | None, Header(alias="X-Room-Token")] = None,
-) -> RoomPublicState:
-    """Cast or clear an upvote/downvote on a Top 5 recommendation inside a room."""
-    updated = await room_store.cast_vote(
-        code,
-        x_room_token,
-        title_id=payload.title_id,
-        vote=payload.vote,
-    )
-    await room_store.broadcast_state(updated)
-    return updated
-
-
-@app.post("/api/rooms/{code}/roulette", response_model=RoomPublicState)
-async def spin_room_roulette(
-    code: str,
-    x_room_token: Annotated[str | None, Header(alias="X-Room-Token")] = None,
-) -> RoomPublicState:
-    """Select a tie-breaker winner among top-voted candidates in the room."""
-    updated = await room_store.spin_roulette(code, x_room_token)
-    await room_store.broadcast_state(updated)
-    return updated
-
-
-@app.post("/api/rooms/{code}/leave")
-async def leave_room(
-    code: str,
-    x_room_token: Annotated[str | None, Header(alias="X-Room-Token")] = None,
-) -> dict[str, str]:
-    """Leave an ephemeral room cleanly."""
-    updated = await room_store.leave_room(code, x_room_token)
-    if updated is not None:
-        await room_store.broadcast_state(updated)
-    return {"status": "left"}
-
-
-@app.websocket("/api/rooms/{code}/ws")
-async def room_websocket(websocket: WebSocket, code: str) -> None:
-    """Push live room state updates over WebSocket with strict Origin validation."""
-    origin = websocket.headers.get("origin")
-    if origin is not None and origin not in settings.cors_origin_list:
-        await websocket.close(code=1008)
-        return
-
-    if not ROOM_CODE_RE.fullmatch(code.strip().upper()):
-        await websocket.close(code=1008)
-        return
-
-    initial_state = await room_store.connect_ws(code, websocket)
-    if initial_state is None:
-        await websocket.close(code=1008)
-        return
-
-    await websocket.accept()
-    try:
-        await websocket.send_json(
-            {"type": "room_state", "room": initial_state.model_dump(mode="json")}
-        )
-        while True:
-            msg = await websocket.receive_text()
-            if len(msg) > 512:
-                await websocket.close(code=1009)
-                break
-    except WebSocketDisconnect:
-        pass
-    finally:
-        await room_store.disconnect_ws(code, websocket)
+    @app.get("/{full_path:path}", include_in_schema=False)
+    async def serve_spa(full_path: str) -> FileResponse:
+        """Serve built SPA assets safely with index.html fallback."""
+        normalized = full_path.lstrip("/")
+        if normalized == "api" or normalized.startswith("api/"):
+            raise HTTPException(status_code=404, detail="No encontrado.")
+        if normalized:
+            candidate = (_static_root / normalized).resolve()
+            if candidate.is_relative_to(_static_root) and candidate.is_file():
+                return FileResponse(candidate)
+        return FileResponse(_static_root / "index.html")

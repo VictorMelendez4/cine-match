@@ -60,13 +60,54 @@ class RateLimiterStore:
         return len(self._buckets)
 
 
-def extract_client_ip(scope: Scope, trusted_proxies: frozenset[str]) -> str:
+def _normalize_ip(raw: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
+    try:
+        addr = ipaddress.ip_address(raw.strip())
+    except ValueError:
+        return None
+    if isinstance(addr, ipaddress.IPv6Address) and addr.ipv4_mapped is not None:
+        return addr.ipv4_mapped
+    return addr
+
+
+def _is_trusted_proxy(
+    addr: ipaddress.IPv4Address | ipaddress.IPv6Address | None,
+    raw_host: str,
+    trusted_proxies: frozenset[str] | tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...],
+) -> bool:
+    if not trusted_proxies:
+        return False
+    if isinstance(trusted_proxies, frozenset):
+        if raw_host in trusted_proxies:
+            return True
+        if addr is not None:
+            if str(addr) in trusted_proxies:
+                return True
+            for entry in trusted_proxies:
+                try:
+                    net = ipaddress.ip_network(entry, strict=False)
+                except ValueError:
+                    continue
+                if addr in net:
+                    return True
+        return False
+    if addr is None:
+        return False
+    return any(addr in net for net in trusted_proxies)
+
+
+def extract_client_ip(
+    scope: Scope,
+    trusted_proxies: frozenset[str] | tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...],
+) -> str:
     """Determine client IP safely, parsing X-Forwarded-For right-to-left only from trusted proxies."""
     client = scope.get("client")
     client_host = client[0] if client and len(client) >= 1 and client[0] else "unknown"
+    client_addr = _normalize_ip(client_host)
+    normalized_client = str(client_addr) if client_addr is not None else client_host
 
-    if client_host not in trusted_proxies:
-        return client_host
+    if not _is_trusted_proxy(client_addr, client_host, trusted_proxies):
+        return normalized_client
 
     xff_values: list[str] = []
     for key, value in scope.get("headers", []):
@@ -74,30 +115,47 @@ def extract_client_ip(scope: Scope, trusted_proxies: frozenset[str]) -> str:
             xff_values.append(value.decode("latin-1"))
 
     if not xff_values:
-        return client_host
+        return normalized_client
 
     hops = [part.strip() for raw in xff_values for part in raw.split(",") if part.strip()]
     for hop in reversed(hops):
-        try:
-            normalized = str(ipaddress.ip_address(hop))
-        except ValueError:
-            return client_host
-        if normalized not in trusted_proxies:
-            return normalized
+        hop_addr = _normalize_ip(hop)
+        if hop_addr is None:
+            return normalized_client
+        if not _is_trusted_proxy(hop_addr, hop, trusted_proxies):
+            return str(hop_addr)
 
-    return client_host
+    return normalized_client
 
 
 def resolve_bucket(method: str, path: str) -> tuple[str, int]:
     """Map HTTP method & path to a rate-limit bucket and per-minute threshold."""
-    if method == "POST" and path == "/api/recommend":
-        return "recommend", settings.rate_limit_recommend_per_min
-    if method == "POST" and path == "/api/rooms":
-        return "room_create", 15
-    if method == "POST" and path.startswith("/api/rooms/"):
-        return "room_write", 90
-    if method == "GET" and path.startswith("/api/rooms/"):
-        return "room_read", 180
+    if method == "POST" and path == "/api/game/telemetry":
+        return "game_telemetry", 60
+    if method == "GET" and path == "/api/game/telemetry/summary":
+        return "game_telemetry_summary", 30
+    if method == "POST" and path == "/api/game/home":
+        return "game_home", settings.rate_limit_search_per_min
+    if method == "POST" and path == "/api/game/solo-pick":
+        return "game_solo_pick", settings.rate_limit_recommend_per_min
+    if method == "POST" and path == "/api/game/deck":
+        return "game_deck", settings.rate_limit_recommend_per_min
+    if method == "POST" and path == "/api/game/rescue":
+        return "game_rescue", settings.rate_limit_recommend_per_min
+    if method == "POST" and path == "/api/game/finalize":
+        return "game_finalize", settings.rate_limit_recommend_per_min
+    if method == "POST" and path == "/api/game/rooms":
+        return "game_room_create", 15
+    if method == "POST" and path.startswith("/api/game/rooms/"):
+        if path.endswith("/start"):
+            return "game_room_start", settings.rate_limit_recommend_per_min
+        if path.endswith("/join"):
+            return "game_room_join", 15
+        if path.endswith("/ws-ticket"):
+            return "game_ws_ticket", 30
+        return "game_room_write", 90
+    if method == "GET" and path.startswith("/api/game/rooms/"):
+        return "game_room_read", 180
     if method == "GET" and path == "/api/search":
         return "search", settings.rate_limit_search_per_min
     if method == "GET" and path in ("/api/meta", "/health"):
@@ -116,7 +174,24 @@ class SlidingWindowRateLimiter:
         self.store.reset()
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http" or scope.get("method") == "OPTIONS":
+        scope_type = scope["type"]
+        if scope_type == "websocket":
+            if not settings.rate_limit_enabled:
+                await self.app(scope, receive, send)
+                return
+            client_ip = extract_client_ip(scope, settings.trusted_proxy_ip_set)
+            allowed, _, _ = await self.store.check_and_record(
+                client_ip=client_ip,
+                bucket="ws_connect",
+                limit=30,
+            )
+            if not allowed:
+                await send({"type": "websocket.close", "code": 1008})
+                return
+            await self.app(scope, receive, send)
+            return
+
+        if scope_type != "http" or scope.get("method") == "OPTIONS":
             await self.app(scope, receive, send)
             return
 

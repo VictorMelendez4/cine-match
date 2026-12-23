@@ -4,12 +4,39 @@ import re
 from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from app.config import settings
+from app.middleware.rate_limit import _is_trusted_proxy, _normalize_ip
+
 _DIGITS_RE = re.compile(r"^[0-9]+$")
 _DEFAULT_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 _DOCS_CSP = (
     "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
     "script-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'"
 )
+_SPA_CSP = (
+    "default-src 'self'; script-src 'self'; "
+    "style-src 'self' https://fonts.googleapis.com; "
+    "style-src-elem 'self' https://fonts.googleapis.com; "
+    "style-src-attr 'unsafe-inline'; "
+    "font-src 'self' https://fonts.gstatic.com; "
+    "img-src 'self' data: https://image.tmdb.org https://static.tvmaze.com https://m.media-amazon.com; "
+    "connect-src 'self' ws: wss:; manifest-src 'self'; "
+    "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+)
+
+
+def _is_https_scope(scope: Scope) -> bool:
+    if scope.get("scheme") == "https":
+        return True
+    client = scope.get("client")
+    client_host = client[0] if client and len(client) >= 1 and client[0] else ""
+    if not _is_trusted_proxy(_normalize_ip(client_host), client_host, settings.trusted_proxy_ip_set):
+        return False
+    for key, value in scope.get("headers", []):
+        if key.lower() == b"x-forwarded-proto":
+            proto = value.decode("latin-1").split(",", 1)[0].strip().lower()
+            return proto == "https"
+    return False
 
 
 def build_security_headers(
@@ -17,13 +44,16 @@ def build_security_headers(
     status_code: int,
     *,
     enable_docs: bool = False,
+    is_https: bool = False,
+    serve_spa: bool = False,
 ) -> dict[str, str]:
     """Return the standard API security headers for a given path and HTTP status."""
-    csp = (
-        _DOCS_CSP
-        if enable_docs and path in ("/docs", "/redoc", "/docs/oauth2-redirect")
-        else _DEFAULT_CSP
-    )
+    if enable_docs and path in ("/docs", "/redoc", "/docs/oauth2-redirect"):
+        csp = _DOCS_CSP
+    elif serve_spa and not path.startswith("/api/") and path not in ("/health", "/docs", "/redoc", "/docs/oauth2-redirect"):
+        csp = _SPA_CSP
+    else:
+        csp = _DEFAULT_CSP
     headers: dict[str, str] = {
         "X-Content-Type-Options": "nosniff",
         "X-Frame-Options": "DENY",
@@ -35,7 +65,22 @@ def build_security_headers(
         "Cross-Origin-Resource-Policy": "same-site",
         "Content-Security-Policy": csp,
     }
-    if path == "/api/recommend" or path.startswith("/api/rooms") or status_code >= 400:
+    if is_https:
+        headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    if (
+        path
+        in (
+            "/api/game/home",
+            "/api/game/solo-pick",
+            "/api/game/finalize",
+            "/api/game/deck",
+            "/api/game/rescue",
+            "/api/game/telemetry",
+            "/api/game/telemetry/summary",
+        )
+        or path.startswith("/api/game/rooms")
+        or status_code >= 400
+    ):
         headers["Cache-Control"] = "no-store"
     return headers
 
@@ -53,9 +98,15 @@ async def _send_json_response(send: Send, status_code: int, payload: dict[str, s
 class SecurityHeadersMiddleware:
     """Attach strict API security headers and Cache-Control directives to every HTTP response."""
 
-    def __init__(self, app: ASGIApp, enable_docs: bool = False) -> None:
+    def __init__(
+        self,
+        app: ASGIApp,
+        enable_docs: bool = False,
+        serve_spa: bool = False,
+    ) -> None:
         self.app = app
         self.enable_docs = enable_docs
+        self.serve_spa = serve_spa
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -63,6 +114,7 @@ class SecurityHeadersMiddleware:
             return
 
         path = scope.get("path", "")
+        is_https = _is_https_scope(scope)
 
         async def send_with_security_headers(message: Message) -> None:
             if message["type"] == "http.response.start":
@@ -72,6 +124,8 @@ class SecurityHeadersMiddleware:
                     path,
                     status_code,
                     enable_docs=self.enable_docs,
+                    is_https=is_https,
+                    serve_spa=self.serve_spa,
                 ).items():
                     headers[header_name] = header_value
 

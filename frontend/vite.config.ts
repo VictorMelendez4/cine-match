@@ -7,9 +7,12 @@ const PRODUCTION_CSP = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' https://fonts.googleapis.com",
+  "style-src-elem 'self' https://fonts.googleapis.com",
+  "style-src-attr 'unsafe-inline'",
   "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' data: https://image.tmdb.org https://static.tvmaze.com https://m.media-amazon.com",
   "connect-src 'self' ws: wss:",
+  "manifest-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -26,7 +29,7 @@ const SHARED_SECURITY_HEADERS = {
 
 function productionCspPlugin(): Plugin {
   return {
-    name: "tanda-production-csp",
+    name: "sala-production-csp",
     apply: "build",
     transformIndexHtml() {
       return [
@@ -59,15 +62,29 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), productionCspPlugin()],
   server: {
     port: 5173,
+    allowedHosts: [".ngrok-free.app", ".ngrok-free.dev", ".ngrok.app"],
     headers: SHARED_SECURITY_HEADERS,
     proxy: API_PROXY,
   },
   preview: {
+    port: 4173,
+    allowedHosts: [".ngrok-free.app", ".ngrok-free.dev", ".ngrok.app"],
     headers: {
       ...SHARED_SECURITY_HEADERS,
       "Content-Security-Policy": PREVIEW_CSP,
     },
     proxy: API_PROXY,
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          "react-vendor": ["react", "react-dom"],
+          icons: ["lucide-react"],
+          qrcode: ["qrcode"],
+        },
+      },
+    },
   },
   test: {
     environment: "jsdom",

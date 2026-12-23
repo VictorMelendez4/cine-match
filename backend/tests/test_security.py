@@ -6,10 +6,11 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr, ValidationError
+from starlette.websockets import WebSocketDisconnect
 
 from app import main as app_main
 from app.config import Settings
-from app.middleware.rate_limit import RateLimiterStore, extract_client_ip
+from app.middleware.rate_limit import RateLimiterStore, extract_client_ip, resolve_bucket
 from app.middleware.security import MaxBodySizeMiddleware
 from app.services.embeddings import EmbeddingEngine
 from app.services.tmdb_client import TMDBCatalogClient
@@ -25,24 +26,14 @@ app_main.embedding_engine = EmbeddingEngine(encoder_fn=_deterministic_encoder)
 client = TestClient(app_main.app, raise_server_exceptions=False)
 
 
-def _valid_recommend_payload() -> dict[str, Any]:
+def _valid_deck_payload() -> dict[str, Any]:
     return {
-        "participants": [
-            {
-                "name": "Ana",
-                "favorite_title_ids": ["movie:27205", "movie:329865"],
-                "avoided_genres": ["Terror"],
-                "max_runtime_minutes": 150,
-            },
-            {
-                "name": "Diego",
-                "favorite_title_ids": ["movie:324857", "movie:354912"],
-                "avoided_genres": [],
-                "max_runtime_minutes": 140,
-            },
-        ],
+        "mode": "couple",
+        "region": "MX",
         "selected_platforms": ["netflix", "prime"],
         "media_type_filter": "all",
+        "member_favorite_ids": [["movie:27205", "movie:329865"]],
+        "max_runtime_minutes": 150,
     }
 
 
@@ -66,7 +57,7 @@ def _reset_rate_limiter() -> None:
 
 
 def test_app_metadata_and_docs_disabled_by_default() -> None:
-    assert app_main.app.title == "Tanda MX API"
+    assert app_main.app.title == "CineMatch API"
     assert app_main.app.debug is False
     for doc_path in ("/docs", "/redoc", "/openapi.json"):
         resp = client.get(doc_path)
@@ -79,7 +70,7 @@ def test_security_headers_and_cache_control_on_success_and_errors() -> None:
     assert health_resp.status_code == 200
     _assert_security_headers(health_resp.headers, expect_no_store=False)
 
-    rec_resp = client.post("/api/recommend", json=_valid_recommend_payload())
+    rec_resp = client.post("/api/game/deck", json=_valid_deck_payload())
     assert rec_resp.status_code == 200
     _assert_security_headers(rec_resp.headers, expect_no_store=True)
 
@@ -91,7 +82,7 @@ def test_security_headers_and_cache_control_on_success_and_errors() -> None:
 def test_strict_cors_allowed_and_disallowed_origins() -> None:
     allowed_origin = "http://localhost:5173"
     preflight_ok = client.options(
-        "/api/recommend",
+        "/api/game/deck",
         headers={
             "Origin": allowed_origin,
             "Access-Control-Request-Method": "POST",
@@ -105,7 +96,7 @@ def test_strict_cors_allowed_and_disallowed_origins() -> None:
     _assert_security_headers(preflight_ok.headers)
 
     preflight_bad = client.options(
-        "/api/recommend",
+        "/api/game/deck",
         headers={
             "Origin": "https://evil.example",
             "Access-Control-Request-Method": "POST",
@@ -138,9 +129,9 @@ def test_config_rejects_unsafe_cors_origins(bad_origins: str) -> None:
 
 
 def test_oversized_payload_returns_413_with_security_and_cors_headers() -> None:
-    oversized = b'{"participants": [], "pad": "' + (b"x" * 70_000) + b'"}'
+    oversized = b'{"selected_platforms": [], "pad": "' + (b"x" * 70_000) + b'"}'
     resp = client.post(
-        "/api/recommend",
+        "/api/game/deck",
         content=oversized,
         headers={
             "Content-Type": "application/json",
@@ -182,7 +173,7 @@ async def test_streaming_chunked_body_over_limit_returns_413_and_invalid_content
         scope = {
             "type": "http",
             "method": "POST",
-            "path": "/api/recommend",
+            "path": "/api/game/deck",
             "headers": headers,
         }
         await middleware(scope, receive, send)
@@ -207,13 +198,13 @@ def test_rate_limit_enforced_with_retry_after_and_options_bypass(
     monkeypatch.setattr(app_main.settings, "rate_limit_recommend_per_min", 2)
     monkeypatch.setattr(app_main.settings, "rate_limit_read_per_min", 3)
 
-    payload = _valid_recommend_payload()
+    payload = _valid_deck_payload()
     headers = {"Origin": "http://localhost:5173"}
 
-    assert client.post("/api/recommend", json=payload, headers=headers).status_code == 200
-    assert client.post("/api/recommend", json=payload, headers=headers).status_code == 200
+    assert client.post("/api/game/deck", json=payload, headers=headers).status_code == 200
+    assert client.post("/api/game/deck", json=payload, headers=headers).status_code == 200
 
-    blocked = client.post("/api/recommend", json=payload, headers=headers)
+    blocked = client.post("/api/game/deck", json=payload, headers=headers)
     assert blocked.status_code == 429
     assert int(blocked.headers["retry-after"]) >= 1
     assert blocked.headers["x-ratelimit-limit"] == "2"
@@ -223,7 +214,7 @@ def test_rate_limit_enforced_with_retry_after_and_options_bypass(
 
     # OPTIONS preflight is never rate-limited
     preflight = client.options(
-        "/api/recommend",
+        "/api/game/deck",
         headers={
             "Origin": "http://localhost:5173",
             "Access-Control-Request-Method": "POST",
@@ -277,31 +268,25 @@ async def test_rate_limiter_store_bounds_memory_with_lru() -> None:
     "mutator",
     [
         lambda p: p.update({"unexpected": "extra"}),
-        lambda p: p["participants"][0].update({"admin": True}),
-        lambda p: p["participants"][0].update({"favorite_title_ids": ["movie:27205", "movie:27205"]}),
-        lambda p: p["participants"][0].update({"favorite_title_ids": ["movie:0", "movie:27205"]}),
-        lambda p: p["participants"][0].update({"favorite_title_ids": ["movie:01", "movie:27205"]}),
-        lambda p: p["participants"][0].update({"favorite_title_ids": ["movie:123;DROP", "movie:27205"]}),
-        lambda p: p["participants"][0].update({"favorite_title_ids": ["movie:\u0661\u0662", "movie:27205"]}),
-        lambda p: p["participants"][0].update({"favorite_title_ids": ["movie:\u00b2", "movie:27205"]}),
-        lambda p: p["participants"][0].update({"favorite_title_ids": ["movie:1\x00", "movie:27205"]}),
-        lambda p: p["participants"][0].update({"favorite_title_ids": ["../etc/passwd", "movie:27205"]}),
-        lambda p: p["participants"][0].update({"name": "   "}),
-        lambda p: p["participants"][0].update({"name": "Ana\x00"}),
-        lambda p: p["participants"][0].update({"name": "Ana\r\n"}),
-        lambda p: p["participants"][0].update({"avoided_genres": ["   "]}),
-        lambda p: p["participants"][0].update({"avoided_genres": ["Terror\x07"]}),
-        lambda p: p["participants"][0].update({"avoided_genres": ["Terror\r\n"]}),
-        lambda p: p["participants"][0].update({"max_runtime_minutes": 10}),
-        lambda p: p["participants"][0].update({"max_runtime_minutes": 500}),
+        lambda p: p.update({"admin": True}),
+        lambda p: p.update({"member_favorite_ids": [["movie:27205", "movie:27205"]]}),
+        lambda p: p.update({"member_favorite_ids": [["movie:0", "movie:27205"]]}),
+        lambda p: p.update({"member_favorite_ids": [["movie:01", "movie:27205"]]}),
+        lambda p: p.update({"member_favorite_ids": [["movie:123;DROP", "movie:27205"]]}),
+        lambda p: p.update({"member_favorite_ids": [["movie:\u0661\u0662", "movie:27205"]]}),
+        lambda p: p.update({"member_favorite_ids": [["movie:\u00b2", "movie:27205"]]}),
+        lambda p: p.update({"member_favorite_ids": [["movie:1\x00", "movie:27205"]]}),
+        lambda p: p.update({"member_favorite_ids": [["../etc/passwd", "movie:27205"]]}),
+        lambda p: p.update({"max_runtime_minutes": 10}),
+        lambda p: p.update({"max_runtime_minutes": 500}),
         lambda p: p.update({"selected_platforms": []}),
         lambda p: p.update({"selected_platforms": ["hulu"]}),
     ],
 )
 def test_strict_schema_validation_rejects_malformed_payloads(mutator: Any) -> None:
-    payload = _valid_recommend_payload()
+    payload = _valid_deck_payload()
     mutator(payload)
-    resp = client.post("/api/recommend", json=payload)
+    resp = client.post("/api/game/deck", json=payload)
     assert resp.status_code == 422
     body = resp.json()
     assert body["detail"] == "Los datos enviados no son válidos."
@@ -311,6 +296,15 @@ def test_strict_schema_validation_rejects_malformed_payloads(mutator: Any) -> No
     assert "Traceback" not in serialized
     assert "C:\\" not in serialized
     _assert_security_headers(resp.headers, expect_no_store=True)
+
+    # Also verify control-char / blank host_name rejection on POST /api/game/rooms
+    for bad_name in ("   ", "Ana\x00", "Ana\r\n"):
+        room_resp = client.post(
+            "/api/game/rooms",
+            json={"host_name": bad_name, "selected_platforms": ["netflix"]},
+        )
+        assert room_resp.status_code == 422
+        _assert_security_headers(room_resp.headers, expect_no_store=True)
 
 
 def test_search_query_validation_allows_empty_and_rejects_control_chars() -> None:
@@ -477,7 +471,7 @@ async def test_full_app_streaming_413_duplicate_cl_400_and_concurrency_burst_429
         base_url="http://testserver",
     ) as async_client:
         stream_resp = await async_client.post(
-            "/api/recommend",
+            "/api/game/deck",
             content=oversized_stream(),
             headers={"Origin": "http://localhost:5173", "Content-Type": "application/json"},
         )
@@ -485,13 +479,13 @@ async def test_full_app_streaming_413_duplicate_cl_400_and_concurrency_burst_429
         assert stream_resp.headers.get("access-control-allow-origin") == "http://localhost:5173"
         _assert_security_headers(stream_resp.headers, expect_no_store=True)
 
-        # 2. Concurrency burst of 25 simultaneous POST /api/recommend requests -> exact 20 pass, 5 get 429
+        # 2. Concurrency burst of 25 simultaneous POST /api/game/deck requests -> exact 20 pass, 5 get 429
         app_main.app.state.rate_limiter.reset()
-        payload = _valid_recommend_payload()
+        payload = _valid_deck_payload()
         burst_resps = await asyncio.gather(
             *[
                 async_client.post(
-                    "/api/recommend",
+                    "/api/game/deck",
                     json=payload,
                     headers={"Origin": "http://localhost:5173"},
                 )
@@ -523,8 +517,8 @@ async def test_full_app_streaming_413_duplicate_cl_400_and_concurrency_burst_429
         "http_version": "1.1",
         "method": "POST",
         "scheme": "http",
-        "path": "/api/recommend",
-        "raw_path": b"/api/recommend",
+        "path": "/api/game/deck",
+        "raw_path": b"/api/game/deck",
         "query_string": b"",
         "headers": [
             (b"origin", b"http://localhost:5173"),
@@ -576,3 +570,270 @@ async def test_ssrf_ipv4_mapped_ipv6_userinfo_and_tmdb_302_redirect_blocked(
     assert await tmdb_client._fetch_title_details("movie", 999) is None
     assert secret not in repr(tmdb_client)
     await tmdb_client.aclose()
+
+
+def test_game_rate_limit_buckets_and_no_store_headers() -> None:
+    assert resolve_bucket("POST", "/api/game/home")[0] == "game_home"
+    assert resolve_bucket("POST", "/api/game/solo-pick")[0] == "game_solo_pick"
+    assert resolve_bucket("POST", "/api/game/deck")[0] == "game_deck"
+    assert resolve_bucket("POST", "/api/game/rescue")[0] == "game_rescue"
+    assert resolve_bucket("POST", "/api/game/finalize")[0] == "game_finalize"
+    assert resolve_bucket("POST", "/api/game/rooms") == ("game_room_create", 15)
+    assert resolve_bucket("POST", "/api/game/rooms/ABCDEF/swipe") == ("game_room_write", 90)
+    assert resolve_bucket("GET", "/api/game/rooms/ABCDEF") == ("game_room_read", 180)
+    assert resolve_bucket("GET", "/api/game/rooms/ABCDEF/me") == ("game_room_read", 180)
+
+    deck_resp = client.post(
+        "/api/game/deck",
+        json={"mode": "couple", "selected_platforms": ["netflix"]},
+    )
+    assert deck_resp.status_code == 200
+    _assert_security_headers(deck_resp.headers, expect_no_store=True)
+
+    rescue_resp = client.post(
+        "/api/game/rescue",
+        json={
+            "mode": "couple",
+            "selected_platforms": ["netflix"],
+            "members": [{"name": "Ana", "swipes": {}}, {"name": "Luis", "swipes": {}}],
+        },
+    )
+    assert rescue_resp.status_code == 200
+    _assert_security_headers(rescue_resp.headers, expect_no_store=True)
+
+    fin_resp = client.post(
+        "/api/game/finalize",
+        json={
+            "mode": "couple",
+            "selected_platforms": ["netflix"],
+            "members": [{"name": "Ana", "swipes": {}}, {"name": "Luis", "swipes": {}}],
+            "deck_title_ids": ["movie:27205"],
+        },
+    )
+    assert fin_resp.status_code == 200
+    _assert_security_headers(fin_resp.headers, expect_no_store=True)
+
+    room_resp = client.post(
+        "/api/game/rooms",
+        json={"host_name": "Ana", "selected_platforms": ["netflix"]},
+    )
+    assert room_resp.status_code == 200
+    _assert_security_headers(room_resp.headers, expect_no_store=True)
+    code = room_resp.json()["room"]["code"]
+    token = room_resp.json()["member_token"]
+
+    me_resp = client.get(f"/api/game/rooms/{code}/me", headers={"X-Room-Token": token})
+    assert me_resp.status_code == 200
+    _assert_security_headers(me_resp.headers, expect_no_store=True)
+
+
+def _get_game_ws_ticket(code: str, token: str) -> str:
+    resp = client.post(
+        f"/api/game/rooms/{code}/ws-ticket",
+        headers={"X-Room-Token": token},
+    )
+    assert resp.status_code == 200
+    return str(resp.json()["ticket"])
+
+
+def test_game_room_ws_enforces_origin_and_512_frame_limit() -> None:
+    create_resp = client.post(
+        "/api/game/rooms",
+        json={"host_name": "Ana", "selected_platforms": ["netflix"]},
+    )
+    assert create_resp.status_code == 200
+    code = create_resp.json()["room"]["code"]
+    token = create_resp.json()["member_token"]
+
+    # Missing ticket rejected with 1008
+    with pytest.raises(WebSocketDisconnect) as no_ticket_exc, client.websocket_connect(
+        f"/api/game/rooms/{code}/ws",
+        headers={"Origin": "http://localhost:5173"},
+    ):
+        pass
+    assert no_ticket_exc.value.code == 1008
+
+    ticket = _get_game_ws_ticket(code, token)
+    with pytest.raises(WebSocketDisconnect), client.websocket_connect(
+        f"/api/game/rooms/{code}/ws?ticket={ticket}",
+        headers={"Origin": "https://evil.example"},
+    ):
+        pass
+
+    with client.websocket_connect(
+        f"/api/game/rooms/{code}/ws?ticket={ticket}",
+        headers={"Origin": "http://localhost:5173"},
+    ) as ws:
+        initial = ws.receive_json()
+        assert initial["code"] == code
+        ws.send_text("ping")
+        ws.send_text("x" * 513)
+        with pytest.raises(WebSocketDisconnect) as exc_info:
+            ws.receive_text()
+        assert exc_info.value.code == 1009
+
+    # Ticket is single-use: reusing it fails with 1008
+    with pytest.raises(WebSocketDisconnect) as reuse_exc, client.websocket_connect(
+        f"/api/game/rooms/{code}/ws?ticket={ticket}",
+        headers={"Origin": "http://localhost:5173"},
+    ):
+        pass
+    assert reuse_exc.value.code == 1008
+
+    # Binary frame closes cleanly with 1003 (no crash)
+    bin_ticket = _get_game_ws_ticket(code, token)
+    with client.websocket_connect(
+        f"/api/game/rooms/{code}/ws?ticket={bin_ticket}",
+        headers={"Origin": "http://localhost:5173"},
+    ) as ws:
+        ws.receive_json()
+        ws.send_bytes(b"\x00\x01\x02")
+        with pytest.raises(WebSocketDisconnect) as bin_exc:
+            ws.receive_text()
+        assert bin_exc.value.code == 1003
+
+
+def test_default_cors_origins_allow_vite_preview_ws_and_reject_untrusted_origin() -> None:
+    default_origins = Settings().cors_origin_list
+    assert "http://localhost:5173" in default_origins
+    assert "http://127.0.0.1:5173" in default_origins
+    assert "http://localhost:4173" in default_origins
+    assert "http://127.0.0.1:4173" in default_origins
+    assert "https://evil.example" not in default_origins
+
+    game_room = client.post(
+        "/api/game/rooms",
+        json={"host_name": "Ana", "selected_platforms": ["netflix"]},
+    )
+    assert game_room.status_code == 200
+    game_code = game_room.json()["room"]["code"]
+    game_token = game_room.json()["member_token"]
+
+    for preview_origin in ("http://localhost:4173", "http://127.0.0.1:4173"):
+        tkt = _get_game_ws_ticket(game_code, game_token)
+        with client.websocket_connect(
+            f"/api/game/rooms/{game_code}/ws?ticket={tkt}",
+            headers={"Origin": preview_origin},
+        ) as ws:
+            assert ws.receive_json()["code"] == game_code
+
+    with pytest.raises(WebSocketDisconnect) as exc_info, client.websocket_connect(
+        f"/api/game/rooms/{game_code}/ws",
+        headers={"Origin": "https://evil.example"},
+    ):
+        pass
+    assert exc_info.value.code == 1008
+
+
+async def test_game_room_ws_enforces_512_utf8_byte_limit_on_multibyte_frames() -> None:
+    import asyncio
+
+    create_resp = client.post(
+        "/api/game/rooms",
+        json={"host_name": "Ana", "selected_platforms": ["netflix"]},
+    )
+    assert create_resp.status_code == 200
+    code = create_resp.json()["room"]["code"]
+    token = create_resp.json()["member_token"]
+    ticket = _get_game_ws_ticket(code, token)
+
+    sent: list[dict[str, Any]] = []
+    recv_queue: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
+    await recv_queue.put({"type": "websocket.connect"})
+    # 200 x 4-byte emoji = 200 chars, 800 UTF-8 bytes (> 512 byte limit)
+    await recv_queue.put({"type": "websocket.receive", "text": "🔥" * 200})
+
+    async def receive() -> dict[str, Any]:
+        try:
+            return await asyncio.wait_for(recv_queue.get(), timeout=0.15)
+        except TimeoutError:
+            return {"type": "websocket.disconnect", "code": 1000}
+
+    async def send(msg: dict[str, Any]) -> None:
+        sent.append(msg)
+
+    scope: dict[str, Any] = {
+        "type": "websocket",
+        "asgi": {"version": "3.0"},
+        "path": f"/api/game/rooms/{code}/ws",
+        "raw_path": f"/api/game/rooms/{code}/ws".encode(),
+        "query_string": f"ticket={ticket}".encode(),
+        "headers": [(b"origin", b"http://localhost:5173")],
+        "client": ("127.0.0.1", 12345),
+        "server": ("testserver", 80),
+    }
+    await app_main.app(scope, receive, send)
+    closes = [m for m in sent if m["type"] == "websocket.close"]
+    assert closes and closes[0].get("code") == 1009
+
+
+def test_bfla_host_guards_and_auth_before_work_on_game_rooms(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    host_res = client.post(
+        "/api/game/rooms",
+        json={"host_name": "Ana", "mode": "couple", "selected_platforms": ["netflix", "max"]},
+    ).json()
+    code = host_res["room"]["code"]
+    t_host = host_res["member_token"]
+    guest_res = client.post(f"/api/game/rooms/{code}/join", json={"name": "Luis"}).json()
+    t_guest = guest_res["member_token"]
+
+    # Auth-before-work: invalid/missing tokens must fail before calling TMDB lookup
+    calls: list[list[str]] = []
+
+    async def fake_lookup(ids: list[str], region: str = "MX") -> dict[str, Any]:
+        calls.append(ids)
+        return {}
+
+    monkeypatch.setattr(app_main.catalog_client, "get_titles_by_ids", fake_lookup)
+    assert client.post(
+        f"/api/game/rooms/{code}/favorites",
+        json={"favorite_title_ids": ["movie:27205"]},
+    ).status_code == 401
+    assert client.post(
+        f"/api/game/rooms/{code}/propose",
+        headers={"X-Room-Token": "bad-token"},
+        json={"title_id": "movie:27205"},
+    ).status_code == 403
+    assert calls == []
+
+    # BFLA: non-host guest rejected on settings, start, and mid-game restart
+    assert client.post(
+        f"/api/game/rooms/{code}/settings",
+        headers={"X-Room-Token": t_guest},
+        json={
+            "mode": "friends",
+            "region": "MX",
+            "selected_platforms": ["netflix"],
+            "media_type_filter": "all",
+            "group_mood": "any",
+        },
+    ).status_code == 403
+    assert client.post(
+        f"/api/game/rooms/{code}/start",
+        headers={"X-Room-Token": t_guest},
+    ).status_code == 403
+
+    start_resp = client.post(
+        f"/api/game/rooms/{code}/start",
+        headers={"X-Room-Token": t_host},
+    )
+    assert start_resp.status_code == 200
+    assert client.post(
+        f"/api/game/rooms/{code}/restart",
+        headers={"X-Room-Token": t_guest},
+    ).status_code == 403
+
+
+def test_normalize_tmdb_genres_blocks_english_horror_crime_in_family_mode() -> None:
+    from app.models.game_schemas import FAMILY_EXCLUDED_GENRES
+    from app.services.tmdb_client import normalize_tmdb_genres
+
+    normalized = normalize_tmdb_genres(["Horror", "Crime", "Sci-Fi & Fantasy", "Suspense"])
+    assert "Terror" in normalized
+    assert "Crimen" in normalized
+    assert "Ciencia ficción" in normalized
+    assert "Fantasía" in normalized
+    assert "Thriller" in normalized
+    assert not {g.lower() for g in normalized}.isdisjoint(FAMILY_EXCLUDED_GENRES)

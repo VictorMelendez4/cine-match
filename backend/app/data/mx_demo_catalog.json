@@ -2450,5 +2450,1514 @@
     "platforms_mx": [
       "netflix"
     ]
+  },
+  {
+    "id": "movie:25376",
+    "tmdb_id": 25376,
+    "title": "El Secreto de sus Ojos",
+    "original_title": "El secreto de sus ojos",
+    "media_type": "movie",
+    "year": 2009,
+    "runtime_minutes": 129,
+    "genres": [
+      "Crimen",
+      "Drama",
+      "Misterio",
+      "Romance"
+    ],
+    "overview": "Un funcionario judicial retirado escribe una novela basada en un crimen sin resolver de 1974 que marcó su vida.",
+    "keywords": [
+      "argentina",
+      "investigación",
+      "memoria",
+      "justicia",
+      "romance"
+    ],
+    "director": "Juan José Campanella",
+    "cast": [
+      "Ricardo Darín",
+      "Soledad Villamil",
+      "Guillermo Francella"
+    ],
+    "mood_tags": [
+      "tensa",
+      "para pensar",
+      "clásico"
+    ],
+    "original_language": "es",
+    "rating": 8.0,
+    "platforms_mx": [
+      "prime",
+      "vix",
+      "mubi"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BMTgwNTI3OTczOV5BMl5BanBnXkFtZTcwMTM3MTUyMw@@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "movie:265195",
+    "tmdb_id": 265195,
+    "title": "Relatos Salvajes",
+    "original_title": "Relatos salvajes",
+    "media_type": "movie",
+    "year": 2014,
+    "runtime_minutes": 122,
+    "genres": [
+      "Comedia",
+      "Drama",
+      "Thriller"
+    ],
+    "overview": "Seis historias independientes sobre personas comunes llevadas al límite por la injusticia cotidiana y el descontrol.",
+    "keywords": [
+      "antología",
+      "humor negro",
+      "venganza",
+      "argentina"
+    ],
+    "director": "Damián Szifron",
+    "cast": [
+      "Ricardo Darín",
+      "Érica Rivas",
+      "Leonardo Sbaraglia"
+    ],
+    "mood_tags": [
+      "divertida",
+      "tensa",
+      "humor"
+    ],
+    "original_language": "es",
+    "rating": 7.9,
+    "platforms_mx": [
+      "max",
+      "vix",
+      "prime"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BNzAzMjA1ODAxOV5BMl5BanBnXkFtZTgwODg4NTQzNDE@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "movie:598",
+    "tmdb_id": 598,
+    "title": "Ciudad de Dios",
+    "original_title": "Cidade de Deus",
+    "media_type": "movie",
+    "year": 2002,
+    "runtime_minutes": 130,
+    "genres": [
+      "Crimen",
+      "Drama"
+    ],
+    "overview": "Dos jóvenes crecen en una favela de Río de Janeiro siguiendo caminos opuestos: uno hacia la fotografía y el otro hacia el crimen.",
+    "keywords": [
+      "brasil",
+      "favela",
+      "fotografía",
+      "crimen",
+      "clásico"
+    ],
+    "director": "Fernando Meirelles",
+    "cast": [
+      "Alexandre Rodrigues",
+      "Leandro Firmino",
+      "Seu Jorge"
+    ],
+    "mood_tags": [
+      "tensa",
+      "clásico",
+      "oscura"
+    ],
+    "original_language": "pt",
+    "rating": 8.4,
+    "platforms_mx": [
+      "max",
+      "mubi",
+      "prime"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BYjY4NGI5OTUtY2ZlZS00Zjk4LTk5N2MtN2JmYWVjNGNmMGRlXkEyXkFqcGc@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "movie:18079",
+    "tmdb_id": 18079,
+    "title": "Nueve Reinas",
+    "original_title": "Nueve reinas",
+    "media_type": "movie",
+    "year": 2000,
+    "runtime_minutes": 114,
+    "genres": [
+      "Crimen",
+      "Drama",
+      "Thriller"
+    ],
+    "overview": "Dos estafadores de poca monta se unen durante un día en Buenos Aires para dar el golpe de sus vidas con unas estampillas raras.",
+    "keywords": [
+      "estafa",
+      "giro inesperado",
+      "buenos aires",
+      "ingenio"
+    ],
+    "director": "Fabián Bielinsky",
+    "cast": [
+      "Ricardo Darín",
+      "Gastón Pauls",
+      "Leticia Brédice"
+    ],
+    "mood_tags": [
+      "tensa",
+      "divertida",
+      "clásico"
+    ],
+    "original_language": "es",
+    "rating": 7.9,
+    "platforms_mx": [
+      "vix",
+      "prime",
+      "disney"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BMjQ5YTY1YWUtODU5OS00ZjExLTk0ZWEtOWM0Mjg4MTA1NWVjXkEyXkFqcGc@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "movie:531309",
+    "tmdb_id": 531309,
+    "title": "Dolor y Gloria",
+    "original_title": "Dolor y gloria",
+    "media_type": "movie",
+    "year": 2019,
+    "runtime_minutes": 113,
+    "genres": [
+      "Drama"
+    ],
+    "overview": "Un cineasta en su ocaso revisita su infancia, sus amores pasados y la creación artística como refugio ante el vacío.",
+    "keywords": [
+      "cine",
+      "memoria",
+      "españa",
+      "cine de autor"
+    ],
+    "director": "Pedro Almodóvar",
+    "cast": [
+      "Antonio Banderas",
+      "Penélope Cruz",
+      "Asier Etxeandia"
+    ],
+    "mood_tags": [
+      "para pensar",
+      "nostalgia",
+      "cine de autor"
+    ],
+    "original_language": "es",
+    "rating": 7.5,
+    "platforms_mx": [
+      "netflix",
+      "mubi"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BNmIxMTRhMjAtYzE2ZS00NDJiLTllYjktMzRlN2FiMGI2MmI4XkEyXkFqcGc@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "movie:619264",
+    "tmdb_id": 619264,
+    "title": "Ya No Estoy Aquí",
+    "original_title": "Ya no estoy aquí",
+    "media_type": "movie",
+    "year": 2019,
+    "runtime_minutes": 112,
+    "genres": [
+      "Drama",
+      "Música"
+    ],
+    "overview": "Tras un malentendido con un cártel en Monterrey, un joven líder de una pandilla de cumbia rebajada debe migrar a Nueva York.",
+    "keywords": [
+      "monterrey",
+      "cumbia",
+      "migración",
+      "identidad",
+      "méxico"
+    ],
+    "director": "Fernando Frías",
+    "cast": [
+      "Juan Daniel García Treviño",
+      "Xueming Angelina Chen"
+    ],
+    "mood_tags": [
+      "para pensar",
+      "nostalgia",
+      "cine de autor"
+    ],
+    "original_language": "es",
+    "rating": 7.7,
+    "platforms_mx": [
+      "netflix"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BZTM3OWZjOTQtNTA0My00YTNkLWJhY2MtNWI5YzA1ZTE2Y2QxXkEyXkFqcGc@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "movie:760926",
+    "tmdb_id": 760926,
+    "title": "Noche de Fuego",
+    "original_title": "Noche de fuego",
+    "media_type": "movie",
+    "year": 2021,
+    "runtime_minutes": 110,
+    "genres": [
+      "Drama"
+    ],
+    "overview": "En un pueblo de la sierra mexicana, tres niñas crecen juntas mientras sus madres buscan protegerlas en un entorno amenazado.",
+    "keywords": [
+      "méxico",
+      "amistad",
+      "infancia",
+      "cine de autor"
+    ],
+    "director": "Tatiana Huezo",
+    "cast": [
+      "Ana Cristina Ordóñez González",
+      "Marya Membreño",
+      "Mayra Batalla"
+    ],
+    "mood_tags": [
+      "para pensar",
+      "tensa",
+      "cine de autor"
+    ],
+    "original_language": "es",
+    "rating": 7.6,
+    "platforms_mx": [
+      "netflix",
+      "mubi"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BY2JlYWY3MWItZWJlZC00MzgzLTg1NzQtZTYxOGU1NmY2NTdjXkEyXkFqcGc@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "movie:211954",
+    "tmdb_id": 211954,
+    "title": "No se Aceptan Devoluciones",
+    "original_title": "No se aceptan devoluciones",
+    "media_type": "movie",
+    "year": 2013,
+    "runtime_minutes": 115,
+    "genres": [
+      "Comedia",
+      "Drama",
+      "Familia"
+    ],
+    "overview": "Un soltero despreocupado de Acapulco ve cambiar su vida cuando una antigua relación le deja a su hija recién nacida.",
+    "keywords": [
+      "méxico",
+      "paternidad",
+      "familia",
+      "comedia emotiva"
+    ],
+    "director": "Eugenio Derbez",
+    "cast": [
+      "Eugenio Derbez",
+      "Loreto Peralta",
+      "Jessica Lindsey"
+    ],
+    "mood_tags": [
+      "ligera",
+      "familiar",
+      "feel-good"
+    ],
+    "original_language": "es",
+    "rating": 7.7,
+    "platforms_mx": [
+      "vix",
+      "prime"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BNTcwYWVjZGUtZTZmMy00MGVhLThmZDYtMTg5YTNmY2FmZWM0XkEyXkFqcGc@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "movie:238",
+    "tmdb_id": 238,
+    "title": "El Padrino",
+    "original_title": "The Godfather",
+    "media_type": "movie",
+    "year": 1972,
+    "runtime_minutes": 175,
+    "genres": [
+      "Crimen",
+      "Drama"
+    ],
+    "overview": "El patriarca de una dinastía criminal en Nueva York transfiere el control de su imperio clandestino a su hijo menor.",
+    "keywords": [
+      "mafia",
+      "familia",
+      "poder",
+      "clásico",
+      "nueva york"
+    ],
+    "director": "Francis Ford Coppola",
+    "cast": [
+      "Marlon Brando",
+      "Al Pacino",
+      "James Caan"
+    ],
+    "mood_tags": [
+      "clásico",
+      "tensa",
+      "épica"
+    ],
+    "original_language": "en",
+    "rating": 8.7,
+    "platforms_mx": [
+      "paramount",
+      "netflix",
+      "prime"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BNGEwYjgwOGQtYjg5ZS00Njc1LTk2ZGEtM2QwZWQ2NjdhZTE5XkEyXkFqcGc@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "movie:680",
+    "tmdb_id": 680,
+    "title": "Pulp Fiction: Tiempos Violentos",
+    "original_title": "Pulp Fiction",
+    "media_type": "movie",
+    "year": 1994,
+    "runtime_minutes": 154,
+    "genres": [
+      "Crimen",
+      "Thriller"
+    ],
+    "overview": "Las vidas de dos sicarios, un boxeador, la esposa de un gánster y una pareja de ladrones se cruzan en cuatro historias en Los Ángeles.",
+    "keywords": [
+      "culto",
+      "diálogos",
+      "no lineal",
+      "humor negro",
+      "clásico"
+    ],
+    "director": "Quentin Tarantino",
+    "cast": [
+      "John Travolta",
+      "Samuel L. Jackson",
+      "Uma Thurman"
+    ],
+    "mood_tags": [
+      "clásico",
+      "divertida",
+      "tensa"
+    ],
+    "original_language": "en",
+    "rating": 8.5,
+    "platforms_mx": [
+      "prime",
+      "paramount",
+      "max"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BYTViYTE3ZGQtNDBlMC00ZTAyLTkyODMtZGRiZDg0MjA2YThkXkEyXkFqcGc@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "movie:603",
+    "tmdb_id": 603,
+    "title": "Matrix",
+    "original_title": "The Matrix",
+    "media_type": "movie",
+    "year": 1999,
+    "runtime_minutes": 136,
+    "genres": [
+      "Acción",
+      "Ciencia ficción"
+    ],
+    "overview": "Un programador descubre que la realidad cotidiana es una simulación creada por máquinas y se une a la rebelión.",
+    "keywords": [
+      "simulación",
+      "cyberpunk",
+      "artes marciales",
+      "filosófica",
+      "clásico"
+    ],
+    "director": "Lana Wachowski",
+    "cast": [
+      "Keanu Reeves",
+      "Laurence Fishburne",
+      "Carrie-Anne Moss"
+    ],
+    "mood_tags": [
+      "épica",
+      "para pensar",
+      "clásico"
+    ],
+    "original_language": "en",
+    "rating": 8.2,
+    "platforms_mx": [
+      "max",
+      "prime"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BN2NmN2VhMTQtMDNiOS00NDlhLTliMjgtODE2ZTY0ODQyNDRhXkEyXkFqcGc@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "movie:155",
+    "tmdb_id": 155,
+    "title": "Batman: El Caballero de la Noche",
+    "original_title": "The Dark Knight",
+    "media_type": "movie",
+    "year": 2008,
+    "runtime_minutes": 152,
+    "genres": [
+      "Acción",
+      "Crimen",
+      "Drama",
+      "Thriller"
+    ],
+    "overview": "Batman enfrenta su prueba psicológica más dura cuando el Joker desata el caos moral sobre Ciudad Gótica.",
+    "keywords": [
+      "superhéroes",
+      "caos",
+      "crimen",
+      "ciudad gótica",
+      "adrenalina"
+    ],
+    "director": "Christopher Nolan",
+    "cast": [
+      "Christian Bale",
+      "Heath Ledger",
+      "Aaron Eckhart"
+    ],
+    "mood_tags": [
+      "tensa",
+      "épica",
+      "adrenalina"
+    ],
+    "original_language": "en",
+    "rating": 8.5,
+    "platforms_mx": [
+      "max",
+      "prime"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BMTMxNTMwODM0NF5BMl5BanBnXkFtZTcwODAyMTk2Mw@@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "movie:120",
+    "tmdb_id": 120,
+    "title": "El Señor de los Anillos: La Comunidad del Anillo",
+    "original_title": "The Lord of the Rings: The Fellowship of the Ring",
+    "media_type": "movie",
+    "year": 2001,
+    "runtime_minutes": 178,
+    "genres": [
+      "Aventura",
+      "Fantasía",
+      "Acción"
+    ],
+    "overview": "Un joven hobbit emprende un viaje épico junto a ocho compañeros para destruir el Anillo Único antes de que caiga en manos de Sauron.",
+    "keywords": [
+      "fantasía épica",
+      "amistad",
+      "viaje",
+      "tierra media",
+      "clásico"
+    ],
+    "director": "Peter Jackson",
+    "cast": [
+      "Elijah Wood",
+      "Ian McKellen",
+      "Viggo Mortensen"
+    ],
+    "mood_tags": [
+      "épica",
+      "clásico",
+      "aventura"
+    ],
+    "original_language": "en",
+    "rating": 8.4,
+    "platforms_mx": [
+      "max",
+      "prime"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BNzIxMDQ2YTctNDY4MC00ZTRhLTk4ODQtMTVlOWY4NTdiYmMwXkEyXkFqcGc@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "movie:38",
+    "tmdb_id": 38,
+    "title": "Eterno Resplandor de una Mente sin Recuerdos",
+    "original_title": "Eternal Sunshine of the Spotless Mind",
+    "media_type": "movie",
+    "year": 2004,
+    "runtime_minutes": 108,
+    "genres": [
+      "Ciencia ficción",
+      "Drama",
+      "Romance"
+    ],
+    "overview": "Tras una ruptura dolorosa, Joel decide borrar de su memoria todos los recuerdos de Clementine, pero cambia de opinión a mitad del proceso.",
+    "keywords": [
+      "memoria",
+      "ruptura",
+      "surrealismo",
+      "romance",
+      "melancolía"
+    ],
+    "director": "Michel Gondry",
+    "cast": [
+      "Jim Carrey",
+      "Kate Winslet",
+      "Kirsten Dunst"
+    ],
+    "mood_tags": [
+      "para pensar",
+      "nostalgia",
+      "clásico"
+    ],
+    "original_language": "en",
+    "rating": 8.1,
+    "platforms_mx": [
+      "prime",
+      "mubi",
+      "netflix"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BMTY4NzcwODg3Nl5BMl5BanBnXkFtZTcwNTEwOTMyMw@@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "movie:105",
+    "tmdb_id": 105,
+    "title": "Volver al Futuro",
+    "original_title": "Back to the Future",
+    "media_type": "movie",
+    "year": 1985,
+    "runtime_minutes": 116,
+    "genres": [
+      "Aventura",
+      "Comedia",
+      "Ciencia ficción"
+    ],
+    "overview": "Marty McFly viaja accidentalmente a 1955 en un DeLorean y debe asegurar que sus padres se enamoren para no desaparecer.",
+    "keywords": [
+      "viaje en el tiempo",
+      "ochentas",
+      "aventura",
+      "familiar",
+      "clásico"
+    ],
+    "director": "Robert Zemeckis",
+    "cast": [
+      "Michael J. Fox",
+      "Christopher Lloyd",
+      "Lea Thompson"
+    ],
+    "mood_tags": [
+      "ligera",
+      "nostalgia",
+      "clásico"
+    ],
+    "original_language": "en",
+    "rating": 8.3,
+    "platforms_mx": [
+      "netflix",
+      "prime",
+      "disney"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BZmM3ZjE0NzctNjBiOC00MDZmLTgzMTUtNGVlOWFlOTNiZDJiXkEyXkFqcGc@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "movie:329",
+    "tmdb_id": 329,
+    "title": "Parque Jurásico",
+    "original_title": "Jurassic Park",
+    "media_type": "movie",
+    "year": 1993,
+    "runtime_minutes": 127,
+    "genres": [
+      "Aventura",
+      "Ciencia ficción",
+      "Thriller"
+    ],
+    "overview": "Un parque temático con dinosaurios clonados sufre un fallo de seguridad justo durante la visita de un grupo de científicos.",
+    "keywords": [
+      "dinosaurios",
+      "isla",
+      "supervivencia",
+      "aventura",
+      "clásico"
+    ],
+    "director": "Steven Spielberg",
+    "cast": [
+      "Sam Neill",
+      "Laura Dern",
+      "Jeff Goldblum"
+    ],
+    "mood_tags": [
+      "épica",
+      "tensa",
+      "clásico"
+    ],
+    "original_language": "en",
+    "rating": 8.0,
+    "platforms_mx": [
+      "prime",
+      "netflix",
+      "max"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BMjM2MDgxMDg0Nl5BMl5BanBnXkFtZTgwNTM2OTM5NDE@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "movie:807",
+    "tmdb_id": 807,
+    "title": "Se7en: Los Siete Pecados Capitales",
+    "original_title": "Se7en",
+    "media_type": "movie",
+    "year": 1995,
+    "runtime_minutes": 127,
+    "genres": [
+      "Crimen",
+      "Misterio",
+      "Thriller"
+    ],
+    "overview": "Dos detectives, un veterano y un novato, persiguen a un asesino serial que basa sus crímenes en los siete pecados capitales.",
+    "keywords": [
+      "detective",
+      "suspenso",
+      "oscura",
+      "giro final",
+      "clásico"
+    ],
+    "director": "David Fincher",
+    "cast": [
+      "Brad Pitt",
+      "Morgan Freeman",
+      "Gwyneth Paltrow"
+    ],
+    "mood_tags": [
+      "tensa",
+      "oscura",
+      "clásico"
+    ],
+    "original_language": "en",
+    "rating": 8.4,
+    "platforms_mx": [
+      "max",
+      "prime"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BY2IzNzMxZjctZjUxZi00YzAxLTk3ZjMtODFjODdhMDU5NDM1XkEyXkFqcGc@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "movie:274",
+    "tmdb_id": 274,
+    "title": "El Silencio de los Inocentes",
+    "original_title": "The Silence of the Lambs",
+    "media_type": "movie",
+    "year": 1991,
+    "runtime_minutes": 118,
+    "genres": [
+      "Crimen",
+      "Drama",
+      "Thriller"
+    ],
+    "overview": "Una joven agente del FBI recurre a la mente brillante y peligrosa del Dr. Hannibal Lecter para atrapar a otro asesino.",
+    "keywords": [
+      "fbi",
+      "psicológica",
+      "suspenso",
+      "clásico"
+    ],
+    "director": "Jonathan Demme",
+    "cast": [
+      "Jodie Foster",
+      "Anthony Hopkins",
+      "Scott Glenn"
+    ],
+    "mood_tags": [
+      "tensa",
+      "para pensar",
+      "clásico"
+    ],
+    "original_language": "en",
+    "rating": 8.3,
+    "platforms_mx": [
+      "prime",
+      "paramount"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BNDdhOGJhYzctYzYwZC00YmI2LWI0MjctYjg4ODdlMDExYjBlXkEyXkFqcGc@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "movie:335984",
+    "tmdb_id": 335984,
+    "title": "Blade Runner 2049",
+    "original_title": "Blade Runner 2049",
+    "media_type": "movie",
+    "year": 2017,
+    "runtime_minutes": 164,
+    "genres": [
+      "Ciencia ficción",
+      "Drama",
+      "Misterio"
+    ],
+    "overview": "Un joven blade runner descubre un secreto enterrado que amenaza con sumir en el caos a lo que queda de la sociedad.",
+    "keywords": [
+      "cyberpunk",
+      "futuro",
+      "identidad",
+      "visual",
+      "filosófica"
+    ],
+    "director": "Denis Villeneuve",
+    "cast": [
+      "Ryan Gosling",
+      "Harrison Ford",
+      "Ana de Armas"
+    ],
+    "mood_tags": [
+      "épica",
+      "para pensar",
+      "visual"
+    ],
+    "original_language": "en",
+    "rating": 7.6,
+    "platforms_mx": [
+      "netflix",
+      "max",
+      "prime"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BNzA1Njg4NzYxOV5BMl5BanBnXkFtZTgwODk5NjU3MzI@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "movie:264660",
+    "tmdb_id": 264660,
+    "title": "Ex Machina",
+    "original_title": "Ex Machina",
+    "media_type": "movie",
+    "year": 2014,
+    "runtime_minutes": 108,
+    "genres": [
+      "Ciencia ficción",
+      "Drama",
+      "Thriller"
+    ],
+    "overview": "Un joven programador es elegido para participar en un experimento secreto evaluando la conciencia de una inteligencia artificial humanoide.",
+    "keywords": [
+      "inteligencia artificial",
+      "psicológica",
+      "tecnología",
+      "tensión"
+    ],
+    "director": "Alex Garland",
+    "cast": [
+      "Domhnall Gleeson",
+      "Alicia Vikander",
+      "Oscar Isaac"
+    ],
+    "mood_tags": [
+      "para pensar",
+      "tensa",
+      "psicológica"
+    ],
+    "original_language": "en",
+    "rating": 7.6,
+    "platforms_mx": [
+      "max",
+      "prime",
+      "netflix"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BMTUxNzc0OTIxMV5BMl5BanBnXkFtZTgwNDI3NzU2NDE@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "movie:666277",
+    "tmdb_id": 666277,
+    "title": "Vidas Pasadas (Past Lives)",
+    "original_title": "Past Lives",
+    "media_type": "movie",
+    "year": 2023,
+    "runtime_minutes": 106,
+    "genres": [
+      "Drama",
+      "Romance"
+    ],
+    "overview": "Dos amigos de la infancia en Seúl se reencuentran en Nueva York veinte años después y confrontan el destino y las decisiones tomadas.",
+    "keywords": [
+      "destino",
+      "reencuentro",
+      "nueva york",
+      "corea",
+      "intimista"
+    ],
+    "director": "Celine Song",
+    "cast": [
+      "Greta Lee",
+      "Teo Yoo",
+      "John Magaro"
+    ],
+    "mood_tags": [
+      "para pensar",
+      "nostalgia",
+      "cine de autor"
+    ],
+    "original_language": "en",
+    "rating": 7.8,
+    "platforms_mx": [
+      "mubi",
+      "prime",
+      "apple_tv"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BYjQyMTNhNjUtN2VmYy00NWRhLTkwOTctMGVmNTBmNDIxYjZhXkEyXkFqcGc@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "movie:792307",
+    "tmdb_id": 792307,
+    "title": "Pobres Criaturas",
+    "original_title": "Poor Things",
+    "media_type": "movie",
+    "year": 2023,
+    "runtime_minutes": 141,
+    "genres": [
+      "Ciencia ficción",
+      "Romance",
+      "Comedia"
+    ],
+    "overview": "Bella Baxter, devuelta a la vida por un excéntrico científico, escapa para recorrer el mundo en busca de libertad y conocimiento.",
+    "keywords": [
+      "surrealismo",
+      "aventura",
+      "visual",
+      "humor",
+      "cine de autor"
+    ],
+    "director": "Yorgos Lanthimos",
+    "cast": [
+      "Emma Stone",
+      "Mark Ruffalo",
+      "Willem Dafoe"
+    ],
+    "mood_tags": [
+      "para pensar",
+      "divertida",
+      "visual"
+    ],
+    "original_language": "en",
+    "rating": 7.8,
+    "platforms_mx": [
+      "disney",
+      "mubi"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BYWU2MjRjZTYtMjVkMS00MTBjLWFiMTAtYmZlYTk1YjkyMWFkXkEyXkFqcGc@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "movie:915935",
+    "tmdb_id": 915935,
+    "title": "Anatomía de una Caída",
+    "original_title": "Anatomie d'une chute",
+    "media_type": "movie",
+    "year": 2023,
+    "runtime_minutes": 151,
+    "genres": [
+      "Thriller",
+      "Misterio",
+      "Crimen",
+      "Drama"
+    ],
+    "overview": "Una escritora es sospechosa tras la misteriosa muerte de su esposo en un chalet aislado de los Alpes franceses.",
+    "keywords": [
+      "juicio",
+      "misterio",
+      "pareja",
+      "francia",
+      "cine de autor"
+    ],
+    "director": "Justine Triet",
+    "cast": [
+      "Sandra Hüller",
+      "Swann Arlaud",
+      "Milo Machado Graner"
+    ],
+    "mood_tags": [
+      "tensa",
+      "para pensar",
+      "cine de autor"
+    ],
+    "original_language": "fr",
+    "rating": 7.7,
+    "platforms_mx": [
+      "prime",
+      "mubi"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BYTk3MjFkZmQtMThiYi00N2JhLTk2YzItZTE5ZGUxZTIyZDVkXkEyXkFqcGc@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "movie:8363",
+    "tmdb_id": 8363,
+    "title": "Supercool (Superbad)",
+    "original_title": "Superbad",
+    "media_type": "movie",
+    "year": 2007,
+    "runtime_minutes": 113,
+    "genres": [
+      "Comedia"
+    ],
+    "overview": "Dos inseparables amigos de preparatoria intentan vivir una última noche inolvidable antes de separarse para ir a la universidad.",
+    "keywords": [
+      "amistad",
+      "fiesta",
+      "adolescencia",
+      "humor",
+      "comedia"
+    ],
+    "director": "Greg Mottola",
+    "cast": [
+      "Jonah Hill",
+      "Michael Cera",
+      "Emma Stone"
+    ],
+    "mood_tags": [
+      "ligera",
+      "divertida",
+      "humor"
+    ],
+    "original_language": "en",
+    "rating": 7.3,
+    "platforms_mx": [
+      "netflix",
+      "max",
+      "prime"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BNjk0MzdlZGEtNTRkOC00ZDRiLWJkYjAtMzUzYTRiNzk1YTViXkEyXkFqcGc@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "movie:129",
+    "tmdb_id": 129,
+    "title": "El Viaje de Chihiro",
+    "original_title": "千と千尋の神隠し",
+    "media_type": "movie",
+    "year": 2001,
+    "runtime_minutes": 125,
+    "genres": [
+      "Animación",
+      "Familia",
+      "Fantasía"
+    ],
+    "overview": "Chihiro queda atrapada en un mundo mágico gobernado por espíritus y debe encontrar el valor para rescatar a sus padres.",
+    "keywords": [
+      "ghibli",
+      "anime",
+      "magia",
+      "espíritus",
+      "clásico"
+    ],
+    "director": "Hayao Miyazaki",
+    "cast": [
+      "Rumi Hiiragi",
+      "Miyu Irino",
+      "Mari Natsuki"
+    ],
+    "mood_tags": [
+      "épica",
+      "nostalgia",
+      "familiar"
+    ],
+    "original_language": "ja",
+    "rating": 8.5,
+    "platforms_mx": [
+      "netflix"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BNTEyNmEwOWUtYzkyOC00ZTQ4LTllZmUtMjk0Y2YwOGUzYjRiXkEyXkFqcGc@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "movie:8392",
+    "tmdb_id": 8392,
+    "title": "Mi Vecino Totoro",
+    "original_title": "となりのトトロ",
+    "media_type": "movie",
+    "year": 1988,
+    "runtime_minutes": 86,
+    "genres": [
+      "Animación",
+      "Familia",
+      "Fantasía"
+    ],
+    "overview": "Dos hermanas se mudan al campo japonés y descubren criaturas mágicas del bosque que las acompañan mientras esperan a su madre.",
+    "keywords": [
+      "ghibli",
+      "anime",
+      "bosque",
+      "infancia",
+      "feel-good"
+    ],
+    "director": "Hayao Miyazaki",
+    "cast": [
+      "Noriko Hidaka",
+      "Chika Sakamoto",
+      "Hitoshi Takagi"
+    ],
+    "mood_tags": [
+      "ligera",
+      "familiar",
+      "nostalgia"
+    ],
+    "original_language": "ja",
+    "rating": 8.1,
+    "platforms_mx": [
+      "netflix"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BYWM3MDE3YjEtMzIzZC00ODE5LTgxNTItNmUyMTBkM2M2NmNiXkEyXkFqcGc@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "movie:2062",
+    "tmdb_id": 2062,
+    "title": "Ratatouille",
+    "original_title": "Ratatouille",
+    "media_type": "movie",
+    "year": 2007,
+    "runtime_minutes": 111,
+    "genres": [
+      "Animación",
+      "Comedia",
+      "Familia",
+      "Fantasía"
+    ],
+    "overview": "Remy, una rata con un olfato extraordinario, sueña con convertirse en chef en uno de los mejores restaurantes de París.",
+    "keywords": [
+      "pixar",
+      "cocina",
+      "parís",
+      "sueños",
+      "feel-good"
+    ],
+    "director": "Brad Bird",
+    "cast": [
+      "Patton Oswalt",
+      "Lou Romano",
+      "Ian Holm"
+    ],
+    "mood_tags": [
+      "ligera",
+      "divertida",
+      "familiar"
+    ],
+    "original_language": "en",
+    "rating": 7.8,
+    "platforms_mx": [
+      "disney"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BMTMzODU0NTkxMF5BMl5BanBnXkFtZTcwMjQ4MzMzMw@@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "movie:9806",
+    "tmdb_id": 9806,
+    "title": "Los Increíbles",
+    "original_title": "The Incredibles",
+    "media_type": "movie",
+    "year": 2004,
+    "runtime_minutes": 115,
+    "genres": [
+      "Acción",
+      "Aventura",
+      "Animación",
+      "Familia"
+    ],
+    "overview": "Una familia de superhéroes obligada a vivir en el anonimato vuelve a la acción cuando un viejo admirador trama una venganza.",
+    "keywords": [
+      "pixar",
+      "superhéroes",
+      "familia",
+      "aventura",
+      "comedia"
+    ],
+    "director": "Brad Bird",
+    "cast": [
+      "Craig T. Nelson",
+      "Holly Hunter",
+      "Samuel L. Jackson"
+    ],
+    "mood_tags": [
+      "ligera",
+      "épica",
+      "familiar"
+    ],
+    "original_language": "en",
+    "rating": 7.7,
+    "platforms_mx": [
+      "disney"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BMTY5OTU0OTc2NV5BMl5BanBnXkFtZTcwMzU4MDcyMQ@@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "movie:808",
+    "tmdb_id": 808,
+    "title": "Shrek",
+    "original_title": "Shrek",
+    "media_type": "movie",
+    "year": 2001,
+    "runtime_minutes": 90,
+    "genres": [
+      "Animación",
+      "Comedia",
+      "Fantasía",
+      "Aventura",
+      "Familia"
+    ],
+    "overview": "Un ogro gruñón acepta rescatar a una princesa junto a un burro parlanchín para recuperar la tranquilidad de su pantano.",
+    "keywords": [
+      "cuento de hadas",
+      "parodia",
+      "humor",
+      "nostalgia",
+      "familiar"
+    ],
+    "director": "Andrew Adamson",
+    "cast": [
+      "Mike Myers",
+      "Eddie Murphy",
+      "Cameron Diaz"
+    ],
+    "mood_tags": [
+      "ligera",
+      "divertida",
+      "nostalgia"
+    ],
+    "original_language": "en",
+    "rating": 7.7,
+    "platforms_mx": [
+      "netflix",
+      "prime",
+      "max"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BN2FkMTRkNTUtYTI0NC00ZjI4LWI5MzUtMDFmOGY0NmU2OGY1XkEyXkFqcGc@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "tv:209867",
+    "tmdb_id": 209867,
+    "title": "Frieren: Más Allá del Final del Viaje",
+    "original_title": "葬送のフリーレン",
+    "media_type": "tv",
+    "year": 2023,
+    "runtime_minutes": 24,
+    "genres": [
+      "Animación",
+      "Aventura",
+      "Drama",
+      "Fantasía"
+    ],
+    "overview": "Tras derrotar al Rey Demonio, una maga elfa inmortal emprende un viaje sereno para comprender el valor del tiempo y los vínculos humanos.",
+    "keywords": [
+      "anime",
+      "fantasía",
+      "memoria",
+      "viaje",
+      "emotiva"
+    ],
+    "director": "Keiichiro Saito",
+    "cast": [
+      "Atsumi Tanezaki",
+      "Kana Ichinose",
+      "Chiaki Kobayashi"
+    ],
+    "mood_tags": [
+      "para pensar",
+      "épica",
+      "nostalgia"
+    ],
+    "original_language": "ja",
+    "rating": 8.8,
+    "platforms_mx": [
+      "crunchyroll",
+      "netflix"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BZTI4ZGMxN2UtODlkYS00MTBjLWE1YzctYzc3NDViMGI0ZmJmXkEyXkFqcGc@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "tv:114410",
+    "tmdb_id": 114410,
+    "title": "Chainsaw Man",
+    "original_title": "チェンソーマン",
+    "media_type": "tv",
+    "year": 2022,
+    "runtime_minutes": 24,
+    "genres": [
+      "Animación",
+      "Acción",
+      "Fantasía",
+      "Terror"
+    ],
+    "overview": "Denji se fusiona con su demonio motosierra Pochita y entra a trabajar como cazador de demonios para Seguridad Pública.",
+    "keywords": [
+      "anime",
+      "demonios",
+      "acción",
+      "oscura",
+      "adrenalina"
+    ],
+    "director": "Ryu Nakayama",
+    "cast": [
+      "Kikunosuke Toya",
+      "Tomori Kusunoki",
+      "Shogo Sakata"
+    ],
+    "mood_tags": [
+      "tensa",
+      "épica",
+      "oscura"
+    ],
+    "original_language": "ja",
+    "rating": 8.4,
+    "platforms_mx": [
+      "crunchyroll"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BZGY2ZTM2MWMtNzA2OS00ZjJlLWIwZTMtMDBhN2EwYjZjZjEyXkEyXkFqcGc@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "tv:60059",
+    "tmdb_id": 60059,
+    "title": "Better Call Saul",
+    "original_title": "Better Call Saul",
+    "media_type": "tv",
+    "year": 2015,
+    "runtime_minutes": 50,
+    "genres": [
+      "Crimen",
+      "Drama"
+    ],
+    "overview": "La transformación gradual del abogado idealista Jimmy McGill en el astuto defensor criminal Saul Goodman en Albuquerque.",
+    "keywords": [
+      "abogados",
+      "crimen",
+      "personajes",
+      "precuela",
+      "suspenso"
+    ],
+    "director": "Vince Gilligan",
+    "cast": [
+      "Bob Odenkirk",
+      "Rhea Seehorn",
+      "Jonathan Banks"
+    ],
+    "mood_tags": [
+      "para pensar",
+      "tensa",
+      "oscura"
+    ],
+    "original_language": "en",
+    "rating": 8.7,
+    "platforms_mx": [
+      "netflix"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BMTAxOTQ0MjUzMzJeQTJeQWpwZ15BbWU4MDY0NTAxNzMx._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "tv:87108",
+    "tmdb_id": 87108,
+    "title": "Chernobyl",
+    "original_title": "Chernobyl",
+    "media_type": "tv",
+    "year": 2019,
+    "runtime_minutes": 60,
+    "genres": [
+      "Drama",
+      "Historia"
+    ],
+    "overview": "Crónica rigurosa del desastre nuclear de 1986 en la Unión Soviética y el sacrificio de quienes evitaron una catástrofe mayor.",
+    "keywords": [
+      "miniserie",
+      "historia real",
+      "ciencia",
+      "tensión",
+      "supervivencia"
+    ],
+    "director": "Johan Renck",
+    "cast": [
+      "Jared Harris",
+      "Stellan Skarsgård",
+      "Emily Watson"
+    ],
+    "mood_tags": [
+      "tensa",
+      "para pensar",
+      "oscura"
+    ],
+    "original_language": "en",
+    "rating": 8.7,
+    "platforms_mx": [
+      "max"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BNzU0OTI4YTQtNGQ1ZS00ZjA4LTg3MTMtZjkyZWNjN2RiZDJmXkEyXkFqcGc@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "tv:46648",
+    "tmdb_id": 46648,
+    "title": "True Detective",
+    "original_title": "True Detective",
+    "media_type": "tv",
+    "year": 2014,
+    "runtime_minutes": 58,
+    "genres": [
+      "Crimen",
+      "Drama",
+      "Misterio"
+    ],
+    "overview": "Antología policiaca que sigue a detectives enfrentados a crímenes rituales y a sus propios demonios a lo largo de décadas.",
+    "keywords": [
+      "detective",
+      "misterio",
+      "antología",
+      "oscura",
+      "filosófica"
+    ],
+    "director": "Cary Joji Fukunaga",
+    "cast": [
+      "Matthew McConaughey",
+      "Woody Harrelson",
+      "Jodie Foster"
+    ],
+    "mood_tags": [
+      "tensa",
+      "para pensar",
+      "oscura"
+    ],
+    "original_language": "en",
+    "rating": 8.3,
+    "platforms_mx": [
+      "max"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BYjgwYzA1NWMtNDYyZi00ZGQyLWI5NTktMDYwZjE2OTIwZWEwXkEyXkFqcGc@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "tv:67070",
+    "tmdb_id": 67070,
+    "title": "Fleabag",
+    "original_title": "Fleabag",
+    "media_type": "tv",
+    "year": 2016,
+    "runtime_minutes": 26,
+    "genres": [
+      "Comedia",
+      "Drama"
+    ],
+    "overview": "Una mujer brillante, sarcástica y herida navega su vida moderna en Londres hablando directamente a la cámara con humor ácido.",
+    "keywords": [
+      "londres",
+      "cuarta pared",
+      "humor negro",
+      "corta duración",
+      "intimista"
+    ],
+    "director": "Harry Bradbeer",
+    "cast": [
+      "Phoebe Waller-Bridge",
+      "Sian Clifford",
+      "Andrew Scott"
+    ],
+    "mood_tags": [
+      "ligera",
+      "divertida",
+      "para pensar"
+    ],
+    "original_language": "en",
+    "rating": 8.3,
+    "platforms_mx": [
+      "prime"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BMjA4MzU5NzQxNV5BMl5BanBnXkFtZTgwOTg3MDA5NzM@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "tv:83867",
+    "tmdb_id": 83867,
+    "title": "Andor",
+    "original_title": "Andor",
+    "media_type": "tv",
+    "year": 2022,
+    "runtime_minutes": 48,
+    "genres": [
+      "Ciencia ficción",
+      "Acción",
+      "Thriller",
+      "Drama"
+    ],
+    "overview": "En los años previos a Rogue One, Cassian Andor pasa de ser un ladrón cínico a pieza clave de la rebelión contra el Imperio.",
+    "keywords": [
+      "espionaje",
+      "rebelión",
+      "ciencia ficción",
+      "política",
+      "tensión"
+    ],
+    "director": "Tony Gilroy",
+    "cast": [
+      "Diego Luna",
+      "Stellan Skarsgård",
+      "Genevieve O'Reilly"
+    ],
+    "mood_tags": [
+      "tensa",
+      "épica",
+      "para pensar"
+    ],
+    "original_language": "en",
+    "rating": 8.3,
+    "platforms_mx": [
+      "disney"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BNGI2MTJjMjUtMTJhOC00YTY2LTg1NjUtMTdmMjg4YTk2YjM5XkEyXkFqcGc@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "tv:60622",
+    "tmdb_id": 60622,
+    "title": "Fargo",
+    "original_title": "Fargo",
+    "media_type": "tv",
+    "year": 2014,
+    "runtime_minutes": 53,
+    "genres": [
+      "Crimen",
+      "Drama",
+      "Thriller"
+    ],
+    "overview": "Historias independientes de crímenes absurdos, humor negro y engaños ambientadas en el invierno del medio oeste estadounidense.",
+    "keywords": [
+      "humor negro",
+      "crimen",
+      "antología",
+      "nieve",
+      "suspenso"
+    ],
+    "director": "Noah Hawley",
+    "cast": [
+      "Billy Bob Thornton",
+      "Martin Freeman",
+      "Juno Temple"
+    ],
+    "mood_tags": [
+      "tensa",
+      "divertida",
+      "oscura"
+    ],
+    "original_language": "en",
+    "rating": 8.3,
+    "platforms_mx": [
+      "prime",
+      "paramount"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BMjMzMTIzMTUwN15BMl5BanBnXkFtZTgwNjE0NTg0MTE@._V1_QL75_UX500_.jpg"
+  },
+  {
+    "id": "tv:95480",
+    "tmdb_id": 95480,
+    "title": "Slow Horses (Caballos Lentos)",
+    "original_title": "Slow Horses",
+    "media_type": "tv",
+    "year": 2022,
+    "runtime_minutes": 46,
+    "genres": [
+      "Crimen",
+      "Drama",
+      "Thriller",
+      "Misterio"
+    ],
+    "overview": "Un grupo de agentes del MI5 desterrados por errores pasados termina atrapado en conspiraciones reales bajo un jefe mordaz.",
+    "keywords": [
+      "espionaje",
+      "londres",
+      "humor ácido",
+      "intriga"
+    ],
+    "director": "James Hawes",
+    "cast": [
+      "Gary Oldman",
+      "Jack Lowden",
+      "Kristin Scott Thomas"
+    ],
+    "mood_tags": [
+      "tensa",
+      "divertida",
+      "intriga"
+    ],
+    "original_language": "en",
+    "rating": 8.0,
+    "platforms_mx": [
+      "apple_tv"
+    ],
+    "poster_url": "https://m.media-amazon.com/images/M/MV5BMmM2NDhmYjktNTIzZC00YjIwLWE1ZmUtNzM1MTNiMTU2NjdjXkEyXkFqcGc@._V1_QL75_UX500_.jpg"
   }
 ]

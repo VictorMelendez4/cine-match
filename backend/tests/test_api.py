@@ -13,7 +13,6 @@ client = TestClient(app_main.app)
 @pytest.fixture(autouse=True)
 def _reset_stores() -> None:
     app_main.app.state.rate_limiter.reset()
-    app_main.app.state.room_store.reset()
 
 
 def test_health_endpoint() -> None:
@@ -42,7 +41,7 @@ def test_meta_endpoint_returns_expanded_platforms_regions_and_moods() -> None:
     assert set(data["regions"].keys()) == {"MX", "CO", "AR", "CL", "PE", "ES", "US"}
     assert set(data["moods"].keys()) == {"any", "light", "tense", "thoughtful", "epic", "nostalgic"}
     assert len(data["genres"]) > 5
-    assert data["total_demo_titles"] >= 60
+    assert data["total_demo_titles"] >= 100
 
 
 def test_search_endpoint_finds_demo_titles() -> None:
@@ -50,52 +49,6 @@ def test_search_endpoint_finds_demo_titles() -> None:
     assert resp.status_code == 200
     data = resp.json()
     assert any(item["id"] == "movie:27205" for item in data["results"])
-
-
-def test_recommend_endpoint_returns_top_5_with_mood_and_exclusions() -> None:
-    payload = {
-        "participants": [
-            {
-                "name": "Ana",
-                "favorite_title_ids": ["movie:27205", "movie:329865"],
-                "avoided_genres": ["Terror"],
-                "max_runtime_minutes": 150,
-            },
-            {
-                "name": "Diego",
-                "favorite_title_ids": ["movie:324857", "movie:354912"],
-                "avoided_genres": ["Terror"],
-                "max_runtime_minutes": 150,
-            },
-        ],
-        "selected_platforms": ["netflix", "prime", "max", "disney", "apple_tv", "crunchyroll"],
-        "media_type_filter": "all",
-        "region": "CO",
-        "group_mood": "light",
-        "excluded_title_ids": ["tv:202555"],
-    }
-    resp = client.post("/api/recommend", json=payload)
-    assert resp.status_code == 200
-    data = resp.json()
-    assert data["region"] == "CO"
-    assert data["group_mood"] == "light"
-    assert len(data["recommendations"]) == 5
-    for rec in data["recommendations"]:
-        assert rec["item"]["id"] != "tv:202555"
-        assert rec["item"]["runtime_minutes"] <= 150
-        assert "Terror" not in rec["item"]["genres"]
-        assert len(rec["explanations"]) == 2
-
-
-def test_recommend_validates_minimum_participants() -> None:
-    payload = {
-        "participants": [
-            {"name": "Solo", "favorite_title_ids": ["movie:27205", "movie:329865"]},
-        ],
-        "selected_platforms": ["netflix"],
-    }
-    resp = client.post("/api/recommend", json=payload)
-    assert resp.status_code == 422
 
 
 def test_search_matches_director_and_cast() -> None:
@@ -111,19 +64,29 @@ def test_search_matches_director_and_cast() -> None:
     assert "movie:55" in ids_cast  # Amores Perros
 
 
-def test_recommend_es_region_filters_out_vix() -> None:
-    payload = {
-        "participants": [
-            {"name": "Ana", "favorite_title_ids": ["movie:27205", "movie:329865"]},
-            {"name": "Luis", "favorite_title_ids": ["movie:354912", "movie:546554"]},
-        ],
-        "selected_platforms": ["vix", "netflix"],
-        "region": "ES",
-    }
-    resp = client.post("/api/recommend", json=payload)
-    assert resp.status_code == 200
-    data = resp.json()
-    assert len(data["recommendations"]) > 0
-    for rec in data["recommendations"]:
-        assert "vix" not in rec["item"]["platforms_mx"]
-        assert "netflix" in rec["item"]["platforms_mx"]
+def test_removed_v1_endpoints_return_404() -> None:
+    assert client.post("/api/recommend", json={}).status_code == 404
+    assert client.post("/api/rooms", json={}).status_code == 404
+
+
+def test_large_fts5_catalog_accent_insensitive_search_and_pagination() -> None:
+    meta = client.get("/api/meta").json()
+    assert meta["total_demo_titles"] >= 1500
+
+    # Accent-insensitive FTS5 search ("cuaron" without accent still finds Cuarón)
+    accent_resp = client.get("/api/search", params={"q": "cuaron", "limit": 10})
+    assert accent_resp.status_code == 200
+    accent_data = accent_resp.json()
+    accent_ids = {item["id"] for item in accent_data["results"]}
+    assert "movie:426426" in accent_ids
+
+    # Paginated browse returns non-overlapping pages and accurate totals
+    page1 = client.get("/api/search", params={"q": "", "limit": 20, "offset": 0}).json()
+    page2 = client.get("/api/search", params={"q": "", "limit": 20, "offset": 20}).json()
+    assert page1["total"] >= 1500
+    assert page1["has_more"] is True
+    assert len(page1["results"]) == 20
+    assert len(page2["results"]) == 20
+    ids1 = {item["id"] for item in page1["results"]}
+    ids2 = {item["id"] for item in page2["results"]}
+    assert ids1.isdisjoint(ids2)

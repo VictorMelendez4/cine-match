@@ -39,7 +39,10 @@ class Settings(BaseSettings):
     debug: bool = False
     enable_docs: bool = False
     embedding_model: str = "paraphrase-multilingual-MiniLM-L12-v2"
-    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    cors_origins: str = (
+        "http://localhost:5173,http://127.0.0.1:5173,"
+        "http://localhost:4173,http://127.0.0.1:4173"
+    )
     tmdb_base_url: str = "https://api.themoviedb.org/3"
     watch_region: str = "MX"
     max_request_body_bytes: int = Field(default=65_536, ge=1)
@@ -48,6 +51,8 @@ class Settings(BaseSettings):
     rate_limit_search_per_min: int = Field(default=60, ge=1)
     rate_limit_read_per_min: int = Field(default=120, ge=1)
     trusted_proxy_ips: str = ""
+    static_dir: str = ""
+    telemetry_admin_token: SecretStr = SecretStr("")
 
     model_config = SettingsConfigDict(
         env_file=(".env", "../.env"),
@@ -64,7 +69,7 @@ class Settings(BaseSettings):
     @classmethod
     def _validate_embedding_model(cls, value: str) -> str:
         cleaned = value.strip()
-        if ".." in cleaned or not _EMBEDDING_MODEL_RE.fullmatch(cleaned):
+        if cleaned.startswith("/") or ".." in cleaned or not _EMBEDDING_MODEL_RE.fullmatch(cleaned):
             raise ValueError("Nombre de modelo de embeddings inválido.")
         return cleaned
 
@@ -80,7 +85,7 @@ class Settings(BaseSettings):
         for entry in value.split(","):
             ip_str = entry.strip()
             if ip_str:
-                ipaddress.ip_address(ip_str)
+                ipaddress.ip_network(ip_str, strict=False)
         return value
 
     @property
@@ -95,6 +100,15 @@ class Settings(BaseSettings):
     @property
     def trusted_proxy_ip_set(self) -> frozenset[str]:
         return frozenset(ip.strip() for ip in self.trusted_proxy_ips.split(",") if ip.strip())
+
+    @property
+    def trusted_proxy_networks(self) -> tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...]:
+        nets: list[ipaddress.IPv4Network | ipaddress.IPv6Network] = []
+        for entry in self.trusted_proxy_ips.split(","):
+            cleaned = entry.strip()
+            if cleaned:
+                nets.append(ipaddress.ip_network(cleaned, strict=False))
+        return tuple(nets)
 
 
 settings = Settings()
