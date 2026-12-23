@@ -9,8 +9,8 @@ interface PosterProps {
 }
 
 const POSTER_PALETTES = [
-  { bg: "#261C16", accent: "#E89B3C" },
-  { bg: "#2B1B18", accent: "#E06352" },
+  { bg: "#261C16", accent: "#609BFF" },
+  { bg: "#2B1B18", accent: "#EF4444" },
   { bg: "#1B2028", accent: "#8FA8D8" },
   { bg: "#21241A", accent: "#C5B37B" },
   { bg: "#271B22", accent: "#D998B4" },
@@ -46,8 +46,8 @@ export function Poster({ item, className = "", compact = false }: PosterProps) {
 
   return (
     <div
-      className={`relative aspect-[2/3] w-full overflow-hidden rounded-[6px] bg-[#161412] ${
-        showImage ? "ring-1 ring-inset ring-white/10" : "border border-[#282420]"
+      className={`relative aspect-[2/3] w-full overflow-hidden rounded-[6px] bg-[#0E1015] ${
+        showImage ? "ring-1 ring-inset ring-white/10" : "border border-[#222631]"
       } ${className}`}
     >
       {showImage ? (
@@ -86,17 +86,17 @@ export function Poster({ item, className = "", compact = false }: PosterProps) {
             {item.media_type === "movie" ? "Película" : "Serie"}
           </span>
           <p
-            className={`line-clamp-3 leading-tight font-bold text-[#F5EFE6] ${
+            className={`line-clamp-3 leading-tight font-bold text-[#FFFFFF] ${
               compact ? "text-[10px]" : "text-xs"
             }`}
           >
             {item.title}
           </p>
-          <div className="border-t border-[#F5EFE6]/15 pt-1">
+          <div className="border-t border-[#FFFFFF]/15 pt-1">
             <span
               className={`font-num ${
                 compact ? "text-[9px]" : "text-[10px]"
-              } text-[#B9AA99]`}
+              } text-[#B4BCCB]`}
             >
               {item.year}
             </span>

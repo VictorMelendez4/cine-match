@@ -246,3 +246,89 @@ def test_region_es_excludes_vix_candidates_and_labels() -> None:
     assert returned_ids == ["movie:206"]
     assert "vix" not in res.recommendations[0].item.platforms_mx
     assert res.recommendations[0].item.platforms_mx == ["netflix"]
+
+
+def test_mmr_diversity_prevents_homogeneous_top_5_slate() -> None:
+    fav1 = _make_title("movie:301", "Fav SciFi", ["Ciencia ficción"], 120, ["netflix"])
+    fav2 = _make_title("movie:302", "Fav Drama", ["Drama"], 115, ["netflix"])
+    fav3 = _make_title("movie:303", "Fav SciFi 2", ["Ciencia ficción"], 110, ["netflix"])
+    fav4 = _make_title("movie:304", "Fav Comedia", ["Comedia"], 100, ["netflix"])
+
+    # Four near-identical Sci-Fi clones plus two diverse high-relevance candidates
+    clones = [
+        _make_title(f"movie:31{i}", f"Clone SciFi {i}", ["Ciencia ficción"], 110, ["netflix"], rating=8.2)
+        for i in range(4)
+    ]
+    diverse_1 = _make_title("movie:320", "Diverse Drama", ["Drama"], 112, ["netflix"], rating=8.2)
+    diverse_2 = _make_title("tv:321", "Diverse Comedy", ["Comedia"], 45, ["netflix"], media_type="tv", rating=8.2)
+
+    def _mmr_encoder(docs: list[str]) -> np.ndarray:
+        vecs = []
+        for d in docs:
+            if "Clone SciFi" in d or "Fav SciFi" in d:
+                v = np.array([1.0, 0.0, 0.0], dtype=np.float32)
+            elif "Diverse Drama" in d or "Fav Drama" in d:
+                v = np.array([0.75, 0.66, 0.0], dtype=np.float32)
+            else:
+                v = np.array([0.72, 0.0, 0.69], dtype=np.float32)
+            vecs.append(v / np.linalg.norm(v))
+        return np.stack(vecs, axis=0)
+
+    resolved = {t.id: t for t in [fav1, fav2, fav3, fav4]}
+    req = RecommendRequest(
+        participants=[
+            ParticipantProfile(name="P1", favorite_title_ids=["movie:301", "movie:302"]),
+            ParticipantProfile(name="P2", favorite_title_ids=["movie:303", "movie:304"]),
+        ],
+        selected_platforms=["netflix"],
+    )
+    engine = EmbeddingEngine(encoder_fn=_mmr_encoder)
+    res = recommend_top5(req, resolved, [*clones, diverse_1, diverse_2], engine, mode="demo")
+
+    top_ids = [r.item.id for r in res.recommendations]
+    assert len(top_ids) == 5
+    # Both diverse candidates must be promoted into the Top 5 instead of 4 identical clones dominating slots 1..4
+    assert "movie:320" in top_ids[:3]
+    assert "tv:321" in top_ids[:4]
+
+
+def test_bilingual_tmdb_mood_keywords_clash_penalty_and_semantic_anchor() -> None:
+    from app.services.recommender import _compute_mood_boost, get_mood_anchor_vector
+
+    light_comedy = _make_title("movie:401", "Sunny Day", ["Comedia", "Romance"], 98, ["netflix"])
+    light_comedy = light_comedy.model_copy(update={"keywords": ["feel-good", "heartwarming"]})
+
+    dark_horror = _make_title("movie:402", "Midnight Killer", ["Terror", "Thriller"], 115, ["netflix"])
+    dark_horror = dark_horror.model_copy(update={"keywords": ["serial killer", "gore"]})
+
+    mind_scifi = _make_title("movie:403", "Paradox", ["Ciencia ficción"], 130, ["netflix"])
+    mind_scifi = mind_scifi.model_copy(update={"keywords": ["mind-bending", "philosophical"]})
+
+    # 1. Bilingual English keywords boost matching moods & clash penalty strongly demotes horror on "light"
+    assert _compute_mood_boost(light_comedy, "light") > 0.10
+    assert _compute_mood_boost(dark_horror, "light") <= -0.12
+    assert _compute_mood_boost(mind_scifi, "thoughtful") >= 0.08
+    assert _compute_mood_boost(dark_horror, "tense") >= 0.06
+
+    # 2. Semantic mood anchor differentiates two pure "Drama" movies by synopsis tone
+    warm_drama = _make_title("movie:404", "Warm Drama", ["Drama"], 105, ["netflix"])
+    cold_drama = _make_title("movie:405", "Cold Drama", ["Drama"], 105, ["netflix"])
+
+    def _tone_encoder(docs: list[str]) -> np.ndarray:
+        vecs = []
+        for d in docs:
+            if "Vibra ligera" in d or "Warm Drama" in d:
+                v = np.array([1.0, 0.0, 0.0], dtype=np.float32)
+            else:
+                v = np.array([0.0, 1.0, 0.0], dtype=np.float32)
+            vecs.append(v / np.linalg.norm(v))
+        return np.stack(vecs, axis=0)
+
+    engine = EmbeddingEngine(encoder_fn=_tone_encoder)
+    mood_vec = get_mood_anchor_vector(engine, "light")
+    assert mood_vec is not None
+    item_vecs = engine.embed_titles([warm_drama, cold_drama])
+
+    warm_score = _compute_mood_boost(warm_drama, "light", item_vec=item_vecs[warm_drama.id], mood_vec=mood_vec)
+    cold_score = _compute_mood_boost(cold_drama, "light", item_vec=item_vecs[cold_drama.id], mood_vec=mood_vec)
+    assert warm_score > cold_score + 0.08

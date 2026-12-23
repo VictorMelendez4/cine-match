@@ -5,10 +5,11 @@ import { RegionFlag } from "./RegionFlag";
 
 interface RegionMenuProps {
   value: RegionCode;
+  disabled?: boolean;
   onChange: (region: RegionCode) => void;
 }
 
-export function RegionMenu({ value, onChange }: RegionMenuProps) {
+export function RegionMenu({ value, disabled = false, onChange }: RegionMenuProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -73,19 +74,22 @@ export function RegionMenu({ value, onChange }: RegionMenuProps) {
       <button
         ref={triggerRef}
         type="button"
+        disabled={disabled}
         aria-label={`País del catálogo: ${REGION_LABELS[value]}`}
         aria-haspopup="listbox"
         aria-expanded={open}
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={() => {
+          if (!disabled) setOpen((prev) => !prev);
+        }}
         onKeyDown={handleTriggerKeyDown}
-        className="inline-flex min-h-[28px] cursor-pointer items-center gap-2 rounded border border-[#312822] bg-[#1A1512] px-2.5 py-1 text-xs transition-[background-color,border-color,transform] duration-100 ease-out hover:border-[#4A3D34] hover:bg-[#26201B] active:scale-[0.97]"
+        className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded border border-[#222631] bg-[#0E1015] px-2 py-1 text-xs transition-[background-color,border-color,transform] duration-100 ease-out hover:border-[#343A4B] hover:bg-[#191D27] active:scale-[0.97] disabled:cursor-default disabled:opacity-60 sm:min-h-[30px] sm:gap-2 sm:px-2.5"
       >
         <RegionFlag region={value} />
-        <span className="font-medium text-[#F5EFE6]">{REGION_LABELS[value]}</span>
+        <span className="hidden font-medium text-[#FFFFFF] sm:inline">{REGION_LABELS[value]}</span>
         <ChevronDown
           aria-hidden="true"
-          className={`h-3.5 w-3.5 text-[#9B8C7D] transition-transform duration-150 ${
-            open ? "rotate-180 text-[#E89B3C]" : ""
+          className={`h-3.5 w-3.5 text-[#8E98AE] transition-transform duration-150 ${
+            open ? "rotate-180 text-[#609BFF]" : ""
           }`}
         />
       </button>
@@ -94,7 +98,7 @@ export function RegionMenu({ value, onChange }: RegionMenuProps) {
         <div
           role="listbox"
           aria-label="Seleccionar país del catálogo"
-          className="animate-menu-pop absolute top-full left-0 z-40 mt-1.5 w-48 overscroll-contain rounded-md border border-[#4A3D34] bg-[#1A1512] py-1 shadow-[0_12px_28px_rgba(0,0,0,0.6)]"
+          className="animate-menu-pop absolute top-full left-0 z-40 mt-1.5 w-48 overscroll-contain rounded-md border border-[#343A4B] bg-[#13161D] py-1 shadow-[0_12px_28px_rgba(0,0,0,0.6)]"
         >
           {ALL_REGIONS.map((code, idx) => {
             const isSelected = code === value;
@@ -113,10 +117,10 @@ export function RegionMenu({ value, onChange }: RegionMenuProps) {
                   triggerRef.current?.focus();
                 }}
                 onKeyDown={(e) => handleOptionKeyDown(e, idx)}
-                className={`flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left text-xs transition-colors duration-100 focus-visible:bg-[#26201B] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#E89B3C] ${
+                className={`flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left text-xs transition-colors duration-100 focus-visible:bg-[#191D27] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#609BFF] ${
                   isSelected
-                    ? "bg-[#26201B] text-[#F5EFE6]"
-                    : "text-[#B9AA99] hover:bg-[#26201B]/70 hover:text-[#F5EFE6]"
+                    ? "bg-[#191D27] text-[#FFFFFF]"
+                    : "text-[#B4BCCB] hover:bg-[#191D27]/70 hover:text-[#FFFFFF]"
                 }`}
               >
                 <span className="flex items-center gap-2.5">
@@ -125,7 +129,7 @@ export function RegionMenu({ value, onChange }: RegionMenuProps) {
                     {REGION_LABELS[code]}
                   </span>
                 </span>
-                {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-[#E89B3C]" />}
+                {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-[#609BFF]" />}
               </button>
             );
           })}

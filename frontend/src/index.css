@@ -1,20 +1,21 @@
 @import "tailwindcss";
 
 :root {
-  --sala-ground: #0d0c0b;
-  --sala-surface: #161412;
-  --sala-panel: #1a1715;
-  --sala-elevated: #23201c;
-  --sala-well: #090807;
-  --sala-hairline: #282420;
-  --sala-hairline-strong: #3d3730;
-  --sala-ink: #f3efe8;
-  --sala-ink-secondary: #c2b9ac;
-  --sala-ink-muted: #968d81;
-  --sala-amber: #e5a93b;
-  --sala-amber-hover: #f0ba54;
-  --sala-amber-ink: #141009;
-  --sala-veto: #d9584a;
+  --sala-ground: #050507;
+  --sala-surface: #0e1015;
+  --sala-panel: #13161d;
+  --sala-elevated: #191d27;
+  --sala-well: #020203;
+  --sala-hairline: #222631;
+  --sala-hairline-strong: #343a4b;
+  --sala-ink: #ffffff;
+  --sala-ink-secondary: #b4bccb;
+  --sala-ink-muted: #8e98ae;
+  --sala-accent: #1d63dc;
+  --sala-accent-hover: #1752b8;
+  --sala-accent-text: #609bff;
+  --sala-accent-ink: #ffffff;
+  --sala-veto: #ef4444;
   --ease-out-console: cubic-bezier(0.16, 1, 0.3, 1);
   color-scheme: dark;
 }
@@ -24,15 +25,15 @@
   body {
     background-color: var(--sala-ground);
     color: var(--sala-ink);
-    font-family: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    font-family: "Manrope", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
       "Segoe UI", sans-serif;
-    caret-color: var(--sala-amber);
+    caret-color: var(--sala-accent);
     scrollbar-color: var(--sala-hairline-strong) var(--sala-well);
     scrollbar-width: thin;
   }
 
   ::selection {
-    background-color: rgba(232, 155, 60, 0.28);
+    background-color: rgba(29, 99, 220, 0.36);
     color: var(--sala-ink);
   }
 
@@ -41,20 +42,20 @@
   input {
     text-underline-offset: 0.2em;
     touch-action: manipulation;
-    -webkit-tap-highlight-color: rgba(232, 155, 60, 0.16);
+    -webkit-tap-highlight-color: rgba(29, 99, 220, 0.2);
   }
 
   button:focus-visible,
   input:focus-visible,
   a:focus-visible {
-    outline: 2px solid var(--sala-amber);
+    outline: 2px solid var(--sala-accent-text);
     outline-offset: 2px;
   }
 }
 
 .font-editorial {
-  font-family: "Newsreader", Georgia, "Times New Roman", serif;
-  font-optical-sizing: auto;
+  font-family: "Manrope", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 
@@ -159,13 +160,11 @@
 }
 
 .premiere-stage {
-  background:
-    radial-gradient(ellipse 65% 80% at 8% 0%, rgba(229, 169, 59, 0.085), transparent 62%),
-    #161412;
+  background: #0e1015;
 }
 
 .poster-shimmer {
-  background: linear-gradient(110deg, #161412 30%, #23201c 50%, #161412 70%);
+  background: linear-gradient(110deg, #0e1015 30%, #191d27 50%, #0e1015 70%);
   background-size: 200% 100%;
   animation: poster-shimmer 1.4s ease-in-out infinite;
 }
@@ -188,15 +187,172 @@
 
 @keyframes roulette-flash {
   0% {
-    box-shadow: inset 0 0 0 2px rgba(232, 155, 60, 0.95);
+    box-shadow: inset 0 0 0 2px rgba(96, 155, 255, 0.95);
   }
   100% {
-    box-shadow: inset 0 0 0 1px rgba(232, 155, 60, 1);
+    box-shadow: inset 0 0 0 1px rgba(96, 155, 255, 1);
   }
 }
 
 .animate-roulette-flash {
   animation: roulette-flash 480ms var(--ease-out-console) both;
+}
+
+@keyframes countdown-beat {
+  0% {
+    opacity: 0.01;
+    transform: scale(0.72);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-countdown-beat {
+  animation: countdown-beat 420ms var(--ease-out-console) both;
+}
+
+@keyframes premiere-unveil {
+  from {
+    opacity: 0.01;
+    transform: scale(0.97) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-premiere-unveil {
+  animation: premiere-unveil 440ms var(--ease-out-console) both;
+}
+
+/* Subtle fluid UX motion primitives (compositor-only: transform & opacity) */
+.sala-press {
+  transition:
+    transform 120ms cubic-bezier(0.2, 0, 0, 1),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    opacity 160ms ease;
+}
+
+.sala-press:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+.sala-glass {
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+}
+
+@keyframes hero-enter-next {
+  from {
+    opacity: 0.01;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-hero-next {
+  animation: hero-enter-next 320ms var(--ease-out-console) both;
+}
+
+@keyframes hero-enter-prev {
+  from {
+    opacity: 0.01;
+    transform: translateX(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-hero-prev {
+  animation: hero-enter-prev 320ms var(--ease-out-console) both;
+}
+
+@keyframes hero-backdrop-fade {
+  from {
+    opacity: 0.01;
+    transform: scale(1.14);
+  }
+  to {
+    opacity: 0.22;
+    transform: scale(1.1);
+  }
+}
+
+.animate-hero-backdrop {
+  animation: hero-backdrop-fade 480ms var(--ease-out-console) both;
+}
+
+@keyframes popover-right {
+  from {
+    opacity: 0.01;
+    transform: scale(0.95) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-popover-right {
+  transform-origin: top right;
+  animation: popover-right 180ms var(--ease-out-console) both;
+}
+
+@keyframes heart-pop {
+  0% {
+    transform: scale(0.82);
+  }
+  55% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-heart-pop {
+  animation: heart-pop 260ms var(--ease-out-console) both;
+}
+
+@keyframes progress-glide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+.animate-progress-glide {
+  animation: progress-glide 1.1s ease-in-out infinite;
+}
+
+@keyframes hero-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.animate-hero-progress {
+  transform-origin: left center;
+  animation: hero-progress 6.5s linear forwards;
 }
 
 .no-scrollbar {
@@ -216,9 +372,27 @@
   .animate-menu-pop,
   .animate-live-pulse,
   .animate-roulette-flash,
+  .animate-countdown-beat,
+  .animate-premiere-unveil,
+  .animate-hero-next,
+  .animate-hero-prev,
+  .animate-hero-backdrop,
+  .animate-popover-right,
+  .animate-heart-pop,
+  .animate-progress-glide,
+  .animate-hero-progress,
   .poster-shimmer {
     animation: none !important;
     opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .animate-hero-backdrop {
+    opacity: 0.22 !important;
+    transform: scale(1.1) !important;
+  }
+
+  .sala-press:active:not(:disabled) {
     transform: none !important;
   }
 
@@ -235,10 +409,18 @@
   }
 }
 
+@media (prefers-reduced-transparency: reduce) {
+  .sala-glass {
+    background-color: #0e1015 !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
 @media (prefers-contrast: more) {
   :root {
-    --sala-hairline: #5b4d42;
-    --sala-hairline-strong: #7d6b5c;
-    --sala-ink-muted: #d2c5b6;
+    --sala-hairline: #3c4356;
+    --sala-hairline-strong: #58627c;
+    --sala-ink-muted: #c2cad8;
   }
 }

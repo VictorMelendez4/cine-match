@@ -1,3 +1,5 @@
+from dataclasses import dataclass
+
 import numpy as np
 
 from app.models.schemas import (
@@ -14,34 +16,216 @@ from app.models.schemas import (
 )
 from app.services.embeddings import EmbeddingEngine, normalize_vector
 
-_MOOD_SIGNALS: dict[MoodId, tuple[set[str], set[str], int | None]] = {
-    "any": (set(), set(), None),
-    "light": (
-        {"comedia", "animación", "familia", "música", "romance"},
-        {"ligera", "divertida", "corta duración", "feel-good", "familiar", "humor"},
-        125,
+
+@dataclass(frozen=True)
+class _MoodProfile:
+    target_genres: frozenset[str]
+    clash_genres: frozenset[str]
+    target_keywords: frozenset[str]
+    clash_keywords: frozenset[str]
+    soft_runtime: int | None
+    max_year: int | None
+    anchor_text: str
+
+
+_MOOD_PROFILES: dict[MoodId, _MoodProfile] = {
+    "any": _MoodProfile(
+        target_genres=frozenset(),
+        clash_genres=frozenset(),
+        target_keywords=frozenset(),
+        clash_keywords=frozenset(),
+        soft_runtime=None,
+        max_year=None,
+        anchor_text="",
     ),
-    "tense": (
-        {"thriller", "misterio", "terror", "crimen", "acción"},
-        {"tensa", "suspenso", "misterio", "intriga", "adrenalina", "oscura"},
-        None,
+    "light": _MoodProfile(
+        target_genres=frozenset({"comedia", "animación", "familia", "música", "romance"}),
+        clash_genres=frozenset({"terror", "crimen", "thriller", "guerra", "bélica"}),
+        target_keywords=frozenset(
+            {
+                "ligera",
+                "divertida",
+                "corta duración",
+                "feel-good",
+                "feel good",
+                "familiar",
+                "humor",
+                "heartwarming",
+                "uplifting",
+                "romantic comedy",
+                "buddy comedy",
+                "friendship",
+                "wholesome",
+                "slice of life",
+                "coming of age",
+                "funny",
+                "cheerful",
+            }
+        ),
+        clash_keywords=frozenset(
+            {
+                "serial killer",
+                "gore",
+                "torture",
+                "murder",
+                "massacre",
+                "bleak",
+                "disturbing",
+                "suicidio",
+                "asesino",
+                "brutal",
+            }
+        ),
+        soft_runtime=125,
+        max_year=None,
+        anchor_text=(
+            "Vibra ligera, divertida, cálida y fácil de ver. Comedia amena, romance, "
+            "animación o historia feel-good heartwarming para relajarse y reír sin estrés."
+        ),
     ),
-    "thoughtful": (
-        {"drama", "ciencia ficción", "historia", "misterio"},
-        {"para pensar", "filosófica", "psicológica", "cine de autor", "compleja"},
-        None,
+    "tense": _MoodProfile(
+        target_genres=frozenset({"thriller", "misterio", "terror", "crimen", "acción", "suspense"}),
+        clash_genres=frozenset({"familia", "animación", "música"}),
+        target_keywords=frozenset(
+            {
+                "tensa",
+                "suspenso",
+                "suspense",
+                "misterio",
+                "intriga",
+                "adrenalina",
+                "oscura",
+                "psychological thriller",
+                "twist ending",
+                "plot twist",
+                "cat and mouse",
+                "investigation",
+                "conspiracy",
+                "survival",
+                "hostage",
+                "heist",
+                "murder mystery",
+                "noir",
+                "dark",
+                "intense",
+            }
+        ),
+        clash_keywords=frozenset({"feel-good", "feel good", "wholesome", "slapstick", "infantil"}),
+        soft_runtime=None,
+        max_year=None,
+        anchor_text=(
+            "Vibra tensa, oscura y atrapante. Thriller psicológico, suspenso, intriga, "
+            "giros inesperados, crimen, misterio y alta tensión de principio a fin."
+        ),
     ),
-    "epic": (
-        {"aventura", "ciencia ficción", "fantasía", "acción", "historia"},
-        {"épica", "visual", "mundo", "aventura", "espacio", "espectacular"},
-        None,
+    "thoughtful": _MoodProfile(
+        target_genres=frozenset({"drama", "ciencia ficción", "historia", "misterio", "documental"}),
+        clash_genres=frozenset({"familia"}),
+        target_keywords=frozenset(
+            {
+                "para pensar",
+                "filosófica",
+                "psicológica",
+                "cine de autor",
+                "compleja",
+                "mind-bending",
+                "mind bending",
+                "philosophical",
+                "existential",
+                "time travel",
+                "memory",
+                "identity",
+                "dystopia",
+                "social commentary",
+                "artificial intelligence",
+                "alternate reality",
+                "psychological",
+                "thought-provoking",
+                "slow burn",
+            }
+        ),
+        clash_keywords=frozenset({"slapstick", "parody", "spoof"}),
+        soft_runtime=None,
+        max_year=None,
+        anchor_text=(
+            "Vibra para pensar y debatir después. Cine de autor, ciencia ficción filosófica, "
+            "drama psicológico complejo, paradojas, identidad, sociedad y dilemas morales."
+        ),
     ),
-    "nostalgic": (
-        {"drama", "romance", "historia", "familia", "música"},
-        {"clásico", "nostalgia", "retro", "época", "culto"},
-        None,
+    "epic": _MoodProfile(
+        target_genres=frozenset({"aventura", "ciencia ficción", "fantasía", "acción", "historia", "bélica"}),
+        clash_genres=frozenset(),
+        target_keywords=frozenset(
+            {
+                "épica",
+                "visual",
+                "mundo",
+                "aventura",
+                "espacio",
+                "espectacular",
+                "space opera",
+                "epic",
+                "quest",
+                "battle",
+                "empire",
+                "war",
+                "hero's journey",
+                "mythology",
+                "odyssey",
+                "expedition",
+                "blockbuster",
+                "world building",
+            }
+        ),
+        clash_keywords=frozenset({"slice of life", "mumblecore", "sitcom"}),
+        soft_runtime=None,
+        max_year=None,
+        anchor_text=(
+            "Vibra épica, grandiosa y espectacular. Gran aventura, ciencia ficción espacial, "
+            "fantasía inmersiva, batallas memorables y escala cinematográfica."
+        ),
+    ),
+    "nostalgic": _MoodProfile(
+        target_genres=frozenset({"drama", "romance", "historia", "familia", "música", "aventura"}),
+        clash_genres=frozenset(),
+        target_keywords=frozenset(
+            {
+                "clásico",
+                "nostalgia",
+                "retro",
+                "época",
+                "culto",
+                "cult film",
+                "cult classic",
+                "1980s",
+                "1990s",
+                "1970s",
+                "coming of age",
+                "childhood",
+                "period piece",
+                "vintage",
+                "classic",
+                "memory",
+                "reunion",
+            }
+        ),
+        clash_keywords=frozenset(),
+        soft_runtime=None,
+        max_year=2005,
+        anchor_text=(
+            "Vibra clásica y nostálgica. Cine de culto, clásicos inolvidables de los 80s y 90s, "
+            "historias de época, recuerdos de juventud y encanto atemporal."
+        ),
     ),
 }
+
+
+def get_mood_anchor_vector(engine: EmbeddingEngine, group_mood: MoodId) -> np.ndarray | None:
+    """Return the cached semantic embedding vector for the selected mood, or None for 'any'."""
+    profile = _MOOD_PROFILES.get(group_mood)
+    if profile is None or not profile.anchor_text:
+        return None
+    return engine.embed_text(profile.anchor_text)
 
 
 def compute_effective_max_runtime(request: RecommendRequest) -> int | None:
@@ -91,30 +275,127 @@ def _similarity_to_percent(sim: float) -> float:
     return round(clamped * 100.0, 1)
 
 
-def _compute_mood_boost(item: TitleItem, group_mood: MoodId) -> float:
-    """Return a gentle ranking boost when a candidate aligns with the chosen evening vibe."""
+def _compute_mood_boost(
+    item: TitleItem,
+    group_mood: MoodId,
+    *,
+    item_vec: np.ndarray | None = None,
+    mood_vec: np.ndarray | None = None,
+) -> float:
+    """Compute signed mood alignment in [-0.16, +0.18] using bilingual signals + semantic tone."""
     if group_mood == "any":
         return 0.0
 
-    target_genres, target_tags, soft_runtime = _MOOD_SIGNALS.get(group_mood, (set(), set(), None))
-    item_genres = {g.strip().lower() for g in item.genres}
-    item_tags = {t.strip().lower() for t in [*item.mood_tags, *item.keywords]}
+    profile = _MOOD_PROFILES.get(group_mood)
+    if profile is None:
+        return 0.0
 
-    hits = 0
-    if item_genres & target_genres:
-        hits += 1
-    if item_tags & target_tags:
-        hits += 1
-    if group_mood == "nostalgic" and item.year <= 2005:
-        hits += 1
-    if soft_runtime is not None and item.runtime_minutes <= soft_runtime:
-        hits += 1
+    item_genres = {g.strip().lower() for g in item.genres if g.strip()}
+    item_tags_text = " ".join(t.strip().lower() for t in [*item.mood_tags, *item.keywords] if t.strip())
+    item_tags_set = {t.strip().lower() for t in [*item.mood_tags, *item.keywords] if t.strip()}
 
-    if hits >= 2:
-        return 0.07
-    if hits == 1:
-        return 0.03
-    return 0.0
+    genre_hits = len(item_genres & profile.target_genres)
+    keyword_hits = sum(
+        1
+        for kw in profile.target_keywords
+        if kw in item_tags_set or (len(kw) >= 5 and kw in item_tags_text)
+    )
+    clash_genre_hits = len(item_genres & profile.clash_genres)
+    clash_kw_hits = sum(
+        1
+        for kw in profile.clash_keywords
+        if kw in item_tags_set or (len(kw) >= 5 and kw in item_tags_text)
+    )
+
+    adjustment = 0.0
+    if genre_hits >= 2:
+        adjustment += 0.06
+    elif genre_hits == 1:
+        adjustment += 0.035
+
+    if keyword_hits >= 2:
+        adjustment += 0.05
+    elif keyword_hits == 1:
+        adjustment += 0.03
+
+    if profile.soft_runtime is not None and item.runtime_minutes <= profile.soft_runtime:
+        adjustment += 0.02
+    if profile.max_year is not None and item.year <= profile.max_year:
+        adjustment += 0.045
+
+    # Semantic tone similarity against the mood anchor embedding
+    if item_vec is not None and mood_vec is not None:
+        sem_sim = EmbeddingEngine.cosine_similarity(item_vec, mood_vec)
+        # Center around typical cross-document baseline (~0.25), contributing [-0.06, +0.08]
+        sem_delta = max(-0.06, min(0.08, (sem_sim - 0.25) * 0.20))
+        adjustment += sem_delta
+
+    # Contradiction penalty when a title clearly clashes with the requested vibe
+    if clash_genre_hits > 0 and genre_hits == 0:
+        adjustment -= min(0.14, 0.09 + 0.03 * (clash_genre_hits - 1))
+    elif clash_genre_hits > 0 and clash_genre_hits > genre_hits:
+        adjustment -= 0.06
+
+    if clash_kw_hits > 0:
+        adjustment -= min(0.08, 0.045 * clash_kw_hits)
+
+    return max(-0.16, min(0.18, adjustment))
+
+
+def _compute_quality_boost(item: TitleItem) -> float:
+    """Apply a gentle 0..0.05 quality prior based on critical/audience rating."""
+    return max(0.0, min(0.05, ((item.rating - 6.0) / 4.0) * 0.05))
+
+
+def _select_diverse_top_k(
+    scored: list[tuple[float, RecommendedTitle]],
+    vectors: dict[str, np.ndarray],
+    *,
+    k: int = 5,
+    pool_size: int = 25,
+) -> list[RecommendedTitle]:
+    """Select Top-K using Maximal Marginal Relevance (MMR) to prevent near-duplicate slates."""
+    if len(scored) <= 1 or k <= 1:
+        return [rec for _, rec in scored[:k]]
+
+    pool = list(scored[: max(k, pool_size)])
+    selected: list[RecommendedTitle] = [pool.pop(0)[1]]
+
+    while len(selected) < k and pool:
+        best_idx = 0
+        best_key: tuple[float, float, float] | None = None
+
+        for idx, (rel, rec) in enumerate(pool):
+            cand_vec = vectors.get(rec.item.id)
+            if cand_vec is not None:
+                max_sim = max(
+                    max(
+                        0.0,
+                        EmbeddingEngine.cosine_similarity(cand_vec, vectors[sel.item.id]),
+                    )
+                    for sel in selected
+                    if sel.item.id in vectors
+                )
+            else:
+                max_sim = 0.0
+
+            primary_genre = rec.item.genres[0].strip().lower() if rec.item.genres else ""
+            same_bucket = sum(
+                1
+                for sel in selected
+                if sel.item.media_type == rec.item.media_type
+                and (sel.item.genres[0].strip().lower() if sel.item.genres else "") == primary_genre
+            )
+            repeat_penalty = 0.05 * same_bucket if same_bucket >= 1 else 0.0
+            mmr_score = 0.70 * rel - 0.30 * max_sim - repeat_penalty
+            key = (mmr_score, rel, rec.item.rating)
+            if best_key is None or key > best_key:
+                best_key = key
+                best_idx = idx
+
+        selected.append(pool.pop(best_idx)[1])
+
+    return selected
 
 
 def _build_explanation(
@@ -210,6 +491,7 @@ def recommend_top5(
         centroid = normalize_vector(np.mean(fav_matrix, axis=0))
         participant_profiles.append((p.name, fav_items, centroid))
 
+    mood_vec = get_mood_anchor_vector(engine, request.group_mood)
     scored: list[tuple[float, RecommendedTitle]] = []
     for cand in filtered:
         cand_vec = vectors[cand.id]
@@ -234,9 +516,15 @@ def recommend_top5(
 
         mean_sim = float(np.mean(person_sims))
         min_sim = float(np.min(person_sims))
-        mood_boost = _compute_mood_boost(cand, request.group_mood)
-        # Fairness-aware group score: 70% group average + 30% least-satisfied person + gentle mood boost
-        fairness_score = min(1.0, 0.7 * mean_sim + 0.3 * min_sim + mood_boost)
+        mood_boost = _compute_mood_boost(
+            cand,
+            request.group_mood,
+            item_vec=cand_vec,
+            mood_vec=mood_vec,
+        )
+        quality_boost = _compute_quality_boost(cand)
+        # Fairness-aware group score: 70% group average + 30% least-satisfied + mood & quality priors
+        fairness_score = max(0.0, min(1.0, 0.7 * mean_sim + 0.3 * min_sim + mood_boost + quality_boost))
 
         regional_platforms = [p for p in cand.platforms_mx if p in region_set]
         ordered_platforms = [
@@ -258,7 +546,7 @@ def recommend_top5(
         )
 
     scored.sort(key=lambda pair: (-pair[0], -pair[1].item.rating))
-    top_5 = [rec for _, rec in scored[:5]]
+    top_5 = _select_diverse_top_k(scored, vectors, k=5)
 
     return RecommendResponse(
         recommendations=top_5,

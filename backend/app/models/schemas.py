@@ -20,7 +20,6 @@ RegionCode = Literal["MX", "CO", "AR", "CL", "PE", "ES", "US"]
 MoodId = Literal["any", "light", "tense", "thoughtful", "epic", "nostalgic"]
 MediaType = Literal["movie", "tv"]
 MediaTypeFilter = Literal["all", "movie", "tv"]
-VoteValue = Literal["up", "down", "none"]
 
 TITLE_ID_PATTERN = r"^(movie|tv):[1-9][0-9]{0,9}$"
 TITLE_ID_RE = re.compile(TITLE_ID_PATTERN)
@@ -191,7 +190,7 @@ class RecommendRequest(BaseModel):
     media_type_filter: MediaTypeFilter = "all"
     region: RegionCode = "MX"
     group_mood: MoodId = "any"
-    excluded_title_ids: list[str] = Field(default_factory=list, max_length=30)
+    excluded_title_ids: list[str] = Field(default_factory=list, max_length=100)
 
     @field_validator("selected_platforms")
     @classmethod
@@ -240,6 +239,8 @@ class SearchResponse(BaseModel):
 
     results: list[TitleItem]
     mode: Literal["demo", "tmdb"]
+    total: int = 0
+    has_more: bool = False
 
 
 class CatalogMetaResponse(BaseModel):
@@ -252,161 +253,3 @@ class CatalogMetaResponse(BaseModel):
     default_region: RegionCode = "MX"
     mode: Literal["demo", "tmdb"]
     total_demo_titles: int
-
-
-class RoomCreateRequest(BaseModel):
-    """Create a new ephemeral multi-device group room."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    host_name: str = Field(max_length=120)
-    region: RegionCode = "MX"
-    selected_platforms: list[PlatformId] = Field(
-        default_factory=lambda: list(SUPPORTED_PLATFORMS.keys()),
-        min_length=1,
-        max_length=9,
-    )
-    media_type_filter: MediaTypeFilter = "all"
-    group_mood: MoodId = "any"
-
-    @field_validator("host_name")
-    @classmethod
-    def _validate_host_name(cls, value: str) -> str:
-        return _validate_participant_name(value)
-
-    @field_validator("selected_platforms")
-    @classmethod
-    def _deduplicate_platforms(cls, values: list[PlatformId]) -> list[PlatformId]:
-        return list(dict.fromkeys(values))
-
-
-class RoomJoinRequest(BaseModel):
-    """Join an existing ephemeral room from another device."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    name: str = Field(max_length=120)
-
-    @field_validator("name")
-    @classmethod
-    def _validate_name(cls, value: str) -> str:
-        return _validate_participant_name(value)
-
-
-class RoomProfileUpdateRequest(BaseModel):
-    """Update the caller's own participant picks and filters inside a room."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    name: str = Field(max_length=120)
-    favorite_title_ids: list[str] = Field(default_factory=list, max_length=3)
-    avoided_genres: list[str] = Field(default_factory=list, max_length=20)
-    max_runtime_minutes: int | None = Field(default=None, ge=15, le=360)
-    ready: bool = False
-
-    @field_validator("name")
-    @classmethod
-    def _validate_name(cls, value: str) -> str:
-        return _validate_participant_name(value)
-
-    @field_validator("favorite_title_ids")
-    @classmethod
-    def _validate_favorites(cls, values: list[str]) -> list[str]:
-        return _validate_title_id_list(values, reject_duplicates=True)
-
-    @field_validator("avoided_genres")
-    @classmethod
-    def _validate_avoided(cls, values: list[str]) -> list[str]:
-        return _validate_genre_list(values)
-
-
-class RoomSettingsUpdateRequest(BaseModel):
-    """Update shared room settings (region, platforms, media type, group mood)."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    region: RegionCode = "MX"
-    selected_platforms: list[PlatformId] = Field(min_length=1, max_length=9)
-    media_type_filter: MediaTypeFilter = "all"
-    group_mood: MoodId = "any"
-
-    @field_validator("selected_platforms")
-    @classmethod
-    def _deduplicate_platforms(cls, values: list[PlatformId]) -> list[PlatformId]:
-        return list(dict.fromkeys(values))
-
-
-class RoomVoteRequest(BaseModel):
-    """Cast or clear a vote on a recommended title in a room."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    title_id: str
-    vote: VoteValue
-
-    @field_validator("title_id")
-    @classmethod
-    def _validate_title_id(cls, value: str) -> str:
-        if not TITLE_ID_RE.fullmatch(value):
-            raise ValueError("Formato de ID de título inválido.")
-        return value
-
-
-class RoomDismissRequest(BaseModel):
-    """Dismiss a recommended title ('Ya la vimos') and trigger replacement."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    title_id: str
-
-    @field_validator("title_id")
-    @classmethod
-    def _validate_title_id(cls, value: str) -> str:
-        if not TITLE_ID_RE.fullmatch(value):
-            raise ValueError("Formato de ID de título inválido.")
-        return value
-
-
-class RoomMemberPublic(BaseModel):
-    """Public member view inside a room (never exposes member token)."""
-
-    id: str
-    name: str
-    is_host: bool
-    favorite_titles: list[TitleItem]
-    avoided_genres: list[str]
-    max_runtime_minutes: int | None
-    ready: bool
-
-
-class RoomVoteTally(BaseModel):
-    """Aggregated upvotes/downvotes for a single title inside a room."""
-
-    up: int = 0
-    down: int = 0
-    voters_up: list[str] = Field(default_factory=list)
-    voters_down: list[str] = Field(default_factory=list)
-
-
-class RoomPublicState(BaseModel):
-    """Synchronized room snapshot broadcast to connected devices."""
-
-    code: str
-    region: RegionCode
-    selected_platforms: list[PlatformId]
-    media_type_filter: MediaTypeFilter
-    group_mood: MoodId
-    members: list[RoomMemberPublic]
-    dismissed_title_ids: list[str]
-    results: RecommendResponse | None
-    votes: dict[str, RoomVoteTally]
-    roulette_winner_id: str | None
-    updated_at: float
-
-
-class RoomSessionResponse(BaseModel):
-    """Response returned only to the joining/creating member, carrying their secret token."""
-
-    room: RoomPublicState
-    member_id: str
-    member_token: str

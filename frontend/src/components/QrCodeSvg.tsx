@@ -26,7 +26,7 @@ export function QrCodeSvg({
   }
 
   const count = matrix.size;
-  const margin = 2;
+  const margin = 4;
   const viewSize = count + margin * 2;
   const cells: { x: number; y: number }[] = [];
 
@@ -46,9 +46,9 @@ export function QrCodeSvg({
       role="img"
       aria-label={label}
       shapeRendering="crispEdges"
-      className="shrink-0 rounded-lg border border-[#312822] bg-[#13100E]"
+      className="shrink-0 rounded-lg bg-[#FFFFFF]"
     >
-      <rect width={viewSize} height={viewSize} fill="#13100E" />
+      <rect width={viewSize} height={viewSize} fill="#FFFFFF" />
       {cells.map((cell) => (
         <rect
           key={`${cell.x}-${cell.y}`}
@@ -56,7 +56,7 @@ export function QrCodeSvg({
           y={cell.y}
           width={1}
           height={1}
-          fill="#F5EFE6"
+          fill="#050507"
         />
       ))}
     </svg>

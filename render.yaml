@@ -1,0 +1,26 @@
+# Render Blueprint for CineMatch (unified Docker SPA + FastAPI + WebSockets)
+# Import this repo at https://dashboard.render.com/blueprints
+services:
+  - type: web
+    name: cinematch
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: DEMO_MODE
+        value: "false"
+      - key: DEBUG
+        value: "false"
+      - key: ENABLE_DOCS
+        value: "false"
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
+      - key: TMDB_API_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: VITE_PUBLIC_URL
+        sync: false
+      - key: TELEMETRY_ADMIN_TOKEN
+        generateValue: true

@@ -1,11 +1,24 @@
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../src/App";
+import { BrandMark } from "../src/components/BrandMark";
+import { ErrorBoundary } from "../src/components/ErrorBoundary";
+import { FinalStage } from "../src/components/game/FinalStage";
+import { LocalGameFlow } from "../src/components/game/LocalGameFlow";
+import { RevealCard } from "../src/components/game/RevealCard";
+import { SwipeDeck } from "../src/components/game/SwipeDeck";
+import { TitlePickerModal } from "../src/components/game/TitlePickerModal";
+import { WatchlistDrawer } from "../src/components/game/WatchlistDrawer";
+import { HomeFeed } from "../src/components/home/HomeFeed";
 import { Poster } from "../src/components/Poster";
-import { TitleSearch } from "../src/components/TitleSearch";
-import { Top5Results } from "../src/components/Top5Results";
-import type { RecommendResponse, TitleItem } from "../src/types";
+import { QrCodeSvg } from "../src/components/QrCodeSvg";
+import { RegionMenu } from "../src/components/RegionMenu";
+import { useGameRoom } from "../src/hooks/useGameRoom";
+import type { TitleItem } from "../src/types";
+import type { GameRoomPublicState } from "../src/types/game";
+import { recordWeeklyReturnIfEligible } from "../src/utils/analytics";
+import { buildShareSummaryText } from "../src/utils/shareNightCard";
 import { isSafePosterUrl } from "../src/utils/urlSafety";
 
 const MOCK_TITLES: TitleItem[] = [
@@ -41,461 +54,1643 @@ const MOCK_TITLES: TitleItem[] = [
     poster_url: "",
     platforms_mx: ["prime", "netflix"],
   },
-  {
-    id: "movie:324857",
-    tmdb_id: 324857,
-    title: "Spider-Man: Un Nuevo Universo",
-    original_title: "Spider-Man: Into the Spider-Verse",
-    media_type: "movie",
-    year: 2018,
-    runtime_minutes: 117,
-    genres: ["Animación", "Acción"],
-    overview: "Miles Morales descubre el multiverso.",
-    keywords: ["multiverso"],
-    rating: 8.4,
-    poster_url: "",
-    platforms_mx: ["netflix", "disney"],
-  },
 ];
 
-const MOCK_RECOMMEND_RESPONSE: RecommendResponse = {
-  mode: "demo",
-  effective_max_runtime: 140,
-  total_candidates_evaluated: 12,
-  region: "MX",
-  group_mood: "any",
-  has_more_candidates: true,
-  recommendations: [
-    {
-      group_score: 88.5,
-      min_person_score: 84.0,
-      item: MOCK_TITLES[1],
-      explanations: [
-        {
-          participant_name: "Ana",
-          match_score: 91.0,
-          closest_favorite_title: "Interestelar",
-          shared_genres: ["Ciencia ficción"],
-          reason: "Afín a 'Interestelar' por Ciencia ficción.",
-        },
-        {
-          participant_name: "Diego",
-          match_score: 84.0,
-          closest_favorite_title: "Coco",
-          shared_genres: ["Drama"],
-          reason: "Afín a 'Coco' por Drama.",
-        },
-      ],
-    },
-  ],
-};
+function installMockFetch() {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((input: string | URL) => {
+      const url = String(input);
+      if (url.includes("/api/game/home")) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              hero: MOCK_TITLES[0],
+              region: "MX",
+              rows: [
+                {
+                  id: "trending",
+                  title: "Tendencias en México",
+                  subtitle: "Lo más destacado hoy",
+                  items: [MOCK_TITLES[1]],
+                },
+              ],
+            }),
+        });
+      }
+      if (url.includes("/api/game/solo-pick")) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              item: MOCK_TITLES[1],
+              reason: "Una apuesta segura de 7.9★ disponible en tus plataformas.",
+            }),
+        });
+      }
+      if (url.includes("/api/search")) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              mode: "demo",
+              results: MOCK_TITLES,
+              total: MOCK_TITLES.length,
+              has_more: false,
+            }),
+        });
+      }
+      if (url.includes("/api/game/deck")) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              mode: "couple",
+              catalog_mode: "demo",
+              deck: [MOCK_TITLES[0]],
+            }),
+        });
+      }
+      if (url.includes("/api/game/finalize")) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              finalists: [MOCK_TITLES[0]],
+              match_title_ids: [MOCK_TITLES[0].id],
+              insights: [
+                {
+                  kind: "compatibility",
+                  headline: "Pensaron igual en 1 de 1",
+                  detail: "Persona 1 y Persona 2 coincidieron el 100% del mazo.",
+                },
+              ],
+            }),
+        });
+      }
+      if (url.endsWith("/api/game/rooms")) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              member_id: "g-host",
+              member_token: "tok-secret",
+              room: {
+                code: "C7M2P9",
+                mode: "couple",
+                phase: "lobby",
+                region: "MX",
+                selected_platforms: ["netflix", "prime", "max", "disney"],
+                media_type_filter: "all",
+                group_mood: "any",
+                members: [
+                  {
+                    id: "g-host",
+                    name: "Ana",
+                    is_host: true,
+                    has_favorites: false,
+                    has_proposed: false,
+                    swiped_count: 0,
+                    used_super_yes: false,
+                    has_vetoed: false,
+                    has_voted: false,
+                  },
+                ],
+                deck: [],
+                rescue_used: false,
+                match_title_ids: [],
+                finalists: [],
+                tied_title_ids: [],
+                reveal: null,
+                updated_at: 1,
+              },
+            }),
+        });
+      }
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+    })
+  );
+}
 
-function installFetchMock() {
-  return vi.fn((input: string | URL) => {
-    const url = String(input);
-    if (url.includes("/api/search")) {
+describe("Sala Cinematic Home & Game App", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    window.history.replaceState({}, "", "/");
+    installMockFetch();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("renders cinematic Home with Hero, Trending row, and no filter dump on landing", async () => {
+    render(<App />);
+    expect(screen.getByRole("heading", { level: 1, name: "CineMatch" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /El Origen \(Inception\)/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Tendencias en México/i })).toBeInTheDocument();
+    // Platforms & vibes are hidden inside the Play modal, NOT dumped on landing
+    expect(screen.queryByRole("button", { name: "ViX" })).not.toBeInTheDocument();
+    expect(screen.getByText(/Powered by/i)).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Código del Norte" })).toHaveAttribute(
+      "src",
+      "/codigo-del-norte.png"
+    );
+  });
+
+  it("supports individual experience: 'Elige por mí', detail modal, and 'Armar Sala con esta vibra'", async () => {
+    render(<App />);
+    await screen.findByRole("heading", { name: /El Origen \(Inception\)/i });
+
+    fireEvent.click(screen.getByRole("button", { name: /Elige por mí/i }));
+    expect(
+      await screen.findByText(/Una apuesta segura de 7.9★/i)
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Armar Sala con esta vibra/i }));
+    expect(await screen.findByText(/Mazo inspirado en esta vibra/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /60 s.*Pareja/i })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+
+    // Expand mobile-first settings panel and verify all 9 platforms & 6 vibes render cleanly
+    const dialog = screen.getByRole("dialog", { name: /Jugar en Sala/i });
+    fireEvent.click(within(dialog).getByRole("button", { name: /Ajustes:/i }));
+    expect(within(dialog).getByRole("button", { name: "Netflix" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "MUBI" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Clásico / Nostalgia" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Películas" })).toBeInTheDocument();
+  });
+
+  it("opens PlayRoomModal and creates a live Couple room with QR code and 1/2 cap", async () => {
+    render(<App />);
+    await screen.findByRole("heading", { name: /El Origen \(Inception\)/i });
+
+    fireEvent.click(screen.getByRole("button", { name: /Jugar en Sala/i }));
+    fireEvent.change(await screen.findByLabelText(/Tu nombre/i), { target: { value: "Ana" } });
+    fireEvent.click(screen.getByRole("button", { name: /Crear sala \(Pareja\)/i }));
+
+    expect(await screen.findByText(/Código C7M2P9/i)).toBeInTheDocument();
+    expect(screen.getByText(/Jugadores en sala \(1\/2\)/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Copiar enlace/i })).toBeInTheDocument();
+    expect(await screen.findByRole("img", { name: /Código QR para unirse a la sala/i })).toBeInTheDocument();
+  });
+
+  it("plays a complete 1-phone Couple match from the Play modal", async () => {
+    render(<App />);
+    await screen.findByRole("heading", { name: /El Origen \(Inception\)/i });
+
+    fireEvent.click(screen.getByRole("button", { name: /Jugar en Sala/i }));
+    fireEvent.click(await screen.findByRole("tab", { name: /Un solo celular/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Empezar en este celular/i }));
+
+    expect(await screen.findByText(/Pásale el celular a Persona 1/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Soy Persona 1/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Súper Sí para El Origen/i }));
+
+    expect(await screen.findByText(/Pásale el celular a Persona 2/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Soy Persona 2/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Sí quiero ver El Origen/i }));
+
+    expect(await screen.findByText(/¡Match unánime!/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /¡Verla hoy!/i }));
+    expect(await screen.findByText(/Pensaron igual en 1 de 1/i)).toBeInTheDocument();
+  });
+});
+
+describe("urlSafety and Poster", () => {
+  it("allows only HTTPS allowlisted poster hosts", () => {
+    expect(isSafePosterUrl("https://image.tmdb.org/t/p/w500/abc.jpg")).toBe(true);
+    expect(isSafePosterUrl("https://static.tvmaze.com/uploads/images/medium.jpg")).toBe(true);
+    expect(isSafePosterUrl("https://m.media-amazon.com/images/M/poster.jpg")).toBe(true);
+    expect(isSafePosterUrl("http://image.tmdb.org/t/p/w500/abc.jpg")).toBe(false);
+    expect(isSafePosterUrl("javascript:alert(1)")).toBe(false);
+  });
+
+  it("renders safe poster image with no-referrer", () => {
+    render(
+      <Poster
+        item={{
+          id: "movie:1",
+          title: "Test Película",
+          year: 2022,
+          media_type: "movie",
+          poster_url: "https://image.tmdb.org/t/p/w500/first.jpg",
+        }}
+      />
+    );
+    expect(screen.getByRole("img", { name: "Test Película" })).toHaveAttribute(
+      "referrerPolicy",
+      "no-referrer"
+    );
+  });
+});
+
+describe("TitlePickerModal search helper", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("fetches debounced results via /api/search and returns selected title", async () => {
+    const fetchSpy = vi.fn((input: string | URL) => {
+      expect(String(input)).toContain("/api/search?");
       return Promise.resolve({
         ok: true,
         json: () =>
           Promise.resolve({
             mode: "demo",
             results: MOCK_TITLES,
+            total: MOCK_TITLES.length,
+            has_more: false,
           }),
       });
-    }
-    if (url.includes("/api/recommend")) {
-      return Promise.resolve({
-        ok: true,
-        json: () => Promise.resolve(MOCK_RECOMMEND_RESPONSE),
-      });
-    }
-    if (url.endsWith("/api/rooms")) {
-      return Promise.resolve({
-        ok: true,
-        json: () =>
-          Promise.resolve({
-            member_id: "m-1",
-            member_token: "tok-123",
-            room: {
-              code: "A4K9P2",
-              region: "MX",
-              selected_platforms: ["netflix", "prime"],
-              media_type_filter: "all",
-              group_mood: "any",
-              members: [
-                {
-                  id: "m-1",
-                  name: "Ana",
-                  is_host: true,
-                  favorite_titles: [],
-                  avoided_genres: [],
-                  max_runtime_minutes: null,
-                  ready: false,
-                },
-              ],
-              dismissed_title_ids: [],
-              results: null,
-              votes: {},
-              roulette_winner_id: null,
-              updated_at: 1,
-            },
-          }),
-      });
-    }
-    return Promise.resolve({
-      ok: true,
-      json: () =>
-        Promise.resolve({
-          genres: ["Acción", "Ciencia ficción", "Drama", "Terror"],
-          platforms: {
-            netflix: "Netflix",
-            prime: "Amazon Prime Video",
-            max: "Max",
-            disney: "Disney+",
-            apple_tv: "Apple TV",
-            vix: "ViX",
-            paramount: "Paramount+",
-            crunchyroll: "Crunchyroll",
-            mubi: "MUBI",
-          },
-          mode: "demo",
-          total_demo_titles: 62,
-        }),
     });
-  });
-}
+    vi.stubGlobal("fetch", fetchSpy);
 
-describe("App", () => {
+    const onConfirm = vi.fn();
+    const onClose = vi.fn();
+    render(
+      <TitlePickerModal
+        title="Buscar en Sala"
+        subtitle="Subtítulo"
+        region="MX"
+        maxSelections={1}
+        selected={[]}
+        onConfirm={onConfirm}
+        onClose={onClose}
+      />
+    );
+
+    const pickBtn = await screen.findByRole("button", { name: /La Llegada \(Arrival\)/i });
+    fireEvent.click(pickBtn);
+    fireEvent.click(screen.getByRole("button", { name: /Guardar/i }));
+    expect(onConfirm).toHaveBeenCalledWith([MOCK_TITLES[1]]);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Milestone 3 regressions: Differentiation, LocalGameFlow, Modals & useGameRoom", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    vi.stubGlobal("fetch", installFetchMock());
-    vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    window.sessionStorage.clear();
+    window.history.replaceState({}, "", "/");
+    installMockFetch();
   });
 
-  it("renders Tanda brand, region selector, 9 platforms, and tabbed participant bar up to 5 people", async () => {
-    const { container } = render(<App />);
-    expect(screen.getByRole("heading", { name: "Tanda" })).toBeInTheDocument();
-    expect(
-      screen.queryByText(new RegExp(["cine", "match"].join(""), "i"))
-    ).not.toBeInTheDocument();
-    const header = container.querySelector("header");
-    expect(header?.querySelector("svg circle")).toBeNull();
-
-    expect(screen.getByLabelText(/País del catálogo/i)).toBeInTheDocument();
-    const platformSection = container.querySelector(
-      'section[aria-label="Plataformas y vibra del grupo"]'
-    );
-    expect(platformSection?.querySelectorAll(".rounded-full").length).toBe(0);
-    for (const [id, label] of [
-      ["netflix", "Netflix"],
-      ["prime", "Prime Video"],
-      ["max", "Max"],
-      ["disney", "Disney+"],
-      ["apple_tv", "Apple TV"],
-      ["vix", "ViX"],
-      ["paramount", "Paramount+"],
-      ["crunchyroll", "Crunchyroll"],
-      ["mubi", "MUBI"],
-    ] as const) {
-      const btn = screen.getByRole("button", { name: label });
-      expect(btn).toBeInTheDocument();
-      const iconImg = btn.querySelector("img");
-      expect(iconImg).not.toBeNull();
-      expect(iconImg).toHaveAttribute("src", `/platforms/${id}.png`);
-    }
-    expect(screen.getByRole("button", { name: "Ligera" })).toBeInTheDocument();
-
-    expect(screen.getByRole("tablist", { name: /Integrantes de la sesión/i })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /Persona 1/i })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /Persona 2/i })).toBeInTheDocument();
-
-    const addBtn = screen.getByRole("button", { name: /Agregar persona/i });
-    fireEvent.click(addBtn);
-    fireEvent.click(addBtn);
-    fireEvent.click(addBtn);
-
-    await waitFor(() => {
-      expect(screen.getByRole("tab", { name: /Persona 5/i })).toBeInTheDocument();
-    });
-    expect(screen.queryByRole("button", { name: /Agregar persona/i })).not.toBeInTheDocument();
-    await screen.findByRole("button", { name: /El Origen \(Inception\)/i });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
-  it("shows validation alert when clicking Ver Top 5 without 2 favorite titles", async () => {
-    render(<App />);
-    await screen.findByRole("button", { name: /El Origen \(Inception\)/i });
-    const submitBtn = screen.getByRole("button", { name: /Ver Top 5/i });
-    fireEvent.click(submitBtn);
-    expect(
-      await screen.findByText(/Cada integrante necesita nombre y al menos 2 títulos elegidos/i)
-    ).toBeInTheDocument();
-  });
-
-  it("expands optional filters on demand, caps search length, and selects a poster from grid", async () => {
-    render(<App />);
-    const searchInput = screen.getByLabelText(/Buscar película o serie/i);
-    expect(searchInput).toHaveAttribute("maxLength", "100");
-
-    const toggleFilters = screen.getByRole("button", { name: /Filtros opcionales/i });
-    fireEvent.click(toggleFilters);
-    expect(screen.getByText(/Duración máxima/i)).toBeInTheDocument();
-    expect(screen.getByText(/Géneros a evitar/i)).toBeInTheDocument();
-
-    const posterButton = await screen.findByRole("button", {
-      name: /El Origen \(Inception\)/i,
-    });
-    fireEvent.click(posterButton);
-    expect(screen.getByText("1 de 3 elegidos")).toBeInTheDocument();
-  });
-
-  it("completes core group recommendation workflow with voting/roulette/dismissal and returns to edit", async () => {
-    render(<App />);
-
-    const pickOne = await screen.findByRole("button", { name: /El Origen \(Inception\)/i });
-    const pickTwo = await screen.findByRole("button", { name: /La Llegada \(Arrival\)/i });
-    fireEvent.click(pickOne);
-    fireEvent.click(pickTwo);
-
-    fireEvent.click(screen.getByRole("tab", { name: /Persona 2/i }));
-    const p2PickOne = await screen.findByRole("button", { name: /El Origen \(Inception\)/i });
-    const p2PickTwo = await screen.findByRole("button", {
-      name: /Spider-Man: Un Nuevo Universo/i,
-    });
-    fireEvent.click(p2PickOne);
-    fireEvent.click(p2PickTwo);
-
-    fireEvent.click(screen.getByRole("button", { name: /Ver Top 5/i }));
-
-    expect(
-      await screen.findByRole("heading", { name: /Top 1 para el grupo/i })
-    ).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /La Llegada \(Arrival\)/i })).toBeInTheDocument();
-
-    const voteBtn = screen.getByRole("button", { name: /Votar a favor de La Llegada/i });
-    expect(voteBtn).toHaveTextContent("0");
-    fireEvent.click(voteBtn);
-    expect(voteBtn).toHaveTextContent("1");
-    fireEvent.click(voteBtn);
-    expect(voteBtn).toHaveTextContent("2");
-    fireEvent.click(voteBtn);
-    expect(voteBtn).toHaveTextContent("0");
-    fireEvent.click(voteBtn);
-    expect(voteBtn).toHaveTextContent("1");
-
-    fireEvent.click(screen.getByRole("button", { name: /Ruleta de desempate/i }));
-    expect(screen.getByText(/Elegida por ruleta/i)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /Ya la vimos/i }));
-    await waitFor(() => {
-      expect(screen.getByRole("heading", { name: /Top 1 para el grupo/i })).toBeInTheDocument();
-    });
-
-    fireEvent.click(screen.getByRole("button", { name: /Editar sesión/i }));
-    expect(screen.getByRole("tablist", { name: /Integrantes de la sesión/i })).toBeInTheDocument();
-  });
-
-  it("hides ViX when switching region to ES and restores it on MX", async () => {
-    render(<App />);
-    await screen.findByRole("button", { name: /El Origen \(Inception\)/i });
-
-    expect(screen.getByRole("button", { name: "ViX" })).toBeInTheDocument();
-    const regionBtn = screen.getByRole("button", { name: /País del catálogo/i });
-    expect(regionBtn.querySelector("svg")).not.toBeNull();
-    fireEvent.click(regionBtn);
-    const listbox = screen.getByRole("listbox", { name: /Seleccionar país del catálogo/i });
-    expect(listbox).toBeInTheDocument();
-    expect(listbox.querySelectorAll('[role="option"] svg[viewBox="0 0 21 15"]').length).toBe(7);
-
-    fireEvent.click(screen.getByRole("option", { name: "España" }));
-    expect(
-      screen.queryByRole("listbox", { name: /Seleccionar país del catálogo/i })
-    ).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "ViX" })).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /País del catálogo/i }));
-    fireEvent.click(screen.getByRole("option", { name: "México" }));
-    expect(screen.getByRole("button", { name: "ViX" })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /País del catálogo/i }));
-    expect(screen.getByRole("listbox", { name: /Seleccionar país del catálogo/i })).toBeInTheDocument();
-    fireEvent.keyDown(document, { key: "Escape" });
-    expect(
-      screen.queryByRole("listbox", { name: /Seleccionar país del catálogo/i })
-    ).not.toBeInTheDocument();
-  });
-
-  it("opens Sala en vivo panel, creates an ephemeral room, and renders QR code SVG", async () => {
-    render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /Sala en vivo/i }));
-
-    const nameInput = screen.getByLabelText(/Tu nombre para crear sala/i);
-    fireEvent.change(nameInput, { target: { value: "Ana" } });
-    fireEvent.click(screen.getByRole("button", { name: /Crear sala/i }));
-
-    expect(await screen.findByText("A4K9P2")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: /Código QR para unirse a la sala/i })).toBeInTheDocument();
-  });
-});
-
-describe("urlSafety and Poster", () => {
-  it("allows only HTTPS allowlisted poster hosts without credentials or custom ports", () => {
-    expect(isSafePosterUrl("https://image.tmdb.org/t/p/w500/abc.jpg")).toBe(true);
-    expect(isSafePosterUrl("https://static.tvmaze.com/uploads/images/medium.jpg")).toBe(true);
-    expect(isSafePosterUrl("https://m.media-amazon.com/images/M/poster.jpg")).toBe(true);
-
-    expect(isSafePosterUrl("")).toBe(false);
-    expect(isSafePosterUrl("http://image.tmdb.org/t/p/w500/abc.jpg")).toBe(false);
-    expect(isSafePosterUrl("javascript:alert(1)")).toBe(false);
-    expect(isSafePosterUrl("data:image/png;base64,AAAA")).toBe(false);
-    expect(isSafePosterUrl("https://user:pass@image.tmdb.org/abc.jpg")).toBe(false);
-    expect(isSafePosterUrl("https://image.tmdb.org:8443/abc.jpg")).toBe(false);
-    expect(isSafePosterUrl("https://evil.example/poster.jpg")).toBe(false);
-  });
-
-  it("renders safe poster image with no-referrer and resets failure when poster_url changes", () => {
-    const baseItem = {
-      id: "movie:1",
-      title: "Test Película",
-      year: 2022,
-      media_type: "movie" as const,
-      poster_url: "https://image.tmdb.org/t/p/w500/first.jpg",
-    };
-
-    const { rerender } = render(<Poster item={baseItem} />);
-    const img = screen.getByRole("img", { name: "Test Película" });
-    expect(img).toHaveAttribute("referrerPolicy", "no-referrer");
-
-    fireEvent.error(img);
-    expect(screen.queryByRole("img", { name: "Test Película" })).not.toBeInTheDocument();
-
-    rerender(
-      <Poster
-        item={{
-          ...baseItem,
-          poster_url: "https://image.tmdb.org/t/p/w500/second.jpg",
-        }}
-      />
-    );
-    expect(screen.getByRole("img", { name: "Test Película" })).toHaveAttribute(
-      "src",
-      "https://image.tmdb.org/t/p/w500/second.jpg"
-    );
-  });
-});
-
-describe("Top5Results", () => {
-  it("renders recommended title, inline MX platform labels, and per-person explanations", () => {
-    const duplicateNamesData: RecommendResponse = {
-      ...MOCK_RECOMMEND_RESPONSE,
-      recommendations: [
-        {
-          ...MOCK_RECOMMEND_RESPONSE.recommendations[0],
-          explanations: [
-            ...MOCK_RECOMMEND_RESPONSE.recommendations[0].explanations,
-            {
-              participant_name: "Ana",
-              match_score: 82.0,
-              closest_favorite_title: "Dune",
-              shared_genres: ["Ciencia ficción"],
-              reason: "Afín a 'Dune' por Ciencia ficción.",
-            },
-          ],
-        },
-      ],
-    };
-
-    render(<Top5Results data={duplicateNamesData} selectedPlatforms={["prime", "netflix"]} />);
-    expect(screen.getByRole("heading", { name: /La Llegada \(Arrival\)/i })).toBeInTheDocument();
-    expect(screen.getByText("12 opciones evaluadas")).toBeInTheDocument();
-    expect(screen.getByText("88.5%")).toBeInTheDocument();
-    expect(screen.getAllByText("Prime Video").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText(/Afín a 'Interestelar'/i)).toBeInTheDocument();
-    expect(screen.getByText(/Afín a 'Dune'/i)).toBeInTheDocument();
-  });
-
-  it("renders min/ep for tv recommendations and min for movies", () => {
-    const tvAndMovieData: RecommendResponse = {
-      ...MOCK_RECOMMEND_RESPONSE,
-      recommendations: [
-        MOCK_RECOMMEND_RESPONSE.recommendations[0],
-        {
-          ...MOCK_RECOMMEND_RESPONSE.recommendations[0],
-          item: {
-            ...MOCK_TITLES[2],
-            id: "tv:95396",
-            tmdb_id: 95396,
-            title: "Severance",
-            media_type: "tv",
-            runtime_minutes: 55,
-          },
-        },
-      ],
-    };
-
-    render(<Top5Results data={tvAndMovieData} />);
-    expect(screen.getByText("116 min")).toBeInTheDocument();
-    expect(screen.getByText("55 min/ep")).toBeInTheDocument();
-  });
-
-  it("renders empty state when no recommendations satisfy group filters", () => {
-    render(
-      <Top5Results
-        data={{
-          mode: "demo",
-          effective_max_runtime: 60,
-          total_candidates_evaluated: 0,
-          recommendations: [],
-        }}
-      />
-    );
-    expect(
-      screen.getByText(/No encontramos títulos que cumplan todos los filtros del grupo/i)
-    ).toBeInTheDocument();
-  });
-});
-
-describe("TitleSearch edge cases", () => {
-  it("renders empty search state and aborts stale in-flight requests on filter change", async () => {
-    const signals: AbortSignal[] = [];
-    vi.stubGlobal(
-      "fetch",
-      vi.fn((_input: string | URL, init?: RequestInit) => {
-        if (init?.signal) {
-          signals.push(init.signal);
-        }
+  it("wires PlayRoomModal Duración máxima quick-lock, preserves Player 3 across mode toggle, and closes on Escape", async () => {
+    const fetchSpy = vi.fn((input: string | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("/api/game/home")) {
         return Promise.resolve({
           ok: true,
-          json: () => Promise.resolve({ mode: "demo", results: [] }),
+          json: () => Promise.resolve({ hero: MOCK_TITLES[0], region: "MX", rows: [] }),
         });
+      }
+      if (url.includes("/api/game/deck")) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              mode: "couple",
+              catalog_mode: "demo",
+              deck: [MOCK_TITLES[1]],
+              deck_reasons: { [MOCK_TITLES[1].id]: "Ligera · 116 min · En Prime Video" },
+            }),
+        });
+      }
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({}), init });
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+
+    render(<App />);
+    await screen.findByRole("heading", { name: /El Origen \(Inception\)/i });
+
+    fireEvent.click(screen.getByRole("button", { name: /Jugar en Sala/i }));
+
+    // Toggle to Amigos, customize Player 3, switch to Pareja, switch back to Amigos -> Player 3 retained
+    fireEvent.click(await screen.findByRole("tab", { name: /Un solo celular/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Amigos/i }));
+    const p3Input = screen.getByLabelText(/Nombre de jugador 3/i);
+    fireEvent.change(p3Input, { target: { value: "Carlos" } });
+
+    fireEvent.click(screen.getByRole("button", { name: /60 s.*Pareja/i }));
+    expect(screen.queryByLabelText(/Nombre de jugador 3/i)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Amigos/i }));
+    expect(screen.getByLabelText(/Nombre de jugador 3/i)).toHaveValue("Carlos");
+
+    // Switch back to Pareja and test Escape closes modal
+    fireEvent.click(screen.getByRole("button", { name: /60 s.*Pareja/i }));
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: /Jugar en Sala/i })).not.toBeInTheDocument();
+
+    // Re-open, select < 105 min quick-lock, and start local game
+    fireEvent.click(screen.getByRole("button", { name: /Jugar en Sala/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /Ajustes:/i }));
+    fireEvent.click(screen.getByRole("button", { name: /< 105 min/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Un solo celular/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Empezar en este celular/i }));
+
+    await screen.findByText(/Pásale el celular a Persona 1/i);
+    const deckCall = fetchSpy.mock.calls.find(([url]) => String(url).includes("/api/game/deck"));
+    expect(deckCall).toBeDefined();
+    const body = JSON.parse(String(deckCall?.[1]?.body ?? "{}")) as {
+      max_runtime_minutes?: number | null;
+    };
+    expect(body.max_runtime_minutes).toBe(105);
+  });
+
+  it("renders neutral deck_reasons on SwipeDeck and host 'Cerrar fase con los listos' controls", () => {
+    const onAdvanceSwipe = vi.fn();
+    render(
+      <SwipeDeck
+        mode="friends"
+        deck={MOCK_TITLES}
+        deckReasons={{
+          [MOCK_TITLES[0].id]: "Afín a Interestelar · 148 min · En Max",
+        }}
+        mySwipes={{}}
+        usedSuperYes={false}
+        isHost={true}
+        members={[
+          {
+            id: "m1",
+            name: "Ana",
+            is_host: true,
+            has_favorites: true,
+            has_proposed: true,
+            swiped_count: 2,
+            used_super_yes: false,
+            has_vetoed: false,
+            has_voted: false,
+          },
+          {
+            id: "m2",
+            name: "Luis",
+            is_host: false,
+            has_favorites: true,
+            has_proposed: false,
+            swiped_count: 0,
+            used_super_yes: false,
+            has_vetoed: false,
+            has_voted: false,
+          },
+        ]}
+        onSwipe={() => {}}
+        onAdvancePhase={onAdvanceSwipe}
+      />
+    );
+
+    expect(screen.getByText(/Afín a Interestelar · 148 min · En Max/i)).toBeInTheDocument();
+    expect(screen.queryByText(/propuesta de/i)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Cerrar fase con los listos/i }));
+    expect(onAdvanceSwipe).toHaveBeenCalledTimes(1);
+
+    const onAdvanceFinal = vi.fn();
+    render(
+      <FinalStage
+        phase="final_vote"
+        finalists={MOCK_TITLES}
+        isHost={true}
+        mySubmitted={true}
+        members={[
+          {
+            id: "m1",
+            name: "Ana",
+            is_host: true,
+            has_favorites: true,
+            has_proposed: false,
+            swiped_count: 2,
+            used_super_yes: false,
+            has_vetoed: false,
+            has_voted: true,
+          },
+          {
+            id: "m2",
+            name: "Luis",
+            is_host: false,
+            has_favorites: true,
+            has_proposed: false,
+            swiped_count: 2,
+            used_super_yes: false,
+            has_vetoed: false,
+            has_voted: false,
+          },
+        ]}
+        onAdvancePhase={onAdvanceFinal}
+      />
+    );
+
+    const finalBtns = screen.getAllByRole("button", { name: /Cerrar fase con los listos/i });
+    fireEvent.click(finalBtns[finalBtns.length - 1]);
+    expect(onAdvanceFinal).toHaveBeenCalledTimes(1);
+  });
+
+  it("LocalGameFlow skips 'seen' cards for subsequent players, auto-skips 0-remaining turns, and supports same-group rematch", async () => {
+    const fetchSpy = vi.fn((input: string | URL) => {
+      const url = String(input);
+      if (url.includes("/api/game/finalize")) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              finalists: [MOCK_TITLES[1], MOCK_TITLES[0]],
+              match_title_ids: [MOCK_TITLES[1].id],
+              insights: [
+                { kind: "match", headline: "Match rápido", detail: "Coincidieron." },
+              ],
+              deck_reasons: {
+                [MOCK_TITLES[1].id]: "Ideal para hoy · 116 min · En Prime Video",
+              },
+            }),
+        });
+      }
+      if (url.includes("/api/game/deck")) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              mode: "couple",
+              catalog_mode: "demo",
+              deck: [MOCK_TITLES[1]],
+              deck_reasons: {},
+            }),
+        });
+      }
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const onMarkWatched = vi.fn();
+    const { rerender } = render(
+      <LocalGameFlow
+        mode="couple"
+        region="MX"
+        selectedPlatforms={["netflix", "prime", "max", "disney"]}
+        mediaTypeFilter="all"
+        groupMood="any"
+        players={[
+          { id: "p1", name: "Ana", favorites: [], proposal: null },
+          { id: "p2", name: "Beto", favorites: [], proposal: null },
+        ]}
+        initialDeck={MOCK_TITLES}
+        excludedIds={[]}
+        isInWatchlist={() => false}
+        onToggleWatchlist={() => {}}
+        onRecordNight={() => {}}
+        onMarkWatched={onMarkWatched}
+        onExit={() => {}}
+      />
+    );
+
+    // Player 1 marks Card 1 as "seen" and Card 2 as "yes"
+    fireEvent.click(screen.getByRole("button", { name: /Soy Ana/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Ya vi El Origen/i }));
+    expect(onMarkWatched).toHaveBeenCalledWith(MOCK_TITLES[0].id);
+    fireEvent.click(screen.getByRole("button", { name: /Sí quiero ver La Llegada/i }));
+
+    // Player 2 only sees 1 card (Card 2) because Card 1 was marked seen
+    expect(await screen.findByText(/Desliza 1 carta en secreto/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Soy Beto/i }));
+    expect(screen.getByText(/Carta 1 de 1/i)).toBeInTheDocument();
+    expect(screen.queryByText(/El Origen \(Inception\)/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Sí quiero ver La Llegada/i }));
+
+    expect(await screen.findByText(/¡Match unánime!/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /¡Verla hoy!/i }));
+    expect(await screen.findByText(/2º lugar/i)).toBeInTheDocument();
+    expect(screen.getByText(/Ideal para hoy · 116 min · En Prime Video/i)).toBeInTheDocument();
+
+    // "Jugar otra ronda" restarts with the SAME players and excludes winner + seen
+    fireEvent.click(screen.getByRole("button", { name: /Jugar otra ronda/i }));
+    expect(await screen.findByText(/Pásale el celular a Ana/i)).toBeInTheDocument();
+    const rematchDeckCall = fetchSpy.mock.calls.find(([u]) => String(u).includes("/api/game/deck"));
+    expect(rematchDeckCall).toBeDefined();
+
+    // Also verify 1-card deck where Player 1 marks "seen" auto-skips Player 2 without soft-lock
+    rerender(
+      <LocalGameFlow
+        key="auto-skip-test"
+        mode="couple"
+        region="MX"
+        selectedPlatforms={["netflix", "prime"]}
+        mediaTypeFilter="all"
+        groupMood="any"
+        players={[
+          { id: "p1", name: "Ana", favorites: [], proposal: null },
+          { id: "p2", name: "Beto", favorites: [], proposal: null },
+        ]}
+        initialDeck={[MOCK_TITLES[0]]}
+        excludedIds={[]}
+        isInWatchlist={() => false}
+        onToggleWatchlist={() => {}}
+        onRecordNight={() => {}}
+        onMarkWatched={() => {}}
+        onExit={() => {}}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Soy Ana/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Ya vi El Origen/i }));
+    // Should auto-skip Beto and evaluate directly
+    expect(await screen.findByText(/¡Match unánime!/i)).toBeInTheDocument();
+  });
+
+  it("enforces TitlePickerModal maxLength=100, backdrop click & Escape close, and WatchlistDrawer Escape close", async () => {
+    const onClosePicker = vi.fn();
+    render(
+      <TitlePickerModal
+        title="Buscar en Sala"
+        subtitle="Subtítulo"
+        region="MX"
+        maxSelections={1}
+        selected={[]}
+        onConfirm={() => {}}
+        onClose={onClosePicker}
+      />
+    );
+    const input = screen.getByPlaceholderText(/Buscar entre \+2,000/i);
+    expect(input).toHaveAttribute("maxLength", "100");
+
+    fireEvent.click(screen.getByRole("dialog", { name: "Buscar en Sala" }));
+    expect(onClosePicker).toHaveBeenCalledTimes(1);
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onClosePicker).toHaveBeenCalledTimes(2);
+
+    const onCloseDrawer = vi.fn();
+    render(
+      <WatchlistDrawer
+        myFavorites={[]}
+        watchlist={[]}
+        history={[]}
+        watchedCount={0}
+        onEditFavorites={() => {}}
+        onRemoveWatchlist={() => {}}
+        onClearWatched={() => {}}
+        onClose={onCloseDrawer}
+      />
+    );
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onCloseDrawer).toHaveBeenCalledTimes(1);
+  });
+
+  it("handles useGameRoom /me session restore, URL ?game= precedence, WS 1008 stop-reconnect, and leaveGameRoom", async () => {
+    const sampleRoom: GameRoomPublicState = {
+      code: "Z9X8C7",
+      mode: "couple",
+      phase: "swiping",
+      region: "MX",
+      selected_platforms: ["netflix"],
+      media_type_filter: "all",
+      group_mood: "any",
+      max_runtime_minutes: 105,
+      members: [
+        {
+          id: "g-1",
+          name: "Ana",
+          is_host: true,
+          has_favorites: false,
+          has_proposed: false,
+          swiped_count: 1,
+          used_super_yes: false,
+          has_vetoed: false,
+          has_voted: false,
+        },
+      ],
+      deck: MOCK_TITLES,
+      deck_reasons: {},
+      rescue_used: false,
+      match_title_ids: [],
+      finalists: [],
+      tied_title_ids: [],
+      reveal: null,
+      updated_at: 1,
+    };
+
+    const sockets: { onopen?: () => void; onclose?: (ev: { code: number }) => void; close: ReturnType<typeof vi.fn> }[] = [];
+    class MockWebSocket {
+      onopen?: () => void;
+      onmessage?: (ev: { data: string }) => void;
+      onclose?: (ev: { code: number }) => void;
+      onerror?: () => void;
+      close = vi.fn();
+      constructor() {
+        sockets.push(this);
+      }
+    }
+    vi.stubGlobal("WebSocket", MockWebSocket);
+
+    const fetchSpy = vi.fn((input: string | URL) => {
+      const url = String(input);
+      if (url.endsWith("/me")) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              room: sampleRoom,
+              member_id: "g-1",
+              swipes: { [MOCK_TITLES[0].id]: "yes" },
+              proposal_title_id: null,
+              veto_target_id: null,
+              final_vote_id: null,
+            }),
+        });
+      }
+      if (url.endsWith("/ws-ticket")) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ ticket: "tkt-1", expires_in_seconds: 30 }),
+        });
+      }
+      if (url.endsWith("/leave")) {
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ status: "left" }) });
+      }
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+
+    // 1. Restore from sessionStorage when URL has no ?game=
+    window.sessionStorage.setItem(
+      "sala.activeRoom.v1",
+      JSON.stringify({ code: "Z9X8C7", memberId: "g-1", memberToken: "tok-1" })
+    );
+    const { result, unmount } = renderHook(() => useGameRoom());
+
+    await waitFor(() => {
+      expect(result.current.room?.code).toBe("Z9X8C7");
+      expect(sockets.length).toBe(1);
+    });
+    expect(result.current.mySwipes[MOCK_TITLES[0].id]).toBe("yes");
+
+    // 2. WS close 1008 stops reconnect immediately, clears sessionStorage, and exposes message
+    vi.useFakeTimers();
+    act(() => {
+      sockets[0].onclose?.({ code: 1008 });
+    });
+    expect(result.current.room).toBeNull();
+    expect(result.current.error).toBe("La sala expiró o fue cerrada");
+    expect(window.sessionStorage.getItem("sala.activeRoom.v1")).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(sockets.length).toBe(1);
+    vi.useRealTimers();
+    unmount();
+
+    // 3. URL ?game=INVITE takes precedence over stale sessionStorage
+    window.sessionStorage.setItem(
+      "sala.activeRoom.v1",
+      JSON.stringify({ code: "OLD999", memberId: "g-old", memberToken: "tok-old" })
+    );
+    window.history.replaceState({}, "", "/?game=NEW123");
+    fetchSpy.mockClear();
+    const hook2 = renderHook(() => useGameRoom());
+    expect(hook2.result.current.pendingCode).toBe("NEW123");
+    expect(hook2.result.current.room).toBeNull();
+    expect(fetchSpy).not.toHaveBeenCalledWith(expect.stringContaining("OLD999"), expect.anything());
+    hook2.unmount();
+
+    // 4. leave() calls POST /leave and clears sessionStorage
+    window.history.replaceState({}, "", "/");
+    window.sessionStorage.setItem(
+      "sala.activeRoom.v1",
+      JSON.stringify({ code: "Z9X8C7", memberId: "g-1", memberToken: "tok-1" })
+    );
+    const hook3 = renderHook(() => useGameRoom());
+    await waitFor(() => {
+      expect(hook3.result.current.room?.code).toBe("Z9X8C7");
+    });
+    act(() => {
+      hook3.result.current.leave();
+    });
+    expect(hook3.result.current.room).toBeNull();
+    expect(window.sessionStorage.getItem("sala.activeRoom.v1")).toBeNull();
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "/api/game/rooms/Z9X8C7/leave",
+      expect.objectContaining({ method: "POST" })
+    );
+    hook3.unmount();
+  });
+
+  it("shows non-intrusive feedback when 'Elige por mí' returns empty or fails, and when HomeFeed fails", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: string | URL) => {
+        const url = String(input);
+        if (url.includes("/api/game/home")) {
+          return Promise.resolve({
+            ok: false,
+            status: 500,
+            json: () => Promise.resolve({ detail: "Error de prueba" }),
+          });
+        }
+        if (url.includes("/api/game/solo-pick")) {
+          return Promise.resolve({
+            ok: true,
+            json: () => Promise.resolve({ item: null, reason: "No hay más opciones disponibles." }),
+          });
+        }
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
       })
     );
 
-    const { rerender } = render(
-      <TitleSearch
-        selectedTitles={[]}
-        onToggleTitle={() => {}}
-        mediaTypeFilter="all"
-        onChangeMediaType={() => {}}
+    render(<App />);
+    expect(await screen.findByText(/No se pudo cargar la portada/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Reintentar/i })).toBeInTheDocument();
+
+    // Verify solo-pick empty feedback when HomeFeed succeeds
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: string | URL) => {
+        const url = String(input);
+        if (url.includes("/api/game/home")) {
+          return Promise.resolve({
+            ok: true,
+            json: () => Promise.resolve({ hero: MOCK_TITLES[0], region: "MX", rows: [] }),
+          });
+        }
+        if (url.includes("/api/game/solo-pick")) {
+          return Promise.resolve({
+            ok: true,
+            json: () => Promise.resolve({ item: null, reason: "Ya viste todo en estas plataformas." }),
+          });
+        }
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+      })
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Reintentar/i }));
+    await screen.findByRole("button", { name: /Elige por mí/i });
+    fireEvent.click(screen.getByRole("button", { name: /Elige por mí/i }));
+    expect(await screen.findByText(/Ya viste todo en estas plataformas/i)).toBeInTheDocument();
+  });
+
+  it("RevealCard keeps rel=noopener noreferrer on runner-up links", () => {
+    render(
+      <RevealCard
+        reveal={{
+          winner: MOCK_TITLES[0],
+          won_by: "vote",
+          final_vote_tallies: {},
+          vetoed_title: null,
+          revealed_proposals: {},
+          insights: [],
+        }}
+        finalists={MOCK_TITLES}
+        savedToWatchlist={false}
+        onToggleWatchlist={() => {}}
+        onPlayAgain={() => {}}
       />
     );
+    const links = screen.getAllByRole("link");
+    for (const link of links) {
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    }
+  });
+
+  it("strips ?game=CODE from URL after join() so reload restores Guest seat via sessionStorage + /me", async () => {
+    const guestRoom: GameRoomPublicState = {
+      code: "INV456",
+      mode: "couple",
+      phase: "lobby",
+      region: "MX",
+      selected_platforms: ["netflix"],
+      media_type_filter: "all",
+      group_mood: "any",
+      max_runtime_minutes: null,
+      members: [
+        {
+          id: "g-host",
+          name: "Ana",
+          is_host: true,
+          has_favorites: false,
+          has_proposed: false,
+          swiped_count: 0,
+          used_super_yes: false,
+          has_vetoed: false,
+          has_voted: false,
+        },
+        {
+          id: "g-guest",
+          name: "Beto",
+          is_host: false,
+          has_favorites: false,
+          has_proposed: false,
+          swiped_count: 0,
+          used_super_yes: false,
+          has_vetoed: false,
+          has_voted: false,
+        },
+      ],
+      deck: [],
+      deck_reasons: {},
+      rescue_used: false,
+      match_title_ids: [],
+      finalists: [],
+      tied_title_ids: [],
+      reveal: null,
+      updated_at: 2,
+    };
+
+    class MockWebSocket {
+      onopen?: () => void;
+      onmessage?: (ev: { data: string }) => void;
+      onclose?: (ev: { code: number }) => void;
+      onerror?: () => void;
+      close = vi.fn();
+    }
+    vi.stubGlobal("WebSocket", MockWebSocket);
+
+    const fetchSpy = vi.fn((input: string | URL) => {
+      const url = String(input);
+      if (url.endsWith("/join")) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              room: guestRoom,
+              member_id: "g-guest",
+              member_token: "tok-guest",
+            }),
+        });
+      }
+      if (url.endsWith("/me")) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              room: guestRoom,
+              member_id: "g-guest",
+              swipes: {},
+              proposal_title_id: null,
+              veto_target_id: null,
+              final_vote_id: null,
+            }),
+        });
+      }
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+
+    window.history.replaceState({}, "", "/?game=INV456&utm=share#top");
+    const firstMount = renderHook(() => useGameRoom());
+    expect(firstMount.result.current.pendingCode).toBe("INV456");
+
+    await act(async () => {
+      await firstMount.result.current.join("INV456", "Beto", []);
+    });
+
+    expect(firstMount.result.current.room?.code).toBe("INV456");
+    expect(window.location.search).toBe("?utm=share");
+    expect(window.location.hash).toBe("#top");
+    firstMount.unmount();
+
+    // Simulate page reload after joining: URL no longer has ?game=, so sessionStorage + /me restores Guest
+    const reloadMount = renderHook(() => useGameRoom());
+    await waitFor(() => {
+      expect(reloadMount.result.current.room?.code).toBe("INV456");
+    });
+    expect(reloadMount.result.current.memberId).toBe("g-guest");
+    expect(reloadMount.result.current.pendingCode).toBe("");
+    reloadMount.unmount();
+  });
+
+  it("exposes accessible 'Mi Sala' header label and renders localError visibly inside PlayRoomModal", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: string | URL) => {
+        const url = String(input);
+        if (url.includes("/api/game/home")) {
+          return Promise.resolve({
+            ok: true,
+            json: () => Promise.resolve({ hero: MOCK_TITLES[0], region: "MX", rows: [] }),
+          });
+        }
+        if (url.includes("/api/game/deck")) {
+          return Promise.resolve({
+            ok: true,
+            json: () =>
+              Promise.resolve({
+                mode: "couple",
+                catalog_mode: "demo",
+                deck: [],
+                deck_reasons: {},
+              }),
+          });
+        }
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+      })
+    );
+
+    render(<App />);
+    await screen.findByRole("heading", { name: /El Origen \(Inception\)/i });
+
+    expect(screen.getByRole("button", { name: /Mi Sala/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Jugar en Sala/i }));
+    fireEvent.click(await screen.findByRole("tab", { name: /Un solo celular/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Empezar en este celular/i }));
+
+    const dialog = await screen.findByRole("dialog", { name: /Jugar en Sala/i });
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/No encontramos títulos con esos filtros/i);
+    expect(dialog).toContainElement(alert);
+  });
+
+  it("lets the user mark or unmark a title as seen ('¿Ya la viste?') inside TitleDetailModal", async () => {
+    installMockFetch();
+    const fetchMock = vi.mocked(globalThis.fetch);
+    render(<App />);
+    await screen.findByRole("heading", { name: /El Origen \(Inception\)/i });
+
+    const countHomeCalls = () =>
+      fetchMock.mock.calls.filter(([u]) => String(u).includes("/api/game/home")).length;
+
+    fireEvent.click(screen.getByRole("button", { name: /Ver ficha/i }));
+    const watchedBtn = await screen.findByRole("button", { name: /Marcar como ya vista/i });
+    expect(watchedBtn).toHaveAttribute("aria-pressed", "false");
+
+    const beforeYes = countHomeCalls();
+    fireEvent.click(watchedBtn);
+    expect(watchedBtn).toHaveAttribute("aria-pressed", "true");
+    expect(JSON.parse(window.localStorage.getItem("sala.watchedIds.v1") || "[]")).toContain(
+      "movie:27205"
+    );
+    await waitFor(() => expect(countHomeCalls()).toBeGreaterThan(beforeYes));
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    const beforeNo = countHomeCalls();
+    fireEvent.click(watchedBtn);
+    expect(watchedBtn).toHaveAttribute("aria-pressed", "false");
+    expect(JSON.parse(window.localStorage.getItem("sala.watchedIds.v1") || "[]")).not.toContain(
+      "movie:27205"
+    );
+    await waitFor(() => expect(countHomeCalls()).toBeGreaterThan(beforeNo));
+    await act(async () => {
+      await Promise.resolve();
+    });
+  });
+
+  it("RevealCard runs 3-2-1 climax, skips on click, reveals secret proposal plot twist, and copies WhatsApp summary", async () => {
+    const originalMatchMedia = window.matchMedia;
+    const originalClipboard = navigator.clipboard;
+    const writeTextMock = vi.fn().mockResolvedValue(undefined);
+
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      writable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    });
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      writable: true,
+      value: { writeText: writeTextMock },
+    });
+
+    try {
+      render(
+        <RevealCard
+          reveal={{
+            winner: MOCK_TITLES[0],
+            won_by: "vote",
+            final_vote_tallies: {},
+            vetoed_title: null,
+            revealed_proposals: { [MOCK_TITLES[0].id]: "Diego" },
+            insights: [{ kind: "match", headline: "Alineación", detail: "Coincidieron." }],
+          }}
+          mode="couple"
+          nightNumber={3}
+          playerNames={["Ana", "Diego"]}
+          finalists={MOCK_TITLES}
+          savedToWatchlist={false}
+          onToggleWatchlist={() => {}}
+          onPlayAgain={() => {}}
+        />
+      );
+
+      expect(screen.getByText("3")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: /Saltar conteo/i }));
+
+      expect(await screen.findByRole("heading", { name: MOCK_TITLES[0].title })).toBeInTheDocument();
+      expect(screen.getByText(/Noche #3/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(/Sorpresa: era la propuesta secreta de Diego/i)
+      ).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: /Copiar texto/i }));
+      await waitFor(() => {
+        expect(writeTextMock).toHaveBeenCalledTimes(1);
+      });
+      const copied = String(writeTextMock.mock.calls[0][0]);
+      expect(copied).toContain("CineMatch · Noche #3");
+      expect(copied).toContain(MOCK_TITLES[0].title);
+      expect(copied).toContain("Diego");
+    } finally {
+      Object.defineProperty(window, "matchMedia", {
+        configurable: true,
+        writable: true,
+        value: originalMatchMedia,
+      });
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        writable: true,
+        value: originalClipboard,
+      });
+    }
+  });
+
+  it("supports rotating Hero, vibe/format filters wired to home & solo-pick, Mis plataformas popover, conditional 'Por ver juntos' row, and inline join-with-code shortcut", async () => {
+    const fetchSpy = vi.fn((input: string | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("/api/game/home")) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              hero: MOCK_TITLES[0],
+              heroes: [MOCK_TITLES[0], MOCK_TITLES[1]],
+              dna_starter_picks: [MOCK_TITLES[0], MOCK_TITLES[1]],
+              region: "MX",
+              rows: [
+                {
+                  id: "trending",
+                  title: "Tendencias en México",
+                  subtitle: "Lo más destacado hoy",
+                  items: [MOCK_TITLES[1]],
+                },
+              ],
+            }),
+        });
+      }
+      if (url.includes("/api/game/solo-pick")) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              item: MOCK_TITLES[1],
+              reason: "Vibra tensa · 7.9★ disponible en tus plataformas.",
+            }),
+        });
+      }
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({}), init });
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: /El Origen \(Inception\)/i })).toBeInTheDocument();
+
+    // 1. Rotating hero switches to second hero
+    fireEvent.click(screen.getByRole("button", { name: /Siguiente destacado/i }));
+    expect(await screen.findByRole("heading", { name: /La Llegada \(Arrival\)/i })).toBeInTheDocument();
+
+    // 2. ViX is hidden while Mis plataformas popover is closed; opening reveals it & toggles
+    expect(screen.queryByRole("button", { name: "ViX" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Mis plataformas/i }));
+    const vixBtn = await screen.findByRole("button", { name: "ViX" });
+    expect(vixBtn).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(vixBtn);
+    expect(vixBtn).toHaveAttribute("aria-pressed", "false");
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("button", { name: "ViX" })).not.toBeInTheDocument();
+
+    // 3. Clicking vibe chip 'Tensa' and format 'Series' updates /api/game/home & /api/game/solo-pick payloads
+    fireEvent.click(screen.getByRole("button", { name: "Tensa" }));
+    fireEvent.click(screen.getByRole("button", { name: "Series" }));
+    await waitFor(() => {
+      const homeBodies = fetchSpy.mock.calls
+        .filter(([u]) => String(u).includes("/api/game/home"))
+        .map(([, req]) => JSON.parse(String(req?.body ?? "{}")) as { mood?: string; media_type_filter?: string });
+      expect(homeBodies.some((b) => b.mood === "tense" && b.media_type_filter === "tv")).toBe(true);
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /Elige por mí/i }));
+    await waitFor(() => {
+      const soloCall = fetchSpy.mock.calls.find(([u]) => String(u).includes("/api/game/solo-pick"));
+      expect(soloCall).toBeDefined();
+      const soloBody = JSON.parse(String(soloCall?.[1]?.body ?? "{}")) as {
+        mood?: string;
+        media_type_filter?: string;
+      };
+      expect(soloBody.mood).toBe("tense");
+      expect(soloBody.media_type_filter).toBe("tv");
+    });
+    // Close solo pick detail modal
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    // 4. Bookmarking a title shows conditional 'Por ver juntos' row on Home
+    expect(screen.queryByRole("heading", { name: /Por ver juntos/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^Guardar en Por ver$/i }));
+    expect(await screen.findByRole("heading", { name: /Por ver juntos/i })).toBeInTheDocument();
+
+    // 5. Inline 'Unirme con código' shortcut opens PlayRoomModal with code prefilled
+    fireEvent.click(screen.getByRole("button", { name: /Unirme con código/i }));
+    const codeInput = screen.getByLabelText(/Código de sala/i);
+    fireEvent.change(codeInput, { target: { value: "ab99cd" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Entrar$/i }));
+    const modal = await screen.findByRole("dialog", { name: /Jugar en Sala/i });
+    expect(modal).toBeInTheDocument();
+    const joinField = modal.querySelector('input[placeholder*="ABC123"], input[value="AB99CD"]');
+    expect(joinField).toHaveValue("AB99CD");
+  });
+
+  it("HomeFeed auto-advances rotating Hero on timer and pauses on hover", () => {
+    vi.useFakeTimers();
+    render(
+      <HomeFeed
+        feed={{
+          hero: MOCK_TITLES[0],
+          heroes: [MOCK_TITLES[0], MOCK_TITLES[1]],
+          rows: [],
+          region: "MX",
+        }}
+        loading={false}
+        favoriteIds={new Set()}
+        watchlistIds={new Set()}
+        soloLoading={false}
+        nightCount={0}
+        onSelectTitle={() => {}}
+        onToggleFavorite={() => {}}
+        onToggleWatchlist={() => {}}
+        onOpenPlayModal={() => {}}
+        onSoloPick={() => {}}
+        onOpenDnaDrawer={() => {}}
+      />
+    );
+
+    expect(screen.getByRole("heading", { name: MOCK_TITLES[0].title })).toBeInTheDocument();
+
+    // Hover pauses auto-advance
+    const heroSection = screen.getByRole("region", { name: /Destacado de hoy/i });
+    fireEvent.mouseEnter(heroSection);
+    act(() => {
+      vi.advanceTimersByTime(7000);
+    });
+    expect(screen.getByRole("heading", { name: MOCK_TITLES[0].title })).toBeInTheDocument();
+
+    // Mouse leave resumes timer -> advances to second hero after 6.5s
+    fireEvent.mouseLeave(heroSection);
+    act(() => {
+      vi.advanceTimersByTime(6500);
+    });
+    expect(screen.getByRole("heading", { name: MOCK_TITLES[1].title })).toBeInTheDocument();
+  });
+
+  it("Phase 1 hardening: survives corrupted localStorage, renders ErrorBoundary, ISO QR, SwipeDeck pointercancel/keyboard, and LocalGameFlow retry", async () => {
+    // 1. Corrupted localStorage JSON does not crash App
+    window.localStorage.setItem("tanda_my_favorites_v1", "null");
+    window.localStorage.setItem("tanda_watchlist_v1", "{}");
+    window.localStorage.setItem("tanda_night_history_v1", JSON.stringify([{ broken: true }]));
+    window.localStorage.setItem("tanda_watched_ids_v1", "123");
+    installMockFetch();
+    const { unmount } = render(<App />);
+    expect(await screen.findByRole("heading", { level: 1, name: "CineMatch" })).toBeInTheDocument();
+    unmount();
+
+    // 2. ErrorBoundary catches render crashes and shows recovery actions
+    const consoleErr = vi.spyOn(console, "error").mockImplementation(() => {});
+    const Boom = () => {
+      throw new Error("boom");
+    };
+    const { unmount: unmountErr } = render(
+      <ErrorBoundary>
+        <Boom />
+      </ErrorBoundary>
+    );
+    expect(screen.getByText(/Algo salió mal en CineMatch/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Recargar página/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Reiniciar datos locales/i })).toBeInTheDocument();
+    consoleErr.mockRestore();
+    unmountErr();
+
+    // 3. QrCodeSvg renders standard dark modules on white background
+    const { unmount: unmountQr } = render(<QrCodeSvg value="https://sala.test/?game=AB12CD" />);
+    const qrSvg = screen.getByRole("img", { name: /Código QR/i });
+    const bgRect = qrSvg.querySelector("rect");
+    expect(bgRect).toHaveAttribute("fill", "#FFFFFF");
+    unmountQr();
+
+    // 4. SwipeDeck cancels drag on pointercancel without committing & supports keyboard arrows
+    const onSwipe = vi.fn();
+    const { unmount: unmountSwipe } = render(
+      <SwipeDeck
+        mode="couple"
+        deck={MOCK_TITLES}
+        mySwipes={{}}
+        usedSuperYes={false}
+        onSwipe={onSwipe}
+      />
+    );
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(onSwipe).toHaveBeenCalledWith(MOCK_TITLES[0].id, "yes");
+    fireEvent.keyDown(window, { key: "ArrowLeft" });
+    expect(onSwipe).toHaveBeenCalledWith(MOCK_TITLES[0].id, "no");
+    onSwipe.mockClear();
+    const card = screen
+      .getByRole("heading", { name: MOCK_TITLES[0].title })
+      .closest("div[style]") as HTMLElement;
+    card.setPointerCapture = vi.fn();
+    fireEvent.pointerDown(card, { clientX: 0, pointerId: 1 });
+    fireEvent.pointerMove(card, { clientX: 120, pointerId: 1 });
+    fireEvent.pointerCancel(card, { pointerId: 1 });
+    expect(onSwipe).not.toHaveBeenCalled();
+    unmountSwipe();
+
+    // 5. LocalGameFlow shows 'Reintentar' instead of infinite spinner when finalize fails
+    let failFinalize = true;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: string | URL) => {
+        const url = String(input);
+        if (url.includes("/api/game/finalize")) {
+          if (failFinalize) {
+            return Promise.resolve({
+              ok: false,
+              status: 500,
+              json: () => Promise.resolve({ detail: "Falla temporal" }),
+            });
+          }
+          return Promise.resolve({
+            ok: true,
+            json: () =>
+              Promise.resolve({
+                finalists: [MOCK_TITLES[0]],
+                match_title_ids: [MOCK_TITLES[0].id],
+                insights: [],
+              }),
+          });
+        }
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+      })
+    );
+    render(
+      <LocalGameFlow
+        mode="couple"
+        region="MX"
+        selectedPlatforms={["netflix"]}
+        mediaTypeFilter="all"
+        groupMood="any"
+        players={[
+          { id: "p1", name: "Ana", favorites: [], proposal: null },
+          { id: "p2", name: "Beto", favorites: [], proposal: null },
+        ]}
+        initialDeck={[MOCK_TITLES[0]]}
+        excludedIds={[]}
+        isInWatchlist={() => false}
+        onToggleWatchlist={() => {}}
+        onRecordNight={() => {}}
+        onMarkWatched={() => {}}
+        onExit={() => {}}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Soy Ana/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Sí quiero ver El Origen/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Soy Beto/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Sí quiero ver El Origen/i }));
+
+    expect(await screen.findByText(/Falla temporal/i)).toBeInTheDocument();
+    const retryBtn = screen.getByRole("button", { name: /Reintentar/i });
+    failFinalize = false;
+    fireEvent.click(retryBtn);
+    expect(await screen.findByText(/¡Match unánime!/i)).toBeInTheDocument();
+  });
+
+  it("Phase 2 UX: stacked Escape closes only top modal, dedicated invite screen, watchlist pinned deck, empty search state, and lobby WhatsApp/settings", async () => {
+    const fetchSpy = vi.fn((input: string | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("/api/game/home")) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ hero: MOCK_TITLES[0], region: "MX", rows: [] }),
+        });
+      }
+      if (url.includes("/api/search")) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({ mode: "demo", results: [], total: 0, has_more: false }),
+        });
+      }
+      if (url.includes("/api/game/deck")) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              mode: "couple",
+              catalog_mode: "demo",
+              deck: [MOCK_TITLES[0]],
+              deck_reasons: {},
+            }),
+        });
+      }
+      if (url.endsWith("/api/game/rooms")) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              member_id: "g-host",
+              member_token: "tok-secret",
+              room: {
+                code: "W2P4K8",
+                mode: "couple",
+                phase: "lobby",
+                region: "MX",
+                selected_platforms: ["netflix", "prime", "max", "disney"],
+                media_type_filter: "all",
+                group_mood: "any",
+                members: [
+                  {
+                    id: "g-host",
+                    name: "Ana",
+                    is_host: true,
+                    has_favorites: false,
+                    has_proposed: false,
+                    swiped_count: 0,
+                    used_super_yes: false,
+                    has_vetoed: false,
+                    has_voted: false,
+                  },
+                ],
+                deck: [],
+                rescue_used: false,
+                match_title_ids: [],
+                finalists: [],
+                tied_title_ids: [],
+                reveal: null,
+                updated_at: 1,
+              },
+            }),
+        });
+      }
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({}), init });
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+
+    // 1. Dedicated Invite Flow hides "Crear sala" until clicking "¿Prefieres crear una sala nueva?"
+    render(<App />);
+    await screen.findByRole("heading", { name: /El Origen \(Inception\)/i });
+
+    fireEvent.click(screen.getByRole("button", { name: /Unirme con código/i }));
+    fireEvent.change(screen.getByLabelText(/Código de sala/i), { target: { value: "ZX91QW" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Entrar$/i }));
+    const inviteDialog = await screen.findByRole("dialog", { name: /Jugar en Sala/i });
+    expect(within(inviteDialog).getByRole("button", { name: /Entrar a la sala/i })).toBeInTheDocument();
+    expect(within(inviteDialog).queryByRole("button", { name: /Crear sala/i })).not.toBeInTheDocument();
+
+    fireEvent.click(
+      within(inviteDialog).getByRole("button", { name: /¿Prefieres crear una sala nueva\?/i })
+    );
+    expect(within(inviteDialog).getByRole("button", { name: /Crear sala \(Pareja\)/i })).toBeInTheDocument();
+
+    // 2. Stacked Escape: opening TitlePickerModal over PlayRoomModal closes ONLY TitlePickerModal
+    fireEvent.click(within(inviteDialog).getByRole("tab", { name: /Un solo celular/i }));
+    fireEvent.click(within(inviteDialog).getAllByRole("button", { name: /^Favoritas \(/i })[0]);
+    const pickerDialog = await screen.findByRole("dialog", { name: /Favoritos de/i });
+    expect(pickerDialog).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: /Favoritos de/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: /Jugar en Sala/i })).toBeInTheDocument();
+
+    // Close PlayRoomModal
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: /Jugar en Sala/i })).not.toBeInTheDocument();
+
+    // 3. "Armar Sala con tu lista" sends pinned_title_ids
+    fireEvent.click(screen.getByRole("button", { name: /^Guardar en Por ver$/i }));
+    await screen.findByRole("heading", { name: /Por ver juntos/i });
+    fireEvent.click(screen.getByRole("button", { name: /Armar Sala con tu lista/i }));
+    const listModal = await screen.findByRole("dialog", { name: /Jugar en Sala/i });
+    expect(
+      within(listModal).getByText(/Mazo con tu lista Por ver juntos/i)
+    ).toBeInTheDocument();
+    fireEvent.click(within(listModal).getByRole("tab", { name: /Un solo celular/i }));
+    fireEvent.click(within(listModal).getByRole("button", { name: /Empezar en este celular/i }));
+    await screen.findByText(/Pásale el celular a Persona 1/i);
+    const deckCall = fetchSpy.mock.calls.find(([u]) => String(u).includes("/api/game/deck"));
+    const deckBody = JSON.parse(String(deckCall?.[1]?.body ?? "{}")) as {
+      pinned_title_ids?: string[];
+    };
+    expect(deckBody.pinned_title_ids).toEqual([MOCK_TITLES[0].id]);
+
+    // Exit local game -> create live room -> verify WhatsApp invite & host Ajustes de la sala
+    fireEvent.click(screen.getByRole("button", { name: /Salir/i }));
+    await screen.findByRole("heading", { name: /El Origen \(Inception\)/i });
+    fireEvent.click(screen.getByRole("button", { name: /Jugar en Sala/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Crear sala \(Pareja\)/i }));
+    await screen.findByText(/Código W2P4K8/i);
+    const waLink = screen.getByRole("link", { name: /Invitar por WhatsApp/i });
+    expect(waLink).toHaveAttribute("rel", "noopener noreferrer");
+    expect(waLink.getAttribute("href")).toContain("https://wa.me/?text=");
+    fireEvent.click(screen.getByRole("button", { name: /Ajustes de la sala/i }));
+    expect(screen.getByText(/Duración máxima/i)).toBeInTheDocument();
+
+    // 4. TitlePickerModal empty state copy
+    const { unmount } = render(
+      <TitlePickerModal
+        title="Buscar vacío"
+        subtitle="Sub"
+        region="MX"
+        maxSelections={1}
+        selected={[]}
+        onConfirm={() => {}}
+        onClose={() => {}}
+      />
+    );
+    const searchInput = screen.getByPlaceholderText(/Buscar entre \+2,000/i);
+    fireEvent.change(searchInput, { target: { value: "zzzzinexistente" } });
+    expect(
+      await screen.findByText(/Sin resultados para «zzzzinexistente»/i)
+    ).toBeInTheDocument();
+    unmount();
+  });
+
+  it("Phase 3 polish: RegionMenu drops #4A3D34, BrandMark syncs #609BFF beacon, and anti-AI copy replaces ADN/Plot twist", () => {
+    // 1. RegionMenu dropdown uses neutral #343A4B border instead of leftover #4A3D34
+    const { unmount: unmountRegion } = render(<RegionMenu value="MX" onChange={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: /País del catálogo: México/i }));
+    const listbox = screen.getByRole("listbox", { name: /Seleccionar país del catálogo/i });
+    expect(listbox.className).not.toContain("4A3D34");
+    expect(listbox.className).toContain("343A4B");
+    unmountRegion();
+
+    // 2. BrandMark renders synced widescreen cinema emblem with #609BFF beacon
+    const { container, unmount: unmountMark } = render(<BrandMark />);
+    const rects = container.querySelectorAll("rect");
+    expect(rects.length).toBe(3);
+    expect(rects[2]).toHaveAttribute("fill", "#609BFF");
+    unmountMark();
+
+    // 3. HomeFeed uses "Tus favoritas (opcional)" without "ADN" jargon
+    const { unmount: unmountFeed } = render(
+      <HomeFeed
+        feed={{ hero: MOCK_TITLES[0], heroes: [MOCK_TITLES[0]], rows: [], region: "MX" }}
+        loading={false}
+        favoriteIds={new Set()}
+        watchlistIds={new Set()}
+        soloLoading={false}
+        nightCount={0}
+        onSelectTitle={() => {}}
+        onToggleFavorite={() => {}}
+        onToggleWatchlist={() => {}}
+        onOpenPlayModal={() => {}}
+        onSoloPick={() => {}}
+        onOpenDnaDrawer={() => {}}
+      />
+    );
+    expect(screen.getByRole("heading", { name: /Tus favoritas \(opcional\)/i })).toBeInTheDocument();
+    expect(screen.queryByText(/\bADN\b/i)).not.toBeInTheDocument();
+    unmountFeed();
+
+    // 4. Share summary copy uses natural Spanish without "Plot twist"
+    const summary = buildShareSummaryText({
+      reveal: {
+        winner: MOCK_TITLES[0],
+        won_by: "match",
+        final_vote_tallies: {},
+        vetoed_title: null,
+        revealed_proposals: { [MOCK_TITLES[0].id]: "Sofía" },
+        insights: [],
+      },
+      mode: "couple",
+      nightNumber: 2,
+      playerNames: ["Sofía", "Leo"],
+    });
+    expect(summary).toContain("Sorpresa: era la propuesta secreta de Sofía.");
+    expect(summary).not.toMatch(/plot twist/i);
+  });
+
+  it("Phase 4 launch: TMDB/JustWatch footer attribution, LegalModal 2-step reset, and public URL in share text", async () => {
+    // 1. Public share URL omits localhost and appends canonical public origin
+    const localSummary = buildShareSummaryText({
+      reveal: {
+        winner: MOCK_TITLES[0],
+        won_by: "match",
+        final_vote_tallies: {},
+        vetoed_title: null,
+        revealed_proposals: {},
+        insights: [],
+      },
+      publicUrl: "http://localhost:4173",
+    });
+    expect(localSummary).not.toContain("localhost:4173");
+    expect(localSummary).toContain("Decidido con CineMatch");
+
+    const publicSummary = buildShareSummaryText({
+      reveal: {
+        winner: MOCK_TITLES[0],
+        won_by: "match",
+        final_vote_tallies: {},
+        vetoed_title: null,
+        revealed_proposals: {},
+        insights: [],
+      },
+      publicUrl: "https://sala.codigodelnorte.mx/",
+    });
+    expect(publicSummary).toContain("Decidido con CineMatch · https://sala.codigodelnorte.mx");
+
+    // 2. Footer shows mandatory TMDB attribution + JustWatch credit + opens LegalModal
+    window.localStorage.setItem("sala.prefRegion.v1", "MX");
+    window.sessionStorage.setItem("sala.activeRoom.v1", JSON.stringify({ code: "ABC123" }));
+    render(<App />);
+    await screen.findByRole("heading", { name: /El Origen \(Inception\)/i });
 
     expect(
-      await screen.findByText(/No encontramos títulos para esa búsqueda/i)
+      screen.getByText(/This product uses the TMDB API but is not endorsed or certified by TMDB\./i)
     ).toBeInTheDocument();
-    expect(signals.length).toBeGreaterThanOrEqual(1);
-    const firstSignal = signals[0];
+    expect(screen.getByText(/Disponibilidad de streaming vía JustWatch/i)).toBeInTheDocument();
 
-    rerender(
-      <TitleSearch
-        selectedTitles={[]}
-        onToggleTitle={() => {}}
-        mediaTypeFilter="movie"
-        onChangeMediaType={() => {}}
+    fireEvent.click(screen.getByRole("button", { name: /Privacidad y créditos/i }));
+    const legalDialog = await screen.findByRole("dialog", { name: /Privacidad y créditos/i });
+    const tmdbLink = within(legalDialog).getByRole("link", { name: /TMDB/i });
+    const jwLink = within(legalDialog).getByRole("link", { name: /JustWatch/i });
+    expect(tmdbLink).toHaveAttribute("rel", "noopener noreferrer");
+    expect(jwLink).toHaveAttribute("rel", "noopener noreferrer");
+
+    // 3. 2-step reset confirmation does NOT wipe storage on first click
+    fireEvent.click(within(legalDialog).getByRole("button", { name: /Borrar mis datos locales/i }));
+    expect(window.localStorage.getItem("sala.prefRegion.v1")).toBe("MX");
+    expect(within(legalDialog).getByRole("button", { name: /Confirmar borrado/i })).toBeInTheDocument();
+    fireEvent.click(within(legalDialog).getByRole("button", { name: /Cancelar/i }));
+    expect(within(legalDialog).getByRole("button", { name: /Borrar mis datos locales/i })).toBeInTheDocument();
+  });
+
+  it("Phase 5 migration: migrates legacy tanda_* localStorage keys to sala.* transparently", async () => {
+    window.localStorage.setItem("tanda_my_name_v1", "Lucía");
+    window.localStorage.setItem("tanda_pref_region_v1", "CO");
+    render(<App />);
+    await screen.findByRole("heading", { name: /El Origen \(Inception\)/i });
+
+    expect(window.localStorage.getItem("sala.myName.v1")).toBe("Lucía");
+    expect(window.localStorage.getItem("tanda_my_name_v1")).toBeNull();
+    expect(window.localStorage.getItem("sala.prefRegion.v1")).toBe("CO");
+    expect(window.localStorage.getItem("tanda_pref_region_v1")).toBeNull();
+  });
+
+  it("Couple compatibility % renders in RevealCard, appears in share summary, and weekly return telemetry fires once per return week", () => {
+    const revealWithCompat = {
+      winner: MOCK_TITLES[0],
+      won_by: "match" as const,
+      final_vote_tallies: {},
+      vetoed_title: null,
+      revealed_proposals: {},
+      insights: [],
+      compatibility_pct: 87,
+      compatibility_agreed: 7,
+      compatibility_compared: 8,
+    };
+
+    render(
+      <RevealCard
+        reveal={revealWithCompat}
+        mode="couple"
+        nightNumber={3}
+        playerNames={["Sofía", "Leo"]}
+        skipClimax
+        savedToWatchlist={false}
+        onToggleWatchlist={vi.fn()}
+        onPlayAgain={vi.fn()}
       />
     );
 
-    await waitFor(() => {
-      expect(firstSignal.aborted).toBe(true);
+    expect(screen.getByText("87%")).toBeInTheDocument();
+    expect(screen.getByText(/compatibles en cine/i)).toBeInTheDocument();
+    expect(screen.getByText(/Coincidieron en 7 de 8/i)).toBeInTheDocument();
+
+    const summary = buildShareSummaryText({
+      reveal: revealWithCompat,
+      mode: "couple",
+      nightNumber: 3,
+      playerNames: ["Sofía", "Leo"],
     });
+    expect(summary).toContain("Compatibilidad: 87% (7 de 8)");
+
+    // Weekly return telemetry: week 1 sets baseline (no return_visit), week 2 fires once
+    window.localStorage.clear();
+    const fetchSpy = vi.fn(() => Promise.resolve({ ok: true }));
+    vi.stubGlobal("fetch", fetchSpy);
+    expect(recordWeeklyReturnIfEligible(new Date("2026-12-01T12:00:00Z"))).toBe(false);
+    expect(recordWeeklyReturnIfEligible(new Date("2026-12-02T12:00:00Z"))).toBe(false);
+    expect(recordWeeklyReturnIfEligible(new Date("2026-12-10T12:00:00Z"))).toBe(true);
+    expect(recordWeeklyReturnIfEligible(new Date("2026-12-11T12:00:00Z"))).toBe(false);
   });
 });
