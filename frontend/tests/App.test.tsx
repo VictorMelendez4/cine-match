@@ -188,7 +188,7 @@ describe("Sala Cinematic Home & Game App", () => {
 
   it("renders cinematic Home with Hero, Trending row, and no filter dump on landing", async () => {
     render(<App />);
-    expect(screen.getByRole("heading", { level: 1, name: "CineMatch" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Kinori" })).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: /El Origen \(Inception\)/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /Tendencias en México/i })).toBeInTheDocument();
     // Platforms & vibes are hidden inside the Play modal, NOT dumped on landing
@@ -1102,7 +1102,7 @@ describe("Milestone 3 regressions: Differentiation, LocalGameFlow, Modals & useG
         expect(writeTextMock).toHaveBeenCalledTimes(1);
       });
       const copied = String(writeTextMock.mock.calls[0][0]);
-      expect(copied).toContain("CineMatch · Noche #3");
+      expect(copied).toContain("Kinori · Noche #3");
       expect(copied).toContain(MOCK_TITLES[0].title);
       expect(copied).toContain("Diego");
     } finally {
@@ -1263,7 +1263,7 @@ describe("Milestone 3 regressions: Differentiation, LocalGameFlow, Modals & useG
     window.localStorage.setItem("tanda_watched_ids_v1", "123");
     installMockFetch();
     const { unmount } = render(<App />);
-    expect(await screen.findByRole("heading", { level: 1, name: "CineMatch" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Kinori" })).toBeInTheDocument();
     unmount();
 
     // 2. ErrorBoundary catches render crashes and shows recovery actions
@@ -1276,7 +1276,7 @@ describe("Milestone 3 regressions: Differentiation, LocalGameFlow, Modals & useG
         <Boom />
       </ErrorBoundary>
     );
-    expect(screen.getByText(/Algo salió mal en CineMatch/i)).toBeInTheDocument();
+    expect(screen.getByText(/Algo salió mal en Kinori/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Recargar página/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Reiniciar datos locales/i })).toBeInTheDocument();
     consoleErr.mockRestore();
@@ -1593,7 +1593,7 @@ describe("Milestone 3 regressions: Differentiation, LocalGameFlow, Modals & useG
       publicUrl: "http://localhost:4173",
     });
     expect(localSummary).not.toContain("localhost:4173");
-    expect(localSummary).toContain("Decidido con CineMatch");
+    expect(localSummary).toContain("Decidido con Kinori");
 
     const publicSummary = buildShareSummaryText({
       reveal: {
@@ -1606,7 +1606,7 @@ describe("Milestone 3 regressions: Differentiation, LocalGameFlow, Modals & useG
       },
       publicUrl: "https://sala.codigodelnorte.mx/",
     });
-    expect(publicSummary).toContain("Decidido con CineMatch · https://sala.codigodelnorte.mx");
+    expect(publicSummary).toContain("Decidido con Kinori · https://sala.codigodelnorte.mx");
 
     // 2. Footer shows mandatory TMDB attribution + JustWatch credit + opens LegalModal
     window.localStorage.setItem("sala.prefRegion.v1", "MX");

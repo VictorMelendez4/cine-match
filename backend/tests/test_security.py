@@ -57,7 +57,7 @@ def _reset_rate_limiter() -> None:
 
 
 def test_app_metadata_and_docs_disabled_by_default() -> None:
-    assert app_main.app.title == "CineMatch API"
+    assert app_main.app.title == "Kinori API"
     assert app_main.app.debug is False
     for doc_path in ("/docs", "/redoc", "/openapi.json"):
         resp = client.get(doc_path)

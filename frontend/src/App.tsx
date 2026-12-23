@@ -564,7 +564,7 @@ export default function App() {
                 translate="no"
                 className="font-editorial text-xl leading-none font-extrabold tracking-[-0.03em] text-[#FFFFFF] sm:text-[1.4rem]"
               >
-                CineMatch
+                Kinori
               </h1>
               <span className="hidden h-4 w-px bg-[#222631] sm:inline-block" aria-hidden="true" />
               <RegionMenu
@@ -1245,7 +1245,7 @@ export default function App() {
           <TitlePickerModal
             title={
               pickerState.kind === "browse_search"
-                ? "Buscar en CineMatch"
+                ? "Buscar en Kinori"
                 : pickerState.kind === "my_favorites"
                   ? "Tus favoritas"
                   : pickerState.kind === "local_favorites"

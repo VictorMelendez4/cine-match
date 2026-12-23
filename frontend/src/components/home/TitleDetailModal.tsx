@@ -232,7 +232,7 @@ export function TitleDetailModal({
               )}
             </div>
 
-            {/* Watch actions + CineMatch signature CTA */}
+            {/* Watch actions + Kinori signature CTA */}
             <div className="space-y-3 border-t border-[#222631] pt-4">
               <div className="flex flex-wrap items-center gap-2.5">
                 {primaryPlatform && (

@@ -1,6 +1,6 @@
-# Fly.io deployment config for CineMatch (unified Docker SPA + FastAPI + WebSockets)
+# Fly.io deployment config for Kinori (unified Docker SPA + FastAPI + WebSockets)
 # Docs: https://fly.io/docs/reference/configuration/
-app = "cinematch"
+app = "kinori"
 primary_region = "qro"
 
 [build]

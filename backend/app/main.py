@@ -69,7 +69,7 @@ def _resolve_static_root() -> Path | None:
 _static_root = _resolve_static_root()
 
 app = FastAPI(
-    title="CineMatch API",
+    title="Kinori API",
     description="Group movie & series recommender adapted to regional streaming platforms.",
     version="0.2.0",
     debug=settings.debug,
