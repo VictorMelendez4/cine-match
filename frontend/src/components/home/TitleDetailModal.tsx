@@ -34,6 +34,35 @@ interface TitleDetailModalProps {
   onClose: () => void;
 }
 
+const GENRE_MOOD_FALLBACK: Array<{ match: RegExp; mood: MoodId }> = [
+  { match: /comedia|animación|familia|música|romance/i, mood: "light" },
+  { match: /suspense|thriller|terror|crimen|misterio/i, mood: "tense" },
+  { match: /ciencia ficción|documental|drama|historia/i, mood: "thoughtful" },
+  { match: /acción|aventura|fantasía|bélica/i, mood: "epic" },
+];
+
+function deriveVibeLabels(item: TitleItem): string[] {
+  const fromTags = (item.mood_tags ?? [])
+    .filter((tag): tag is MoodId => tag !== "any" && tag in MOOD_LABELS)
+    .slice(0, 3);
+  if (fromTags.length > 0) {
+    return fromTags.map((tag) => MOOD_LABELS[tag]);
+  }
+
+  const derived: MoodId[] = [];
+  const genreText = item.genres.join(" ");
+  for (const rule of GENRE_MOOD_FALLBACK) {
+    if (rule.match.test(genreText) && !derived.includes(rule.mood)) {
+      derived.push(rule.mood);
+    }
+    if (derived.length >= 2) break;
+  }
+  if (item.year > 0 && item.year <= 2008 && derived.length < 3 && !derived.includes("nostalgic")) {
+    derived.push("nostalgic");
+  }
+  return derived.map((tag) => MOOD_LABELS[tag]);
+}
+
 export function TitleDetailModal({
   item,
   isFavorite,
@@ -53,10 +82,7 @@ export function TitleDetailModal({
 
   const primaryPlatform = item.platforms_mx[0] ?? null;
   const secondaryPlatforms = item.platforms_mx.slice(1);
-  const vibeLabels = (item.mood_tags ?? [])
-    .filter((tag): tag is MoodId => tag !== "any" && tag in MOOD_LABELS)
-    .slice(0, 3)
-    .map((tag) => MOOD_LABELS[tag]);
+  const vibeLabels = deriveVibeLabels(item);
 
   return (
     <div
