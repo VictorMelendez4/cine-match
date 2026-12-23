@@ -19,7 +19,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     if (import.meta.env.DEV) {
-      console.error("CineMatch ErrorBoundary caught error:", error, info.componentStack);
+      console.error("Kinori ErrorBoundary caught error:", error, info.componentStack);
     }
   }
 
@@ -52,7 +52,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         <main className="flex min-h-dvh items-center justify-center bg-[#050507] px-4 text-[#FFFFFF]">
           <section className="w-full max-w-md space-y-5 rounded-2xl border border-[#222631] bg-[#0E1015] p-6 text-center sm:p-8">
             <h1 className="font-editorial text-2xl font-bold text-[#FFFFFF]">
-              Algo salió mal en CineMatch
+              Algo salió mal en Kinori
             </h1>
             <p className="text-sm leading-relaxed text-[#B4BCCB]">
               No pudimos mostrar la pantalla. Puedes recargar la página o reiniciar tus datos

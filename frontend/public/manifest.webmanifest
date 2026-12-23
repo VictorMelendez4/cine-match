@@ -1,6 +1,6 @@
 {
-  "name": "CineMatch · Decide qué ver",
-  "short_name": "CineMatch",
+  "name": "Kinori · Decide qué ver",
+  "short_name": "Kinori",
   "description": "El juego corto para decidir qué película o serie ver juntos según sus gustos.",
   "start_url": "/",
   "display": "standalone",

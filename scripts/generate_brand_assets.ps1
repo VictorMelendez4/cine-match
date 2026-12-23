@@ -110,7 +110,7 @@ function New-OgImage {
   Draw-BrandMark -G $g -X 104 -Y 106 -Size 60
   $wordFont = New-Object System.Drawing.Font "Segoe UI", 34, ([System.Drawing.FontStyle]::Bold)
   $inkBrush = New-Object System.Drawing.SolidBrush $ink
-  $g.DrawString("CineMatch", $wordFont, $inkBrush, 180, 108)
+  $g.DrawString("Kinori", $wordFont, $inkBrush, 180, 108)
 
   # Pill tag
   $tagFont = New-Object System.Drawing.Font "Segoe UI", 13, ([System.Drawing.FontStyle]::Bold)

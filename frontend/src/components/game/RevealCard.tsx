@@ -80,6 +80,13 @@ export function RevealCard({
   const [sharing, setSharing] = useState(false);
 
   useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    }
+  }, []);
+
+  useEffect(() => {
     if (countdown === null) return undefined;
     const timer = window.setTimeout(() => {
       setCountdown((prev) => (prev !== null && prev > 1 ? prev - 1 : null));

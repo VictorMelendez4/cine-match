@@ -1,6 +1,6 @@
-# Guía de lanzamiento de CineMatch
+# Guía de lanzamiento de Kinori
 
-Resumen operativo para publicar **CineMatch** en producción manteniendo cumplimiento legal, privacidad sin cookies, rendimiento bajo y validación medible en 30 días.
+Resumen operativo para publicar **Kinori** en producción manteniendo cumplimiento legal, privacidad sin cookies, rendimiento bajo y validación medible en 30 días.
 
 ---
 
@@ -66,14 +66,14 @@ fly auth login
 fly launch --copy-config --no-deploy
 fly secrets set `
   TMDB_API_KEY="TU_LLAVE_TMDB" `
-  CORS_ORIGINS="https://cinematch.codigodelnorte.mx" `
+  CORS_ORIGINS="https://kinori.codigodelnorte.mx" `
   TELEMETRY_ADMIN_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
 
 # 2. Despliega el contenedor unificado (Frontend + Backend + WebSockets)
-fly deploy --build-arg VITE_PUBLIC_URL="https://cinematch.codigodelnorte.mx"
+fly deploy --build-arg VITE_PUBLIC_URL="https://kinori.codigodelnorte.mx"
 
 # 3. Conecta tu dominio propio con certificado TLS automático
-fly certs create cinematch.codigodelnorte.mx
+fly certs create kinori.codigodelnorte.mx
 ```
 
 ### Opción B: Render Blueprint (sin CLI)
@@ -82,13 +82,13 @@ fly certs create cinematch.codigodelnorte.mx
 3. Rellena `TMDB_API_KEY`, `CORS_ORIGINS` y `VITE_PUBLIC_URL` con tu dominio HTTPS y haz clic en **Apply**.
 
 ### Consultar los 4 KPIs de validación (sin cookies ni datos personales)
-CineMatch registra automáticamente en SQLite local (`backend/app/data/telemetry.db`) los 4 eventos anónimos (`game_started`, `game_completed`, `share_triggered`, `return_visit`) y también los reenvía a `window.plausible` / `window.umami` si agregas su script.
+Kinori registra automáticamente en SQLite local (`backend/app/data/telemetry.db`) los 4 eventos anónimos (`game_started`, `game_completed`, `share_triggered`, `return_visit`) y también los reenvía a `window.plausible` / `window.umami` si agregas su script.
 
 Para consultar el resumen de los últimos 30 días:
 
 ```powershell
 curl.exe -s -H "X-Telemetry-Token: TU_TELEMETRY_ADMIN_TOKEN" `
-  "https://cinematch.codigodelnorte.mx/api/game/telemetry/summary?days=30"
+  "https://kinori.codigodelnorte.mx/api/game/telemetry/summary?days=30"
 ```
 
 > Si `TELEMETRY_ADMIN_TOKEN` está vacío, el endpoint devuelve `404` por defecto para no exponer métricas internas.

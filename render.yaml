@@ -1,8 +1,8 @@
-# Render Blueprint for CineMatch (unified Docker SPA + FastAPI + WebSockets)
+# Render Blueprint for Kinori (unified Docker SPA + FastAPI + WebSockets)
 # Import this repo at https://dashboard.render.com/blueprints
 services:
   - type: web
-    name: cinematch
+    name: kinori
     runtime: docker
     dockerfilePath: ./Dockerfile
     plan: starter

@@ -71,7 +71,7 @@ export function LegalModal({ onClose, onResetLocalData }: LegalModalProps) {
           <section className="space-y-2 pb-5">
             <h3 className="text-sm font-bold text-[#FFFFFF]">Privacidad en tu dispositivo</h3>
             <p>
-              CineMatch funciona sin cuentas, sin contraseñas y sin cookies de rastreo. Solo se guarda
+              Kinori funciona sin cuentas, sin contraseñas y sin cookies de rastreo. Solo se guarda
               en tu navegador (<code className="font-code text-[#FFFFFF]">localStorage</code> y{" "}
               <code className="font-code text-[#FFFFFF]">sessionStorage</code>) tu nombre opcional,
               tus favoritas, tu lista &laquo;Por ver juntos&raquo;, tu historial de noches y tus

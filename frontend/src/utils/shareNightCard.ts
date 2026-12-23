@@ -49,9 +49,9 @@ export const WON_BY_LABEL: Record<GameRevealPayload["won_by"], string> = {
 function getHeaderLabel(mode: GameMode, nightNumber?: number): string {
   const modeLabel = GAME_MODE_META[mode].label;
   if (nightNumber && nightNumber > 0) {
-    return `CineMatch · Noche #${nightNumber} · Modo ${modeLabel}`;
+    return `Kinori · Noche #${nightNumber} · Modo ${modeLabel}`;
   }
-  return `CineMatch · Modo ${modeLabel}`;
+  return `Kinori · Modo ${modeLabel}`;
 }
 
 export function buildShareSummaryText({
@@ -98,7 +98,7 @@ export function buildShareSummaryText({
   }
 
   const shareUrl = getPublicShareUrl(publicUrl);
-  lines.push("", shareUrl ? `Decidido con CineMatch · ${shareUrl}` : "Decidido con CineMatch");
+  lines.push("", shareUrl ? `Decidido con Kinori · ${shareUrl}` : "Decidido con Kinori");
   return lines.join("\n");
 }
 
@@ -196,7 +196,7 @@ export async function renderNightCardPng(input: ShareNightCardInput): Promise<Bl
   const innerX = pad + 64;
   const innerWidth = width - innerX * 2;
 
-  // 3. Geometric CineMatch BrandMark synced with BrandMark.tsx & favicon.svg
+  // 3. Geometric Kinori BrandMark synced with BrandMark.tsx & favicon.svg
   const markX = innerX;
   const markY = pad + 64;
   drawRoundedRect(ctx, markX, markY, 52, 52, 12);
@@ -218,7 +218,7 @@ export async function renderNightCardPng(input: ShareNightCardInput): Promise<Bl
   ctx.fillStyle = "#FFFFFF";
   ctx.font = `700 40px ${FONT_FAMILY}`;
   ctx.textBaseline = "middle";
-  ctx.fillText("CineMatch", markX + 68, markY + 27);
+  ctx.fillText("Kinori", markX + 68, markY + 27);
 
   // 4. Night & Mode pill on top right
   const pillText =
@@ -441,8 +441,8 @@ export async function shareNightCard(
   const blob = await renderNightCardPng(input);
   const fileName =
     input.nightNumber && input.nightNumber > 0
-      ? `cinematch-noche-${input.nightNumber}.png`
-      : "cinematch-noche.png";
+      ? `kinori-noche-${input.nightNumber}.png`
+      : "kinori-noche.png";
 
   if (blob) {
     const file =
@@ -457,7 +457,7 @@ export async function shareNightCard(
       try {
         if (navigator.canShare({ files: [file] })) {
           await navigator.share({
-            title: `CineMatch · ${input.reveal.winner.title}`,
+            title: `Kinori · ${input.reveal.winner.title}`,
             text: summaryText,
             files: [file],
           });
