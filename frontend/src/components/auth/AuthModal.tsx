@@ -1,27 +1,26 @@
-import { Check, Cloud, Loader2, Mail, X } from "lucide-react";
+import { Cloud, Loader2, Lock, Mail, X } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 import { useDialogA11y } from "../../hooks/useDialogA11y";
 
 interface AuthModalProps {
-  onSignInWithMagicLink: (email: string) => Promise<void>;
+  onSignIn: (email: string, password: string) => Promise<void>;
+  onSignUp: (email: string, password: string) => Promise<void>;
   onClose: () => void;
 }
 
 const SIMPLE_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function AuthModal({
-  onSignInWithMagicLink,
-  onClose,
-}: AuthModalProps) {
+export function AuthModal({ onSignIn, onSignUp, onClose }: AuthModalProps) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
   useDialogA11y(dialogRef, onClose);
 
+  const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [sentTo, setSentTo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const handleEmailSubmit = async (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (submitting) return;
     const trimmed = email.trim();
@@ -29,13 +28,21 @@ export function AuthModal({
       setError("Escribe un correo electrónico válido.");
       return;
     }
+    if (password.length < 6) {
+      setError("La contraseña debe tener al menos 6 caracteres.");
+      return;
+    }
     setError(null);
     setSubmitting(true);
     try {
-      await onSignInWithMagicLink(trimmed);
-      setSentTo(trimmed);
+      if (mode === "signin") {
+        await onSignIn(trimmed, password);
+      } else {
+        await onSignUp(trimmed, password);
+      }
+      onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo enviar el enlace.");
+      setError(err instanceof Error ? err.message : "No se pudo completar el acceso.");
     } finally {
       setSubmitting(false);
     }
@@ -77,58 +84,106 @@ export function AuthModal({
           </p>
         </div>
 
-        <div className="mt-5 space-y-4">
-          {sentTo ? (
-            <div
-              role="status"
-              className="flex items-start gap-2.5 rounded-lg border border-[#1D63DC]/50 bg-[#1D63DC]/15 px-3.5 py-3 text-xs text-[#FFFFFF]"
-            >
-              <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#609BFF]" aria-hidden="true" />
-              <p className="leading-relaxed">
-                Te enviamos un enlace a <strong className="font-semibold">{sentTo}</strong>. Ábrelo
-                en tu correo para entrar sin contraseña.
-              </p>
-            </div>
-          ) : (
-            <form onSubmit={(e) => void handleEmailSubmit(e)} noValidate className="space-y-3">
-              <div className="space-y-1.5">
-                <label htmlFor="kinori-auth-email" className="block text-xs font-medium text-[#B4BCCB]">
-                  Correo electrónico
-                </label>
-                <div className="relative">
-                  <Mail
-                    className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#8E98AE]"
-                    aria-hidden="true"
-                  />
-                  <input
-                    id="kinori-auth-email"
-                    type="email"
-                    autoComplete="email"
-                    placeholder="tu@correo.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="min-h-[42px] w-full rounded-md border border-[#343A4B] bg-[#050507] py-2 pr-3 pl-9 text-xs text-[#FFFFFF] placeholder:text-[#6B7488] focus:border-[#609BFF] focus:outline-none"
-                  />
-                </div>
-              </div>
+        <div
+          role="tablist"
+          aria-label="Modo de acceso"
+          className="mt-5 grid grid-cols-2 rounded-lg border border-[#222631] bg-[#050507] p-1 text-xs"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "signin"}
+            onClick={() => {
+              setMode("signin");
+              setError(null);
+            }}
+            className={`min-h-[34px] rounded-md font-semibold transition-colors ${
+              mode === "signin"
+                ? "bg-[#191D27] text-[#FFFFFF]"
+                : "text-[#8E98AE] hover:text-[#FFFFFF]"
+            }`}
+          >
+            Entrar
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "signup"}
+            onClick={() => {
+              setMode("signup");
+              setError(null);
+            }}
+            className={`min-h-[34px] rounded-md font-semibold transition-colors ${
+              mode === "signup"
+                ? "bg-[#191D27] text-[#FFFFFF]"
+                : "text-[#8E98AE] hover:text-[#FFFFFF]"
+            }`}
+          >
+            Crear cuenta
+          </button>
+        </div>
 
-              <button
-                type="submit"
-                disabled={submitting}
-                className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-md bg-[#1D63DC] px-4 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#1752B8] disabled:opacity-60"
-              >
-                {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                <span>Enviar enlace mágico</span>
-              </button>
-            </form>
-          )}
+        <form onSubmit={(e) => void handleSubmit(e)} noValidate className="mt-4 space-y-3.5">
+          <div className="space-y-1.5">
+            <label htmlFor="kinori-auth-email" className="block text-xs font-medium text-[#B4BCCB]">
+              Correo electrónico
+            </label>
+            <div className="relative">
+              <Mail
+                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#8E98AE]"
+                aria-hidden="true"
+              />
+              <input
+                id="kinori-auth-email"
+                type="email"
+                autoComplete="email"
+                placeholder="tu@correo.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="min-h-[42px] w-full rounded-md border border-[#343A4B] bg-[#050507] py-2 pr-3 pl-9 text-xs text-[#FFFFFF] placeholder:text-[#6B7488] focus:border-[#609BFF] focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="kinori-auth-password"
+              className="block text-xs font-medium text-[#B4BCCB]"
+            >
+              Contraseña
+            </label>
+            <div className="relative">
+              <Lock
+                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#8E98AE]"
+                aria-hidden="true"
+              />
+              <input
+                id="kinori-auth-password"
+                type="password"
+                autoComplete={mode === "signin" ? "current-password" : "new-password"}
+                placeholder="Mínimo 6 caracteres"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="min-h-[42px] w-full rounded-md border border-[#343A4B] bg-[#050507] py-2 pr-3 pl-9 text-xs text-[#FFFFFF] placeholder:text-[#6B7488] focus:border-[#609BFF] focus:outline-none"
+              />
+            </div>
+          </div>
 
           {error && (
             <p role="alert" className="text-xs font-medium text-[#EF4444]">
               {error}
             </p>
           )}
-        </div>
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-md bg-[#1D63DC] px-4 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#1752B8] disabled:opacity-60"
+          >
+            {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+            <span>{mode === "signin" ? "Entrar" : "Crear cuenta"}</span>
+          </button>
+        </form>
       </div>
     </div>
   );

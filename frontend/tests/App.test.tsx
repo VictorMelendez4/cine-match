@@ -1762,26 +1762,34 @@ describe("Milestone 3 regressions: Differentiation, LocalGameFlow, Modals & useG
     expect(merged.night_history[0].id).toBe("n1-new");
     expect(merged.total_nights).toBe(7);
 
-    // 2. AuthModal validates email and submits Magic Link
-    const onMagic = vi.fn().mockResolvedValue(undefined);
+    // 2. AuthModal validates email/password and submits sign-in / sign-up without email links
+    const onSignIn = vi.fn().mockResolvedValue(undefined);
+    const onSignUp = vi.fn().mockResolvedValue(undefined);
     const onCloseAuth = vi.fn();
     const { unmount: unmountAuth } = render(
-      <AuthModal
-        onSignInWithMagicLink={onMagic}
-        onClose={onCloseAuth}
-      />
+      <AuthModal onSignIn={onSignIn} onSignUp={onSignUp} onClose={onCloseAuth} />
     );
     expect(screen.getByText(/Opcional · Puedes seguir jugando en Kinori sin crear cuenta/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Enviar enlace mágico/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Entrar$/i }));
     expect(await screen.findByText(/Escribe un correo electrónico válido/i)).toBeInTheDocument();
-    expect(onMagic).not.toHaveBeenCalled();
+    expect(onSignIn).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByLabelText(/Correo electrónico/i), {
       target: { value: "ana@example.com" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /Enviar enlace mágico/i }));
-    expect(await screen.findByText(/Te enviamos un enlace a/i)).toBeInTheDocument();
-    expect(onMagic).toHaveBeenCalledWith("ana@example.com");
+    fireEvent.change(screen.getByLabelText(/Contraseña/i), {
+      target: { value: "12345" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^Entrar$/i }));
+    expect(await screen.findByText(/al menos 6 caracteres/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: /Crear cuenta/i }));
+    fireEvent.change(screen.getByLabelText(/Contraseña/i), {
+      target: { value: "secreta123" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^Crear cuenta$/i }));
+    await waitFor(() => expect(onSignUp).toHaveBeenCalledWith("ana@example.com", "secreta123"));
+    expect(onCloseAuth).toHaveBeenCalledTimes(1);
     unmountAuth();
 
     // 3. WatchlistDrawer displays optional auth strip

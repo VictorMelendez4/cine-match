@@ -1460,7 +1460,8 @@ export default function App() {
 
         {authModalOpen && (
           <AuthModal
-            onSignInWithMagicLink={auth.signInWithMagicLink}
+            onSignIn={auth.signInWithPassword}
+            onSignUp={auth.signUpWithPassword}
             onClose={() => setAuthModalOpen(false)}
           />
         )}

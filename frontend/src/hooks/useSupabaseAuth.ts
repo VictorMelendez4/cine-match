@@ -8,11 +8,23 @@ export interface AuthUserSummary {
 
 function formatAuthError(rawMessage: string): string {
   const lower = rawMessage.toLowerCase();
+  if (lower.includes("invalid login credentials")) {
+    return "Correo o contraseña incorrectos.";
+  }
+  if (lower.includes("user already registered") || lower.includes("already been registered")) {
+    return "Ese correo ya tiene cuenta. Cambia a «Entrar».";
+  }
+  if (lower.includes("password should be at least") || lower.includes("weak_password")) {
+    return "La contraseña debe tener al menos 6 caracteres.";
+  }
+  if (lower.includes("email not confirmed")) {
+    return "Tu cuenta requiere confirmar el correo (desactiva «Confirm email» en Supabase para entrar directo).";
+  }
   if (lower.includes("rate limit") || lower.includes("too many requests")) {
-    return "Se alcanzó el límite temporal de envíos de correo. Espera unos minutos e intenta de nuevo.";
+    return "Demasiados intentos seguidos. Espera un momento e intenta de nuevo.";
   }
   if (lower.includes("invalid") && lower.includes("email")) {
-    return "Ese correo electrónico no es válido o no está permitido.";
+    return "Ese correo electrónico no es válido.";
   }
   if (lower.includes("redirect")) {
     return "La URL de regreso no está autorizada en Supabase.";
@@ -76,14 +88,29 @@ export function useSupabaseAuth() {
     if (error) throw new Error(formatAuthError(error.message));
   }, []);
 
-  const signInWithMagicLink = useCallback(async (email: string) => {
+  const signInWithPassword = useCallback(async (email: string, password: string) => {
     const client = await getSupabaseClient();
     if (!client) throw new Error("El inicio de sesión no está disponible en este momento.");
-    const { error } = await client.auth.signInWithOtp({
+    const { error } = await client.auth.signInWithPassword({
       email: email.trim(),
-      options: { emailRedirectTo: window.location.origin },
+      password,
     });
     if (error) throw new Error(formatAuthError(error.message));
+  }, []);
+
+  const signUpWithPassword = useCallback(async (email: string, password: string) => {
+    const client = await getSupabaseClient();
+    if (!client) throw new Error("El inicio de sesión no está disponible en este momento.");
+    const { data, error } = await client.auth.signUp({
+      email: email.trim(),
+      password,
+    });
+    if (error) throw new Error(formatAuthError(error.message));
+    if (!data.session) {
+      throw new Error(
+        "Cuenta creada, pero Supabase pidió confirmar el correo. Desactiva «Confirm email» en Authentication → Providers → Email."
+      );
+    }
   }, []);
 
   const signOut = useCallback(async () => {
@@ -108,7 +135,8 @@ export function useSupabaseAuth() {
     user,
     loading,
     signInWithGoogle,
-    signInWithMagicLink,
+    signInWithPassword,
+    signUpWithPassword,
     signOut,
     deleteAccount,
   };
