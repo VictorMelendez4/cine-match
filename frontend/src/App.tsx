@@ -1460,7 +1460,6 @@ export default function App() {
 
         {authModalOpen && (
           <AuthModal
-            onSignInWithGoogle={auth.signInWithGoogle}
             onSignInWithMagicLink={auth.signInWithMagicLink}
             onClose={() => setAuthModalOpen(false)}
           />

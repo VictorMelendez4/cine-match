@@ -3,7 +3,6 @@ import { useRef, useState, type FormEvent } from "react";
 import { useDialogA11y } from "../../hooks/useDialogA11y";
 
 interface AuthModalProps {
-  onSignInWithGoogle: () => Promise<void>;
   onSignInWithMagicLink: (email: string) => Promise<void>;
   onClose: () => void;
 }
@@ -11,7 +10,6 @@ interface AuthModalProps {
 const SIMPLE_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function AuthModal({
-  onSignInWithGoogle,
   onSignInWithMagicLink,
   onClose,
 }: AuthModalProps) {
@@ -19,22 +17,9 @@ export function AuthModal({
   useDialogA11y(dialogRef, onClose);
 
   const [email, setEmail] = useState("");
-  const [submitting, setSubmitting] = useState<"google" | "email" | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  const handleGoogle = async () => {
-    if (submitting) return;
-    setError(null);
-    setSubmitting("google");
-    try {
-      await onSignInWithGoogle();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo iniciar sesión con Google.");
-    } finally {
-      setSubmitting(null);
-    }
-  };
 
   const handleEmailSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -45,14 +30,14 @@ export function AuthModal({
       return;
     }
     setError(null);
-    setSubmitting("email");
+    setSubmitting(true);
     try {
       await onSignInWithMagicLink(trimmed);
       setSentTo(trimmed);
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo enviar el enlace.");
     } finally {
-      setSubmitting(null);
+      setSubmitting(false);
     }
   };
 
@@ -93,22 +78,6 @@ export function AuthModal({
         </div>
 
         <div className="mt-5 space-y-4">
-          <button
-            type="button"
-            disabled={submitting !== null}
-            onClick={() => void handleGoogle()}
-            className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-md bg-[#FFFFFF] px-4 py-2 text-xs font-bold text-[#050507] transition-opacity hover:opacity-90 disabled:opacity-60"
-          >
-            {submitting === "google" && <Loader2 className="h-4 w-4 animate-spin" />}
-            <span>Continuar con Google</span>
-          </button>
-
-          <div className="flex items-center gap-3 text-[11px] text-[#8E98AE]">
-            <span className="h-px flex-1 bg-[#222631]" aria-hidden="true" />
-            <span>o recibe un enlace sin contraseña</span>
-            <span className="h-px flex-1 bg-[#222631]" aria-hidden="true" />
-          </div>
-
           {sentTo ? (
             <div
               role="status"
@@ -145,10 +114,10 @@ export function AuthModal({
 
               <button
                 type="submit"
-                disabled={submitting !== null}
+                disabled={submitting}
                 className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-md bg-[#1D63DC] px-4 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#1752B8] disabled:opacity-60"
               >
-                {submitting === "email" && <Loader2 className="h-4 w-4 animate-spin" />}
+                {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
                 <span>Enviar enlace mágico</span>
               </button>
             </form>

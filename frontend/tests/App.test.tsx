@@ -1763,12 +1763,10 @@ describe("Milestone 3 regressions: Differentiation, LocalGameFlow, Modals & useG
     expect(merged.total_nights).toBe(7);
 
     // 2. AuthModal validates email and submits Magic Link
-    const onGoogle = vi.fn().mockResolvedValue(undefined);
     const onMagic = vi.fn().mockResolvedValue(undefined);
     const onCloseAuth = vi.fn();
     const { unmount: unmountAuth } = render(
       <AuthModal
-        onSignInWithGoogle={onGoogle}
         onSignInWithMagicLink={onMagic}
         onClose={onCloseAuth}
       />
