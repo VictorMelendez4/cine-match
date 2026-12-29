@@ -350,7 +350,9 @@ def create_game_router(
             ids_to_resolve,
             region=payload.region,
         )
-        fav_titles = [resolved[tid] for tid in payload.favorite_title_ids if tid in resolved][:3]
+        fav_titles = [
+            resolved[tid] for tid in payload.favorite_title_ids if tid in resolved
+        ][:12]
         seed_item = resolved.get(payload.seed_title_id) if payload.seed_title_id else None
         pinned_items = [resolved[tid] for tid in payload.pinned_title_ids if tid in resolved][:12]
         return await game_store.create_room(

@@ -109,6 +109,76 @@ app.add_middleware(
 )
 
 
+def _humanize_validation_error(err: dict, loc_parts: list[str]) -> str:
+    """Map Pydantic v2 validation errors to honest Spanish user-facing messages."""
+    err_type = str(err.get("type", ""))
+    ctx = err.get("ctx") if isinstance(err.get("ctx"), dict) else {}
+    raw_msg = str(err.get("msg", "")).strip()
+
+    if err_type == "value_error" and raw_msg:
+        if raw_msg.startswith("Value error, "):
+            return raw_msg[len("Value error, ") :]
+        return raw_msg
+
+    if err_type == "too_long":
+        max_len = ctx.get("max_length")
+        if any("favorite" in part for part in loc_parts) and max_len is not None:
+            return f"Puedes elegir como máximo {max_len} títulos favoritos por participante."
+        if max_len is not None:
+            return f"Demasiados elementos seleccionados (máximo {max_len})."
+        return "Demasiados elementos en la solicitud."
+
+    if err_type == "too_short":
+        min_len = ctx.get("min_length")
+        if any("platform" in part for part in loc_parts):
+            return "Activa al menos una plataforma para continuar."
+        if min_len is not None:
+            return f"Faltan elementos requeridos (mínimo {min_len})."
+        return "Faltan elementos requeridos en la solicitud."
+
+    if err_type == "string_too_long":
+        max_len = ctx.get("max_length")
+        return (
+            f"El texto es demasiado largo (máximo {max_len} caracteres)."
+            if max_len is not None
+            else "El texto es demasiado largo."
+        )
+
+    if err_type == "string_too_short":
+        min_len = ctx.get("min_length")
+        return (
+            f"El texto es demasiado corto (mínimo {min_len} caracteres)."
+            if min_len is not None
+            else "El texto es demasiado corto."
+        )
+
+    if err_type == "missing":
+        return "Falta información requerida para completar la solicitud."
+
+    if err_type == "extra_forbidden":
+        return "La solicitud incluye campos no permitidos."
+
+    if err_type == "json_invalid":
+        return "El formato de la solicitud no es válido."
+
+    if err_type in {"literal_error", "enum"}:
+        return "Uno de los filtros u opciones seleccionados no es válido."
+
+    if err_type in {
+        "greater_than_equal",
+        "less_than_equal",
+        "greater_than",
+        "less_than",
+        "int_parsing",
+        "int_type",
+        "float_parsing",
+        "float_type",
+    }:
+        return "Un valor numérico de la solicitud está fuera del rango permitido."
+
+    return "Algunos datos enviados no son válidos. Revisa tu selección e intenta de nuevo."
+
+
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(
     _request: Request,
@@ -118,9 +188,7 @@ async def validation_exception_handler(
     for err in exc.errors():
         loc_parts = [str(part) for part in err.get("loc", ()) if part != "body"]
         field_name = ".".join(loc_parts) if loc_parts else "request"
-        msg = str(err.get("msg", "Valor inválido."))
-        if msg.startswith("Value error, "):
-            msg = msg[len("Value error, ") :]
+        msg = _humanize_validation_error(err, loc_parts)
         safe_errors.append({"field": field_name, "message": msg})
 
     return JSONResponse(

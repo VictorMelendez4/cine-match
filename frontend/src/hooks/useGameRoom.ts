@@ -399,7 +399,7 @@ export function useGameRoom() {
         selected_platforms: params.selectedPlatforms,
         media_type_filter: params.mediaTypeFilter,
         group_mood: params.groupMood,
-        favorite_title_ids: params.favoriteTitleIds.slice(0, 3),
+        favorite_title_ids: params.favoriteTitleIds.slice(0, 12),
         pinned_title_ids: params.pinnedTitleIds ?? [],
         seed_title_id: params.seedTitleId ?? null,
         excluded_title_ids: params.excludedTitleIds,
@@ -438,7 +438,7 @@ export function useGameRoom() {
     setError(null);
     setLoading(true);
     try {
-      const res = await joinGameRoom(code, name, favoriteTitleIds);
+      const res = await joinGameRoom(code, name, favoriteTitleIds.slice(0, 12));
       if (gen !== sessionGenRef.current) return false;
       saveStoredSession({
         code: res.room.code,
@@ -493,7 +493,7 @@ export function useGameRoom() {
     if (!room || !token) return;
     const gen = sessionGenRef.current;
     try {
-      const next = await updateGameFavorites(room.code, token, favoriteTitleIds);
+      const next = await updateGameFavorites(room.code, token, favoriteTitleIds.slice(0, 12));
       applyRoom(next, gen);
     } catch {
       // Non-blocking

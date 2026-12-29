@@ -21,20 +21,39 @@ export class GameHttpError extends Error {
   }
 }
 
+function sanitizeValidationMessage(raw: string, fallback: string): string {
+  const cleaned = raw.replace(/^Value error,\s*/i, "").trim();
+  if (!cleaned) return fallback;
+  if (/^List should have at most (\d+) items/i.test(cleaned)) {
+    const match = cleaned.match(/at most (\d+)/i);
+    return match
+      ? `Demasiados títulos seleccionados (máximo ${match[1]}).`
+      : "Demasiados elementos seleccionados en la solicitud.";
+  }
+  if (
+    /^(Input should be|Field required|Extra inputs are not permitted|String should have|List should have at least|JSON decode error)/i.test(
+      cleaned
+    )
+  ) {
+    return fallback;
+  }
+  return cleaned;
+}
+
 async function readError(res: Response, fallback: string): Promise<GameHttpError> {
   const body = await res.json().catch(() => null);
   let msg = fallback;
   if (body && Array.isArray(body.errors) && body.errors.length > 0) {
     const first = body.errors[0] as { message?: unknown } | null;
     if (first && typeof first.message === "string" && first.message.trim().length > 0) {
-      msg = first.message.replace(/^Value error,\s*/i, "");
+      msg = sanitizeValidationMessage(first.message, fallback);
     }
   } else if (body && typeof body.detail === "string" && body.detail.trim().length > 0) {
-    msg = body.detail;
+    msg = sanitizeValidationMessage(body.detail, fallback);
   } else if (body && Array.isArray(body.detail) && body.detail.length > 0) {
     const first = body.detail[0] as { msg?: unknown } | null;
     if (first && typeof first.msg === "string" && first.msg.trim().length > 0) {
-      msg = first.msg.replace(/^Value error,\s*/i, "");
+      msg = sanitizeValidationMessage(first.msg, fallback);
     }
   }
   return new GameHttpError(res.status, msg);

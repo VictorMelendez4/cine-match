@@ -38,6 +38,7 @@ MODE_DECK_SIZES: dict[GameMode, int] = {
     "friends": 12,
 }
 COUPLE_RESCUE_SIZE = 6
+MAX_FAVORITE_TITLES = 12
 FAMILY_EXCLUDED_GENRES: frozenset[str] = frozenset(
     {"terror", "crimen", "thriller", "suspense", "horror", "crime"}
 )
@@ -92,10 +93,14 @@ class GameDeckRequest(BaseModel):
     @field_validator("member_favorite_ids")
     @classmethod
     def _validate_member_favs(cls, groups: list[list[str]]) -> list[list[str]]:
-        return [
-            _validate_title_id_list(ids[:3], reject_duplicates=True)
-            for ids in groups
-        ]
+        validated: list[list[str]] = []
+        for ids in groups:
+            if len(ids) > MAX_FAVORITE_TITLES:
+                raise ValueError(
+                    f"Puedes elegir como máximo {MAX_FAVORITE_TITLES} títulos favoritos por participante."
+                )
+            validated.append(_validate_title_id_list(ids, reject_duplicates=True))
+        return validated
 
     @field_validator("proposal_title_ids", "pinned_title_ids")
     @classmethod
@@ -141,7 +146,7 @@ class MemberSwipeMap(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(max_length=120)
-    favorite_title_ids: list[str] = Field(default_factory=list, max_length=3)
+    favorite_title_ids: list[str] = Field(default_factory=list, max_length=MAX_FAVORITE_TITLES)
     proposal_title_id: str | None = None
     swipes: dict[str, SwipeAction] = Field(default_factory=dict)
 
@@ -205,7 +210,7 @@ class GameRescueRequest(BaseModel):
         for m in self.members:
             unique_ids.update(m.favorite_title_ids)
             unique_ids.update(m.swipes.keys())
-        if len(unique_ids) > 60:
+        if len(unique_ids) > 120:
             raise ValueError("Demasiados títulos únicos en la solicitud de rescate.")
         return self
 
@@ -276,7 +281,7 @@ class GameRoomCreateRequest(BaseModel):
     )
     media_type_filter: MediaTypeFilter = "all"
     group_mood: MoodId = "any"
-    favorite_title_ids: list[str] = Field(default_factory=list, max_length=3)
+    favorite_title_ids: list[str] = Field(default_factory=list, max_length=MAX_FAVORITE_TITLES)
     pinned_title_ids: list[str] = Field(default_factory=list, max_length=12)
     seed_title_id: str | None = None
     excluded_title_ids: list[str] = Field(default_factory=list, max_length=100)
@@ -318,7 +323,7 @@ class GameRoomJoinRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(max_length=120)
-    favorite_title_ids: list[str] = Field(default_factory=list, max_length=3)
+    favorite_title_ids: list[str] = Field(default_factory=list, max_length=MAX_FAVORITE_TITLES)
 
     @field_validator("name")
     @classmethod
@@ -376,7 +381,7 @@ class GameFavoritesUpdateRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    favorite_title_ids: list[str] = Field(default_factory=list, max_length=3)
+    favorite_title_ids: list[str] = Field(default_factory=list, max_length=MAX_FAVORITE_TITLES)
 
     @field_validator("favorite_title_ids")
     @classmethod

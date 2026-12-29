@@ -2258,4 +2258,114 @@ describe("Milestone 3 regressions: Differentiation, LocalGameFlow, Modals & useG
     expect(screen.getByRole("button", { name: /Ver todo el catálogo/i })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Activar todas las plataformas/i })).toBeNull();
   });
+
+  it("completes LocalGameFlow with 4 saved favorites and maps raw Pydantic validation errors to Spanish", async () => {
+    const fourFavs: TitleItem[] = [
+      MOCK_TITLES[0],
+      MOCK_TITLES[1],
+      {
+        ...MOCK_TITLES[0],
+        id: "movie:157336",
+        tmdb_id: 157336,
+        title: "Interestelar",
+      },
+      {
+        ...MOCK_TITLES[0],
+        id: "movie:155",
+        tmdb_id: 155,
+        title: "El Caballero Oscuro",
+      },
+    ];
+    let finalizeFavIds: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: string | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.includes("/api/game/finalize")) {
+          const parsed = JSON.parse(String(init?.body ?? "{}")) as {
+            members?: { favorite_title_ids?: string[] }[];
+          };
+          finalizeFavIds = parsed.members?.[0]?.favorite_title_ids ?? [];
+          return Promise.resolve({
+            ok: true,
+            json: () =>
+              Promise.resolve({
+                finalists: [MOCK_TITLES[1]],
+                match_title_ids: [MOCK_TITLES[1].id],
+                insights: [],
+                deck_reasons: {},
+              }),
+          });
+        }
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+      })
+    );
+
+    const { unmount } = render(
+      <LocalGameFlow
+        mode="solo"
+        region="MX"
+        selectedPlatforms={["netflix", "prime"]}
+        mediaTypeFilter="all"
+        groupMood="any"
+        players={[{ id: "p1", name: "Tú", favorites: fourFavs, proposal: null }]}
+        initialDeck={[MOCK_TITLES[1]]}
+        excludedIds={[]}
+        isInWatchlist={() => false}
+        onToggleWatchlist={vi.fn()}
+        onRecordNight={vi.fn()}
+        onMarkWatched={vi.fn()}
+        onExit={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Sí quiero ver La Llegada/i }));
+    expect(await screen.findByRole("button", { name: /¡Verla hoy!/i })).toBeInTheDocument();
+    expect(finalizeFavIds).toHaveLength(4);
+    unmount();
+
+    // If backend ever returns raw Pydantic English error, UI maps it to Spanish
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        Promise.resolve({
+          ok: false,
+          status: 422,
+          json: () =>
+            Promise.resolve({
+              detail: "Los datos enviados no son válidos.",
+              errors: [
+                {
+                  field: "members.0.favorite_title_ids",
+                  message: "List should have at most 3 items after validation, not 4",
+                },
+              ],
+            }),
+        })
+      )
+    );
+
+    render(
+      <LocalGameFlow
+        mode="solo"
+        region="MX"
+        selectedPlatforms={["netflix", "prime"]}
+        mediaTypeFilter="all"
+        groupMood="any"
+        players={[{ id: "p1", name: "Tú", favorites: fourFavs, proposal: null }]}
+        initialDeck={[MOCK_TITLES[1]]}
+        excludedIds={[]}
+        isInWatchlist={() => false}
+        onToggleWatchlist={vi.fn()}
+        onRecordNight={vi.fn()}
+        onMarkWatched={vi.fn()}
+        onExit={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Sí quiero ver La Llegada/i }));
+    const errText = await screen.findByText(/Demasiados títulos seleccionados \(máximo 3\)/i);
+    expect(errText).toBeInTheDocument();
+    expect(screen.queryByText(/List should have at most/i)).toBeNull();
+  });
 });

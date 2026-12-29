@@ -1455,3 +1455,106 @@ def test_deck_requires_favorites_without_seed_or_pinned_returns_422() -> None:
         },
     )
     assert with_seed.status_code == 200
+
+
+def test_finalize_and_rescue_accept_four_favorites_and_humanize_pydantic_errors() -> None:
+    """Completing Solo, Pareja, and Amigos 3 with 4+ favorites succeeds; >12 returns Spanish 422."""
+    client = TestClient(app)
+    four_favs = ["movie:27205", "movie:329865", "movie:157336", "movie:155"]
+    platforms = ["netflix", "prime", "max", "disney"]
+
+    for mode, member_favs in [
+        ("solo", [four_favs]),
+        ("couple", [four_favs, ["movie:324857", "movie:354912", "movie:496243", "movie:603"]]),
+        (
+            "friends",
+            [
+                four_favs,
+                ["movie:324857"],
+                ["movie:354912"],
+            ],
+        ),
+    ]:
+        deck_res = client.post(
+            "/api/game/deck",
+            json={
+                "mode": mode,
+                "region": "MX",
+                "selected_platforms": platforms,
+                "member_favorite_ids": member_favs,
+            },
+        )
+        assert deck_res.status_code == 200
+        deck_ids = [item["id"] for item in deck_res.json()["deck"]]
+        assert len(deck_ids) >= 3
+
+        members_payload = [
+            {
+                "name": f"Persona {idx + 1}",
+                "favorite_title_ids": favs,
+                "swipes": {
+                    deck_ids[0]: "yes",
+                    deck_ids[1]: "yes",
+                    **{tid: "no" for tid in deck_ids[2:]},
+                },
+            }
+            for idx, favs in enumerate(member_favs)
+        ]
+
+        fin_res = client.post(
+            "/api/game/finalize",
+            json={
+                "mode": mode,
+                "region": "MX",
+                "selected_platforms": platforms,
+                "members": members_payload,
+                "deck_title_ids": deck_ids,
+            },
+        )
+        assert fin_res.status_code == 200, f"{mode} finalize failed: {fin_res.text}"
+        fin_data = fin_res.json()
+        assert len(fin_data["finalists"]) >= 1
+        if mode != "solo":
+            assert deck_ids[0] in fin_data["match_title_ids"]
+
+    # Rescue endpoint also accepts 4 favorites without 422
+    rescue_res = client.post(
+        "/api/game/rescue",
+        json={
+            "mode": "solo",
+            "region": "MX",
+            "selected_platforms": platforms,
+            "members": [
+                {
+                    "name": "Tú",
+                    "favorite_title_ids": four_favs,
+                    "swipes": {"movie:27205": "no"},
+                }
+            ],
+            "shown_title_ids": ["movie:27205"],
+        },
+    )
+    assert rescue_res.status_code == 200
+
+    # Exceeding MAX_FAVORITE_TITLES (13 items) must return Spanish message, never raw Pydantic English
+    too_many = [f"movie:{1000 + i}" for i in range(13)]
+    over_limit = client.post(
+        "/api/game/finalize",
+        json={
+            "mode": "solo",
+            "region": "MX",
+            "selected_platforms": platforms,
+            "members": [
+                {
+                    "name": "Tú",
+                    "favorite_title_ids": too_many,
+                    "swipes": {"movie:27205": "yes"},
+                }
+            ],
+            "deck_title_ids": ["movie:27205"],
+        },
+    )
+    assert over_limit.status_code == 422
+    err_msg = over_limit.json()["errors"][0]["message"]
+    assert "List should have" not in err_msg
+    assert "máximo 12" in err_msg.lower()

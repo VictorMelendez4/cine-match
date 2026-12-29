@@ -304,7 +304,7 @@ export function LocalGameFlow({
     try {
       const payloadMembers = players.map((p, i) => ({
         name: p.name,
-        favorite_title_ids: p.favorites.map((f) => f.id),
+        favorite_title_ids: p.favorites.slice(0, 12).map((f) => f.id),
         proposal_title_id: p.proposal?.id ?? null,
         swipes: nextSwipes[i],
       }));

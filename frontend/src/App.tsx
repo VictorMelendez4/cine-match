@@ -723,7 +723,7 @@ export default function App() {
         selected_platforms: selectedPlatforms,
         media_type_filter: mediaTypeFilter,
         group_mood: groupMood,
-        member_favorite_ids: cleanedActive.map((p) => p.favorites.slice(0, 3).map((f) => f.id)),
+        member_favorite_ids: cleanedActive.map((p) => p.favorites.slice(0, 12).map((f) => f.id)),
         proposal_title_ids:
           targetMode === "solo"
             ? []
