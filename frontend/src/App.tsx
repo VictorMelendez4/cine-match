@@ -1631,10 +1631,7 @@ export default function App() {
               pickerState.kind === "room_proposal" ||
               pickerState.kind === "local_proposal"
                 ? 1
-                : pickerState.kind === "my_favorites" ||
-                    (pickerState.kind === "local_favorites" && pickerState.playerIdx === 0)
-                  ? 12
-                  : 6
+                : 12
             }
             selected={
               pickerState.kind === "my_favorites"
@@ -1658,7 +1655,7 @@ export default function App() {
               } else if (pickerState.kind === "my_favorites") {
                 storage.setMyFavorites(items);
                 if (inLiveRoom) {
-                  void roomCtrl.syncFavorites(items.slice(0, 3).map((i) => i.id));
+                  void roomCtrl.syncFavorites(items.slice(0, 12).map((i) => i.id));
                 }
               } else if (pickerState.kind === "room_proposal") {
                 if (items[0]) void roomCtrl.propose(items[0].id);

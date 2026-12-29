@@ -794,7 +794,7 @@ export function HomeFeed({
               <div>
                 <h3 className="text-sm font-bold text-[#FFFFFF]">Tus favoritas (opcional)</h3>
                 <p className="text-xs text-[#8E98AE]">
-                  Toca 1 a 3 títulos que disfrutes para afinar tu portada y las partidas.
+                  Toca hasta 12 títulos que disfrutes para afinar tu portada y las partidas.
                 </p>
               </div>
             </div>
