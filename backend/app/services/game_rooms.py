@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from fastapi import HTTPException, WebSocket
 
 from app.models.game_schemas import (
+    FAMILY_EXCLUDED_GENRES,
     GameMemberPublic,
     GameMode,
     GamePhase,
@@ -147,6 +148,7 @@ class GameRoomStore:
         self._rooms: OrderedDict[str, _GameRoom] = OrderedDict()
         self._ws_connections: dict[str, set[WebSocket]] = {}
         self._ws_tickets: OrderedDict[str, tuple[str, str, float]] = OrderedDict()
+        self._close_tasks: set[asyncio.Task[None]] = set()
         self._room_op_locks: dict[str, asyncio.Lock] = {}
         self._room_op_lock_refs: dict[str, int] = {}
 
@@ -161,6 +163,17 @@ class GameRoomStore:
         for ws in sockets:
             with suppress(Exception):
                 await ws.close(code=code)
+
+    def _schedule_close_sockets(self, sockets: list[WebSocket], code: int = 1008) -> None:
+        if not sockets:
+            return
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            return
+        task = loop.create_task(self._close_sockets(sockets, code=code))
+        self._close_tasks.add(task)
+        task.add_done_callback(self._close_tasks.discard)
 
     def _purge_expired_tickets_locked(self, now: float) -> None:
         expired = [t for t, (_, _, exp) in self._ws_tickets.items() if now >= exp]
@@ -218,7 +231,9 @@ class GameRoomStore:
     def _get_room_locked(self, code: str) -> _GameRoom:
         normalized = self.normalize_code(code)
         now = time.monotonic()
-        self._purge_expired_locked(now)
+        expired_sockets = self._purge_expired_locked(now)
+        if expired_sockets:
+            self._schedule_close_sockets(expired_sockets, code=1008)
         room = self._rooms.get(normalized)
         if room is None:
             raise HTTPException(status_code=404, detail="La sala no existe o ya expiró.")
@@ -750,7 +765,12 @@ class GameRoomStore:
     ]:
         async with self._lock:
             room = self._get_room_locked(code)
-            excluded = self._all_excluded_ids_locked(room) | set(room.all_shown_items.keys())
+            fav_ids = {fav.id for m in room.members for fav in m.favorite_titles}
+            excluded = (
+                self._all_excluded_ids_locked(room)
+                | set(room.all_shown_items.keys())
+                | fav_ids
+            )
             return (
                 room.mode,
                 room.region,
@@ -793,7 +813,7 @@ class GameRoomStore:
             for item in rescue_deck:
                 room.all_shown_items[item.id] = item
             room.phase = "rescue"
-            room.updated_at = now
+            self._touch_room_locked(room, now)
             return room.to_public(), False
 
     async def enter_final_with_fallback(
@@ -815,6 +835,10 @@ class GameRoomStore:
                 count=3,
                 excluded_ids=excluded_now,
                 max_runtime_minutes=room.max_runtime_minutes,
+                region=room.region,
+                selected_platforms=list(room.selected_platforms),
+                media_type_filter=room.media_type_filter,
+                avoided_genres=set(FAMILY_EXCLUDED_GENRES) if room.mode == "family" else set(),
             )
             if not finalists:
                 self._reset_room_to_lobby_locked(room, now, clear_proposals=True)
@@ -847,7 +871,7 @@ class GameRoomStore:
                 room.phase = "veto"
             else:
                 room.phase = "final_vote"
-            room.updated_at = now
+            self._touch_room_locked(room, now)
             return room.to_public()
 
     async def verify_skip_rescue(self, code: str, token: str | None) -> None:
@@ -1158,13 +1182,8 @@ class GameRoomStore:
             self._reset_room_to_lobby_locked(room, now, clear_proposals=True)
             return room.to_public()
 
-    async def register_ws(
-        self,
-        code: str,
-        websocket: WebSocket,
-        *,
-        ticket: str | None = None,
-    ) -> GameRoomPublicState:
+    async def validate_ws_ticket(self, code: str, *, ticket: str | None = None) -> str:
+        """Validate and consume a one-time WS ticket before calling websocket.accept()."""
         normalized = self.normalize_code(code)
         now = time.monotonic()
         async with self._lock:
@@ -1186,6 +1205,25 @@ class GameRoomStore:
                     status_code=429,
                     detail="Demasiadas conexiones WebSocket activas.",
                 )
+            sockets = self._ws_connections.get(normalized)
+            if sockets is not None and len(sockets) >= self.max_ws_per_room:
+                raise HTTPException(
+                    status_code=429,
+                    detail="Demasiadas conexiones simultáneas en esta sala.",
+                )
+            return normalized
+
+    async def attach_ws(self, code: str, websocket: WebSocket) -> GameRoomPublicState:
+        """Register an already-accepted WebSocket and return the latest room snapshot."""
+        normalized = self.normalize_code(code)
+        async with self._lock:
+            room = self._get_room_locked(normalized)
+            total_ws = sum(len(s) for s in self._ws_connections.values())
+            if total_ws >= self.max_total_ws:
+                raise HTTPException(
+                    status_code=429,
+                    detail="Demasiadas conexiones WebSocket activas.",
+                )
             sockets = self._ws_connections.setdefault(normalized, set())
             if len(sockets) >= self.max_ws_per_room:
                 raise HTTPException(
@@ -1194,6 +1232,16 @@ class GameRoomStore:
                 )
             sockets.add(websocket)
             return room.to_public()
+
+    async def register_ws(
+        self,
+        code: str,
+        websocket: WebSocket,
+        *,
+        ticket: str | None = None,
+    ) -> GameRoomPublicState:
+        normalized = await self.validate_ws_ticket(code, ticket=ticket)
+        return await self.attach_ws(normalized, websocket)
 
     async def unregister_ws(self, code: str, websocket: WebSocket) -> None:
         normalized = code.strip().upper()

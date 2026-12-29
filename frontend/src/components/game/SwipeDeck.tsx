@@ -60,8 +60,11 @@ export function SwipeDeck({
   }, [current?.id]);
 
   useEffect(() => {
-    if (!current) return undefined;
+    if (!current || loading) return undefined;
     const onKeyDown = (e: KeyboardEvent) => {
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) {
+        return;
+      }
       const target = e.target as HTMLElement | null;
       if (
         target &&
@@ -85,7 +88,7 @@ export function SwipeDeck({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [current, onSwipe]);
+  }, [current, loading, onSwipe]);
 
   const resetDrag = () => {
     startXRef.current = null;
@@ -181,7 +184,9 @@ export function SwipeDeck({
           <div className="min-w-0">
             <p className="font-semibold text-[#609BFF]">Ronda de rescate adaptativa</p>
             <p className="text-[#B4BCCB]">
-              6 cartas nuevas calculadas justo en el punto medio de lo que acaban de elegir.
+              {mode === "solo"
+                ? "6 cartas nuevas calibradas según lo que acabas de descartar."
+                : "6 cartas nuevas calculadas justo en el punto medio de lo que acaban de elegir."}
             </p>
           </div>
           {onSkipRescue && (
@@ -316,7 +321,9 @@ export function SwipeDeck({
         </div>
       </div>
 
-      <div className={`grid gap-2.5 ${mode === "couple" ? "grid-cols-4" : "grid-cols-3"}`}>
+      <div
+        className={`grid gap-2.5 ${mode === "couple" || mode === "solo" ? "grid-cols-4" : "grid-cols-3"}`}
+      >
         <button
           type="button"
           onClick={() => onSwipe(current.id, "no")}
@@ -347,7 +354,7 @@ export function SwipeDeck({
           <span>Sí</span>
         </button>
 
-        {mode === "couple" && (
+        {(mode === "couple" || mode === "solo") && (
           <button
             type="button"
             disabled={usedSuperYes}

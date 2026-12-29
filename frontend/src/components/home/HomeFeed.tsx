@@ -7,10 +7,12 @@ import {
   Dices,
   Heart,
   ListVideo,
+  Loader2,
   Play,
   SlidersHorizontal,
   Star,
   Ticket,
+  User,
   Users,
 } from "lucide-react";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
@@ -59,6 +61,7 @@ interface HomeFeedProps {
   activeMood?: MoodId;
   mediaTypeFilter?: MediaTypeFilter;
   soloLoading: boolean;
+  localLoading?: boolean;
   nightCount: number;
   lastWinnerTitle?: string;
   onSelectTitle: (item: TitleItem) => void;
@@ -66,6 +69,7 @@ interface HomeFeedProps {
   onToggleWatchlist: (item: TitleItem) => void;
   onOpenPlayModal: (seed?: TitleItem | null) => void;
   onOpenPlayModalWithList?: (items: TitleItem[]) => void;
+  onStartSoloGame?: () => void;
   onSoloPick: () => void;
   onOpenDnaDrawer: () => void;
   onTogglePlatform?: (plat: PlatformId) => void;
@@ -87,6 +91,7 @@ export function HomeFeed({
   activeMood = "any",
   mediaTypeFilter = "all",
   soloLoading,
+  localLoading = false,
   nightCount,
   lastWinnerTitle,
   onSelectTitle,
@@ -94,6 +99,7 @@ export function HomeFeed({
   onToggleWatchlist,
   onOpenPlayModal,
   onOpenPlayModalWithList,
+  onStartSoloGame,
   onSoloPick,
   onOpenDnaDrawer,
   onTogglePlatform,
@@ -463,19 +469,24 @@ export function HomeFeed({
       {/* 2. UNIFIED EDITORIAL QUICK-DECIDE BAR */}
       <section
         aria-label="Accesos rápidos"
-        className="grid grid-cols-1 divide-y divide-[#222631] overflow-hidden rounded-xl border border-[#222631] bg-[#0E1015] md:grid-cols-3 md:divide-x md:divide-y-0"
+        className="grid grid-cols-1 divide-y divide-[#222631] overflow-hidden rounded-xl border border-[#222631] bg-[#0E1015] md:grid-cols-2 md:divide-x md:divide-y-0 lg:grid-cols-4"
       >
         <button
           type="button"
-          onClick={() => onOpenPlayModal(null)}
-          className="sala-press group flex min-h-[64px] items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-[#13161D]"
+          disabled={localLoading || soloLoading}
+          onClick={() => (onStartSoloGame ? onStartSoloGame() : onOpenPlayModal(null))}
+          className="sala-press group flex min-h-[64px] items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-[#13161D] disabled:opacity-60"
         >
           <span className="flex min-w-0 items-center gap-3">
-            <Users className="h-5 w-5 shrink-0 text-[#609BFF]" aria-hidden="true" />
+            {localLoading ? (
+              <Loader2 className="h-5 w-5 shrink-0 animate-spin text-[#609BFF]" aria-hidden="true" />
+            ) : (
+              <User className="h-5 w-5 shrink-0 text-[#609BFF]" aria-hidden="true" />
+            )}
             <span className="min-w-0">
-              <span className="block text-sm font-bold text-[#FFFFFF]">Jugar en Sala</span>
+              <span className="block text-sm font-bold text-[#FFFFFF]">Jugar Solo</span>
               <span className="block truncate text-xs text-[#8E98AE]">
-                Pareja (60 s) o grupo · 1 o varios celulares
+                Mazo de 8 cartas para ti · ~45 s
               </span>
             </span>
           </span>
@@ -487,7 +498,27 @@ export function HomeFeed({
 
         <button
           type="button"
-          disabled={soloLoading}
+          onClick={() => onOpenPlayModal(null)}
+          className="sala-press group flex min-h-[64px] items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-[#13161D]"
+        >
+          <span className="flex min-w-0 items-center gap-3">
+            <Users className="h-5 w-5 shrink-0 text-[#609BFF]" aria-hidden="true" />
+            <span className="min-w-0">
+              <span className="block text-sm font-bold text-[#FFFFFF]">Jugar en Sala</span>
+              <span className="block truncate text-xs text-[#8E98AE]">
+                Pareja o grupo · local o en vivo
+              </span>
+            </span>
+          </span>
+          <ChevronRight
+            className="h-4 w-4 shrink-0 text-[#8E98AE] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[#609BFF]"
+            aria-hidden="true"
+          />
+        </button>
+
+        <button
+          type="button"
+          disabled={soloLoading || localLoading}
           onClick={onSoloPick}
           className="sala-press group flex min-h-[64px] items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-[#13161D] disabled:opacity-60"
         >
@@ -577,25 +608,31 @@ export function HomeFeed({
         className="relative flex flex-col gap-3 border-b border-[#222631] pb-4 lg:flex-row lg:items-center lg:justify-between"
       >
         {/* Vibe chips */}
-        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
-          {ALL_MOODS.map((mood) => {
-            const active = activeMood === mood;
-            return (
-              <button
-                key={mood}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onChangeMood?.(mood)}
-                className={`sala-press inline-flex min-h-[34px] shrink-0 items-center rounded-full border px-3.5 py-1 text-xs font-semibold ${
-                  active
-                    ? "border-[#1D63DC] bg-[#1D63DC] text-[#FFFFFF] shadow-[0_6px_16px_-6px_rgba(29,99,220,0.45)]"
-                    : "border-[#222631] bg-[#0E1015] text-[#B4BCCB] hover:border-[#343A4B] hover:text-[#FFFFFF]"
-                }`}
-              >
-                {HOME_MOOD_LABELS[mood]}
-              </button>
-            );
-          })}
+        <div className="relative min-w-0">
+          <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 pr-6 lg:pr-0">
+            {ALL_MOODS.map((mood) => {
+              const active = activeMood === mood;
+              return (
+                <button
+                  key={mood}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onChangeMood?.(mood)}
+                  className={`sala-press inline-flex min-h-[34px] shrink-0 items-center rounded-full border px-3.5 py-1 text-xs font-semibold ${
+                    active
+                      ? "border-[#1D63DC] bg-[#1D63DC] text-[#FFFFFF] shadow-[0_6px_16px_-6px_rgba(29,99,220,0.45)]"
+                      : "border-[#222631] bg-[#0E1015] text-[#B4BCCB] hover:border-[#343A4B] hover:text-[#FFFFFF]"
+                  }`}
+                >
+                  {HOME_MOOD_LABELS[mood]}
+                </button>
+              );
+            })}
+          </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#050507] to-transparent lg:hidden"
+          />
         </div>
 
         {/* Media type toggle + Platforms popover */}

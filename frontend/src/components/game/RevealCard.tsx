@@ -17,7 +17,7 @@ import type { GameMode, GameRevealPayload } from "../../types/game";
 import { trackEvent } from "../../utils/analytics";
 import { copyTextWithFallback } from "../../utils/clipboard";
 import {
-  WON_BY_LABEL,
+  getWonByLabel,
   buildShareSummaryText,
   shareNightCard,
 } from "../../utils/shareNightCard";
@@ -34,6 +34,7 @@ interface RevealCardProps {
   finalists?: TitleItem[];
   deckReasons?: Record<string, string>;
   savedToWatchlist: boolean;
+  isInWatchlist?: (id: string) => boolean;
   onToggleWatchlist: (item: TitleItem) => void;
   onPlayAgain: () => void;
   onExit?: () => void;
@@ -43,6 +44,12 @@ const CLIMAX_CAPTIONS: Record<number, string> = {
   3: "Cruzando las elecciones…",
   2: "Abriendo los sobres secretos…",
   1: "¡Ya tenemos ganadora!",
+};
+
+const SOLO_CLIMAX_CAPTIONS: Record<number, string> = {
+  3: "Preparando tu noche…",
+  2: "Afina las palomitas…",
+  1: "¡Tu elegida de hoy!",
 };
 
 function shouldRunRevealClimax(skipClimax?: boolean): boolean {
@@ -62,6 +69,7 @@ export function RevealCard({
   finalists = [],
   deckReasons,
   savedToWatchlist,
+  isInWatchlist,
   onToggleWatchlist,
   onPlayAgain,
   onExit,
@@ -157,7 +165,8 @@ export function RevealCard({
           {countdown}
         </div>
         <p className="text-sm font-medium text-[#B4BCCB]">
-          {CLIMAX_CAPTIONS[countdown] ?? "¡Ya tenemos ganadora!"}
+          {(mode === "solo" ? SOLO_CLIMAX_CAPTIONS[countdown] : CLIMAX_CAPTIONS[countdown]) ??
+            "¡Ya tenemos ganadora!"}
         </p>
         <button
           type="button"
@@ -186,7 +195,7 @@ export function RevealCard({
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#609BFF]">
                   <Film className="h-3.5 w-3.5" aria-hidden="true" />
-                  {WON_BY_LABEL[reveal.won_by]}
+                  {getWonByLabel(reveal.won_by, mode)}
                 </span>
                 {nightNumber && nightNumber > 0 && (
                   <span className="font-num rounded-full border border-[#1D63DC]/60 bg-[#1D63DC]/18 px-2.5 py-0.5 text-[11px] font-semibold text-[#609BFF]">
@@ -293,7 +302,11 @@ export function RevealCard({
                 ) : (
                   <Bookmark className="h-3.5 w-3.5" />
                 )}
-                {savedToWatchlist ? "En Por ver juntos" : "Guardar para otra noche"}
+                {savedToWatchlist
+                  ? mode === "solo"
+                    ? "Guardada"
+                    : "En Por ver juntos"
+                  : "Guardar para otra noche"}
               </button>
             </div>
 
@@ -366,7 +379,7 @@ export function RevealCard({
       )}
 
       {/* Secret vote tallies & veto reveal */}
-      {Object.keys(reveal.final_vote_tallies).length > 0 && (
+      {mode !== "solo" && Object.keys(reveal.final_vote_tallies).length > 0 && (
         <div className="rounded-lg border border-[#222631] bg-[#0E1015] p-4">
           <p className="text-xs font-semibold text-[#FFFFFF]">Así quedaron los votos secretos</p>
           <ul className="mt-2.5 space-y-2 text-xs">
@@ -394,7 +407,9 @@ export function RevealCard({
       {alternatives.length > 0 && (
         <div className="space-y-3 border-t border-[#222631] pt-5 text-xs">
           <p className="font-semibold text-[#B4BCCB]">
-            ¿Quieren cambiar rápido sin volver a votar?
+            {mode === "solo"
+              ? "¿Quieres cambiar rápido sin volver a elegir?"
+              : "¿Quieren cambiar rápido sin volver a votar?"}
           </p>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {alternatives.map((other, idx) => {
@@ -431,10 +446,23 @@ export function RevealCard({
                     <button
                       type="button"
                       onClick={() => onToggleWatchlist(other)}
-                      className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-[#222631] bg-[#0B0C10] px-2.5 py-1 text-[11px] text-[#B4BCCB] hover:border-[#609BFF]/50 hover:text-[#609BFF]"
+                      className={`inline-flex min-h-[32px] items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] ${
+                        isInWatchlist?.(other.id)
+                          ? "border-[#1D63DC]/60 bg-[#1D63DC]/18 text-[#609BFF]"
+                          : "border-[#222631] bg-[#0B0C10] text-[#B4BCCB] hover:border-[#609BFF]/50 hover:text-[#609BFF]"
+                      }`}
                     >
-                      <Bookmark className="h-3 w-3" />
-                      Guardar para otra noche
+                      {isInWatchlist?.(other.id) ? (
+                        <>
+                          <BookmarkCheck className="h-3 w-3" />
+                          {mode === "solo" ? "Guardada" : "En Por ver juntos"}
+                        </>
+                      ) : (
+                        <>
+                          <Bookmark className="h-3 w-3" />
+                          Guardar para otra noche
+                        </>
+                      )}
                     </button>
                   </div>
                 </div>

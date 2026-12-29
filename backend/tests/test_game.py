@@ -1028,3 +1028,286 @@ def test_pinned_watchlist_titles_included_and_seed_not_truncated_with_three_favo
     client.post(f"/api/game/rooms/{code}/join", json={"name": "Diego"})
     started = client.post(f"/api/game/rooms/{code}/start", headers={"X-Room-Token": t1}).json()
     assert "movie:329865" in {c["id"] for c in started["deck"]}
+
+
+def test_solo_mode_deck_super_yes_finalize_rescue_and_room_rejection() -> None:
+    # 1. Solo deck returns 8 cards
+    deck_resp = client.post(
+        "/api/game/deck",
+        json={
+            "mode": "solo",
+            "region": "MX",
+            "selected_platforms": ["netflix", "prime", "max", "disney"],
+            "group_mood": "light",
+            "member_favorite_ids": [["movie:27205"]],
+        },
+    )
+    assert deck_resp.status_code == 200
+    deck_data = deck_resp.json()
+    assert deck_data["mode"] == "solo"
+    assert len(deck_data["deck"]) == 8
+    deck_ids = [c["id"] for c in deck_data["deck"]]
+
+    # 2. Super-Yes triggers instant solo match with tailored solo insights
+    fin_super = client.post(
+        "/api/game/finalize",
+        json={
+            "mode": "solo",
+            "region": "MX",
+            "selected_platforms": ["netflix", "prime", "max", "disney"],
+            "group_mood": "light",
+            "members": [
+                {
+                    "name": "Tú",
+                    "favorite_title_ids": ["movie:27205"],
+                    "swipes": {deck_ids[0]: "super_yes"},
+                }
+            ],
+            "deck_title_ids": deck_ids,
+        },
+    )
+    assert fin_super.status_code == 200
+    super_data = fin_super.json()
+    assert super_data["match_title_ids"] == [deck_ids[0]]
+    assert super_data["compatibility_pct"] is None
+    assert any(ins["kind"] == "super_yes" for ins in super_data["insights"])
+
+    # 3. Multiple "yes" swipes go to Final of 3 (no auto-match) so user can pick or spin roulette
+    fin_multi = client.post(
+        "/api/game/finalize",
+        json={
+            "mode": "solo",
+            "region": "MX",
+            "selected_platforms": ["netflix", "prime", "max", "disney"],
+            "members": [
+                {
+                    "name": "Tú",
+                    "favorite_title_ids": [],
+                    "swipes": {
+                        deck_ids[0]: "yes",
+                        deck_ids[1]: "yes",
+                        deck_ids[2]: "no",
+                    },
+                }
+            ],
+            "deck_title_ids": deck_ids,
+        },
+    )
+    assert fin_multi.status_code == 200
+    multi_data = fin_multi.json()
+    assert multi_data["match_title_ids"] == []
+    assert len(multi_data["finalists"]) == 2
+    assert {it["id"] for it in multi_data["finalists"]} == {deck_ids[0], deck_ids[1]}
+
+    # 4. Solo rescue deck returns up to 6 fresh unseen cards when user rejects all
+    rescue_resp = client.post(
+        "/api/game/rescue",
+        json={
+            "mode": "solo",
+            "region": "MX",
+            "selected_platforms": ["netflix", "prime", "max", "disney"],
+            "members": [
+                {
+                    "name": "Tú",
+                    "favorite_title_ids": [],
+                    "swipes": {tid: "no" for tid in deck_ids},
+                }
+            ],
+            "shown_title_ids": deck_ids,
+        },
+    )
+    assert rescue_resp.status_code == 200
+    rescue_deck = rescue_resp.json()["deck"]
+    assert 1 <= len(rescue_deck) <= 6
+    assert not (set(deck_ids) & {c["id"] for c in rescue_deck})
+
+    # 5. Multi-device room creation rejects solo mode
+    room_resp = client.post(
+        "/api/game/rooms",
+        json={"host_name": "Tú", "mode": "solo"},
+    )
+    assert room_resp.status_code == 422
+
+
+def test_rescue_excludes_favorites_and_swiped_and_solo_zero_like_insight() -> None:
+    fav_id = "movie:27205"
+    deck_resp = client.post(
+        "/api/game/deck",
+        json={
+            "mode": "solo",
+            "region": "MX",
+            "selected_platforms": ["netflix", "prime", "max", "disney"],
+            "member_favorite_ids": [[fav_id]],
+        },
+    )
+    assert deck_resp.status_code == 200
+    deck_ids = [c["id"] for c in deck_resp.json()["deck"]]
+
+    # Rescue with favorite_title_ids + all swiped "no" must exclude fav AND swiped IDs
+    rescue_resp = client.post(
+        "/api/game/rescue",
+        json={
+            "mode": "solo",
+            "region": "MX",
+            "selected_platforms": ["netflix", "prime", "max", "disney"],
+            "members": [
+                {
+                    "name": "Tú",
+                    "favorite_title_ids": [fav_id],
+                    "swipes": {tid: "no" for tid in deck_ids},
+                }
+            ],
+            "shown_title_ids": [],
+        },
+    )
+    assert rescue_resp.status_code == 200
+    rescue_ids = {c["id"] for c in rescue_resp.json()["deck"]}
+    assert fav_id not in rescue_ids
+    assert not (set(deck_ids) & rescue_ids)
+
+    # Zero-favorite, zero-like rescue also succeeds (exercises negative-centroid repulsion)
+    rescue_neg = client.post(
+        "/api/game/rescue",
+        json={
+            "mode": "solo",
+            "region": "MX",
+            "selected_platforms": ["netflix", "prime", "max", "disney"],
+            "members": [
+                {
+                    "name": "Tú",
+                    "favorite_title_ids": [],
+                    "swipes": {tid: "no" for tid in deck_ids},
+                }
+            ],
+            "shown_title_ids": deck_ids,
+        },
+    )
+    assert rescue_neg.status_code == 200
+    assert 1 <= len(rescue_neg.json()["deck"]) <= 6
+
+    # Solo 0-like finalize returns "Noche exigente" (not "Elegiste 0 de ...")
+    fin_zero = client.post(
+        "/api/game/finalize",
+        json={
+            "mode": "solo",
+            "region": "ES",
+            "selected_platforms": ["netflix", "prime", "max", "disney"],
+            "members": [
+                {
+                    "name": "Tú",
+                    "favorite_title_ids": [fav_id],
+                    "swipes": {tid: "no" for tid in deck_ids},
+                }
+            ],
+            "deck_title_ids": deck_ids,
+        },
+    )
+    assert fin_zero.status_code == 200
+    zero_data = fin_zero.json()
+    assert any(ins["headline"] == "Noche exigente" for ins in zero_data["insights"])
+    assert not any("Elegiste 0 de" in ins["detail"] for ins in zero_data["insights"])
+    # ES regional normalization strips "vix" from finalists
+    for item in zero_data["finalists"]:
+        assert "vix" not in item["platforms_mx"]
+        assert item["id"] != fav_id
+
+
+def test_room_rescue_and_final_transitions_bump_version() -> None:
+    store = app_main.app.state.game_store
+    host_res = client.post(
+        "/api/game/rooms",
+        json={"host_name": "Ana", "mode": "couple", "selected_platforms": ["netflix", "prime", "max", "disney"]},
+    ).json()
+    code, t1 = host_res["room"]["code"], host_res["member_token"]
+    t2 = client.post(f"/api/game/rooms/{code}/join", json={"name": "Diego"}).json()["member_token"]
+    started = client.post(f"/api/game/rooms/{code}/start", headers={"X-Room-Token": t1}).json()
+    deck = started["deck"]
+    # Both swipe "no" on all cards except last one for t1 -> triggers rescue on final swipe
+    for card in deck:
+        client.post(f"/api/game/rooms/{code}/swipe", headers={"X-Room-Token": t1}, json={"title_id": card["id"], "action": "no"})
+    for card in deck[:-1]:
+        client.post(f"/api/game/rooms/{code}/swipe", headers={"X-Room-Token": t2}, json={"title_id": card["id"], "action": "no"})
+
+    before_last = client.get(f"/api/game/rooms/{code}").json()
+    last_resp = client.post(
+        f"/api/game/rooms/{code}/swipe",
+        headers={"X-Room-Token": t2},
+        json={"title_id": deck[-1]["id"], "action": "no"},
+    )
+    assert last_resp.status_code == 200
+    rescue_room = last_resp.json()
+    assert rescue_room["phase"] == "rescue"
+    assert rescue_room["version"] > before_last["version"]
+
+    # Skip rescue -> final_vote must strictly increment version
+    skip_resp = client.post(f"/api/game/rooms/{code}/skip-rescue", headers={"X-Room-Token": t1})
+    assert skip_resp.status_code == 200
+    final_room = skip_resp.json()
+    assert final_room["phase"] == "final_vote"
+    assert final_room["version"] > rescue_room["version"]
+    assert store is not None
+
+
+def test_embedding_engine_precomputed_lookup_does_not_block_on_model_lock() -> None:
+    import threading
+
+    import numpy as np
+
+    engine = EmbeddingEngine(precomputed_path=None)
+    sample = TitleItem(
+        id="movie:999999",
+        tmdb_id=999999,
+        title="Test Film",
+        media_type="movie",
+        year=2024,
+        runtime_minutes=100,
+        genres=["Drama"],
+        overview="Overview",
+        rating=8.0,
+        platforms_mx=["netflix"],
+    )
+    engine._precomputed_vectors = np.array([[1.0, 0.0]], dtype=np.float16)
+    engine._precomputed_index = {sample.id: 0}
+
+    # Hold _model_lock in this thread; precomputed embed_titles must still finish immediately
+    with engine._model_lock:
+        result: dict[str, Any] = {}
+
+        def _worker() -> None:
+            result["vecs"] = engine.embed_titles([sample])
+
+        t = threading.Thread(target=_worker)
+        t.start()
+        t.join(timeout=1.0)
+        assert not t.is_alive()
+        assert sample.id in result["vecs"]
+
+
+def test_ws_idle_timeout_does_not_close_with_1008() -> None:
+    store = app_main.app.state.game_store
+    host_res = client.post(
+        "/api/game/rooms",
+        json={"host_name": "Ana", "mode": "couple", "selected_platforms": ["netflix", "max"]},
+    ).json()
+    code = host_res["room"]["code"]
+    token = host_res["member_token"]
+    ticket = client.post(
+        f"/api/game/rooms/{code}/ws-ticket",
+        headers={"X-Room-Token": token},
+    ).json()["ticket"]
+
+    async def _timeout_wait(coro: Any, timeout: float | None = None) -> Any:
+        if hasattr(coro, "close"):
+            coro.close()
+        raise TimeoutError("simulated idle timeout")
+
+    with (
+        patch("app.routers.game.asyncio.wait_for", side_effect=_timeout_wait),
+        client.websocket_connect(f"/api/game/rooms/{code}/ws?ticket={ticket}") as ws,
+    ):
+        snapshot = ws.receive_json()
+        assert snapshot["code"] == code
+        # Room must remain valid after idle timeout (no 1008 eviction)
+        assert store is not None
+    after = client.get(f"/api/game/rooms/{code}")
+    assert after.status_code == 200

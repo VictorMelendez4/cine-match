@@ -70,6 +70,7 @@ interface LocalGameFlowProps {
   onToggleWatchlist: (item: TitleItem) => void;
   onRecordNight: (mode: GameMode, winner: TitleItem, playerNames: string[]) => void;
   onMarkWatched: (id: string) => void;
+  onUnmarkWatched?: (id: string) => void;
   onExit: () => void;
 }
 
@@ -100,9 +101,12 @@ export function LocalGameFlow({
   onToggleWatchlist,
   onRecordNight,
   onMarkWatched,
+  onUnmarkWatched,
   onExit,
 }: LocalGameFlowProps) {
-  const [stage, setStage] = useState<LocalStage>("handoff_swipe");
+  const [stage, setStage] = useState<LocalStage>(() =>
+    mode === "solo" ? "swiping" : "handoff_swipe"
+  );
   const [turnIdx, setTurnIdx] = useState(0);
   const [deck, setDeck] = useState<TitleItem[]>(initialDeck);
   const [allShown, setAllShown] = useState<TitleItem[]>(initialDeck);
@@ -136,7 +140,14 @@ export function LocalGameFlow({
     allowRescue: boolean;
   } | null>(null);
   const [undoHistory, setUndoHistory] = useState<
-    { playerIdx: number; titleId: string; prevAction: SwipeAction | undefined; usedSuper: boolean }[]
+    {
+      playerIdx: number;
+      titleId: string;
+      prevAction: SwipeAction | undefined;
+      usedSuper: boolean;
+      wasSeen: boolean;
+      addedExcluded: boolean;
+    }[]
   >([]);
 
   const startTimeRef = useRef<number>(Date.now());
@@ -159,23 +170,96 @@ export function LocalGameFlow({
     insightsOverride?: SocialInsight[]
   ) => {
     const revealedProposals: Record<string, string> = {};
-    for (const p of players) {
-      if (p.proposal) revealedProposals[p.proposal.id] = p.name;
+    if (mode !== "solo") {
+      for (const p of players) {
+        if (p.proposal) revealedProposals[p.proposal.id] = p.name;
+      }
     }
     const rawInsights = insightsOverride ?? baseInsights;
-    const cleanedInsights =
-      wonBy === "match" ? rawInsights : rawInsights.filter((ins) => ins.kind !== "match");
-    const finalInsights: SocialInsight[] =
-      vetoed && !cleanedInsights.some((ins) => ins.kind === "veto")
-        ? [
-            {
-              kind: "veto",
-              headline: "El veto que cambió todo",
-              detail: `'${vetoed.title}' quedó fuera justo antes de la votación final.`,
-            },
-            ...cleanedInsights,
-          ].slice(0, 3)
-        : cleanedInsights.slice(0, 3);
+    const generalInsights = rawInsights.filter(
+      (ins) =>
+        ins.kind !== "match" &&
+        ins.kind !== "super_yes" &&
+        ins.kind !== "vibe" &&
+        ins.kind !== "proposal" &&
+        ins.kind !== "roulette" &&
+        ins.kind !== "veto"
+    );
+
+    const rebuilt: SocialInsight[] = [];
+    if (mode === "solo") {
+      if (wonBy === "roulette") {
+        rebuilt.push({
+          kind: "roulette",
+          headline: "La ruleta decidió por ti",
+          detail: "Dejaste la última palabra al azar entre tus favoritas.",
+        });
+      } else if (swipesByPlayer[0]?.[winner.id] === "super_yes") {
+        rebuilt.push({
+          kind: "super_yes",
+          headline: "¡Tu Súper Sí al instante!",
+          detail: `Apostaste directo por '${winner.title}' sin dudarlo.`,
+        });
+      }
+      rebuilt.push(...generalInsights);
+      if (winner.genres[0] && rebuilt.length < 3) {
+        rebuilt.push({
+          kind: "vibe",
+          headline: `Tu vibra de hoy: ${winner.genres[0]}`,
+          detail: `'${winner.title}' encaja con lo que buscabas esta noche.`,
+        });
+      }
+    } else {
+      const winnerProposer = revealedProposals[winner.id];
+      if (winnerProposer) {
+        rebuilt.push({
+          kind: "proposal",
+          headline: `¡Era la propuesta secreta de ${winnerProposer}!`,
+          detail: `${winnerProposer} metió '${winner.title}' al mazo en secreto y terminó ganando.`,
+        });
+      }
+      if (mode === "couple") {
+        const superLovers = players
+          .filter((_, idx) => swipesByPlayer[idx]?.[winner.id] === "super_yes")
+          .map((p) => p.name);
+        if (superLovers.length === 2) {
+          rebuilt.push({
+            kind: "super_yes",
+            headline: "Doble Súper Sí",
+            detail: "Ambos usaron su Súper Sí en la misma película. Noche resuelta.",
+          });
+        } else if (superLovers.length === 1) {
+          rebuilt.push({
+            kind: "super_yes",
+            headline: `El Súper Sí de ${superLovers[0]}`,
+            detail: `${superLovers[0]} apostó fuerte por '${winner.title}' y convenció a la pareja.`,
+          });
+        }
+      }
+      if (wonBy === "match") {
+        rebuilt.push({
+          kind: "match",
+          headline: "¡Match instantáneo!",
+          detail: "Todos dijeron Sí a la misma carta sin necesidad de discutir.",
+        });
+      } else if (wonBy === "roulette") {
+        rebuilt.push({
+          kind: "roulette",
+          headline: "La ruleta decidió el empate",
+          detail: `El azar eligió '${winner.title}' entre las finalistas empatadas.`,
+        });
+      }
+      if (vetoed) {
+        rebuilt.push({
+          kind: "veto",
+          headline: "El veto que cambió todo",
+          detail: `'${vetoed.title}' quedó fuera justo antes de la votación final.`,
+        });
+      }
+      rebuilt.push(...generalInsights);
+    }
+
+    const finalInsights = rebuilt.slice(0, 3);
 
     const payload: GameRevealPayload = {
       winner,
@@ -258,8 +342,15 @@ export function LocalGameFlow({
         }
       }
 
-      // Couple mode adaptive 6-card rescue when 0 matches occurred
-      if (mode === "couple" && allowRescue && !rescueUsed) {
+      // Couple (0 matches) / Solo (0 likes) adaptive 6-card rescue
+      const hasSoloLike =
+        mode === "solo" &&
+        Object.values(nextSwipes[0] ?? {}).some((act) => act === "yes" || act === "super_yes");
+      if (
+        (mode === "couple" || (mode === "solo" && !hasSoloLike)) &&
+        allowRescue &&
+        !rescueUsed
+      ) {
         const rescueRes = await fetchLocalRescueDeck({
           mode,
           region,
@@ -279,23 +370,26 @@ export function LocalGameFlow({
           setDeck(rescueRes.deck);
           setAllShown((prev) => [...prev, ...rescueRes.deck]);
           setIsRescue(true);
+          setUndoHistory([]);
           const nextIdx = findNextSwipeablePlayer(0, rescueRes.deck, nextSwipes);
           if (nextIdx !== -1) {
             setTurnIdx(nextIdx);
-            setStage("handoff_swipe");
+            setStage(mode === "solo" ? "swiping" : "handoff_swipe");
             return;
           }
         }
       }
 
-      // Advance to Veto (Friends) or Final Vote
+      // Advance to Veto (Friends), Final Vote (direct in Solo), or Handoff
       if (res.finalists.length === 0) {
         setError("No quedan títulos disponibles para la final con estos filtros.");
         setPendingEvalArgs({ nextSwipes, shownItems, allowRescue });
         return;
       }
       setTurnIdx(0);
-      if (mode === "friends" && res.finalists.length >= 3) {
+      if (mode === "solo") {
+        setStage("final_vote");
+      } else if (mode === "friends" && res.finalists.length >= 3) {
         setStage("handoff_veto");
       } else {
         setStage("handoff_vote");
@@ -327,11 +421,18 @@ export function LocalGameFlow({
     if (last.usedSuper) {
       setSuperYesUsed((prev) => prev.map((v, idx) => (idx === last.playerIdx ? false : v)));
     }
+    if (last.addedExcluded) {
+      setSessionExcludedIds((prev) => prev.filter((id) => id !== last.titleId));
+    }
+    if (last.wasSeen) {
+      onUnmarkWatched?.(last.titleId);
+    }
     setPendingEvalArgs(null);
   };
 
   const handleLocalSwipe = (titleId: string, action: SwipeAction) => {
     const prevAction = swipesByPlayer[turnIdx]?.[titleId];
+    const addedExcluded = action === "seen" && !sessionExcludedIds.includes(titleId);
     setUndoHistory((prev) => [
       ...prev.slice(-10),
       {
@@ -339,6 +440,8 @@ export function LocalGameFlow({
         titleId,
         prevAction,
         usedSuper: action === "super_yes" && !superYesUsed[turnIdx],
+        wasSeen: action === "seen",
+        addedExcluded,
       },
     ]);
     if (action === "seen") {
@@ -354,6 +457,10 @@ export function LocalGameFlow({
 
     if (action === "super_yes") {
       setSuperYesUsed((prev) => prev.map((v, idx) => (idx === turnIdx ? true : v)));
+      if (mode === "solo") {
+        void evaluateAfterAllSwiped(nextSwipes, allShown, false);
+        return;
+      }
     }
 
     const visibleForCurrent = getVisibleDeckForPlayer(turnIdx, deck, nextSwipes);
@@ -471,9 +578,12 @@ export function LocalGameFlow({
         media_type_filter: mediaTypeFilter,
         group_mood: groupMood,
         member_favorite_ids: players.map((p) => p.favorites.slice(0, 3).map((f) => f.id)),
-        proposal_title_ids: players
-          .map((p) => p.proposal?.id)
-          .filter((id): id is string => Boolean(id)),
+        proposal_title_ids:
+          mode === "solo"
+            ? []
+            : players
+                .map((p) => p.proposal?.id)
+                .filter((id): id is string => Boolean(id)),
         excluded_title_ids: nextExcluded,
         max_runtime_minutes: maxRuntimeMinutes ?? null,
       });
@@ -502,7 +612,7 @@ export function LocalGameFlow({
       setTurnIdx(0);
       startTimeRef.current = Date.now();
       trackEvent({ event: "game_started", mode, device_mode: "local" });
-      setStage("handoff_swipe");
+      setStage(mode === "solo" ? "swiping" : "handoff_swipe");
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo armar una nueva ronda.");
     } finally {
@@ -523,7 +633,9 @@ export function LocalGameFlow({
           <ArrowLeft className="h-3.5 w-3.5" />
           Salir de la partida
         </button>
-        <span className="text-xs text-[#8E98AE]">Un solo celular · Turnos privados</span>
+        <span className="text-xs text-[#8E98AE]">
+          {mode === "solo" ? "Modo Solo · Para ti" : "Un solo celular · Turnos privados"}
+        </span>
       </div>
 
       {error && (
@@ -553,7 +665,9 @@ export function LocalGameFlow({
       {loading && (
         <div className="py-16 text-center">
           <Loader2 className="mx-auto h-7 w-7 animate-spin text-[#609BFF]" />
-          <p className="mt-3 text-sm text-[#B4BCCB]">Cruzando gustos del grupo…</p>
+          <p className="mt-3 text-sm text-[#B4BCCB]">
+            {mode === "solo" ? "Preparando tu selección…" : "Cruzando gustos del grupo…"}
+          </p>
         </div>
       )}
 
@@ -604,7 +718,7 @@ export function LocalGameFlow({
           mySwipes={swipesByPlayer[turnIdx]}
           usedSuperYes={superYesUsed[turnIdx]}
           isRescue={isRescue}
-          playerLabel={currentPlayer.name}
+          playerLabel={mode === "solo" ? undefined : currentPlayer.name}
           canUndo={
             undoHistory.length > 0 && undoHistory[undoHistory.length - 1].playerIdx === turnIdx
           }
@@ -620,26 +734,61 @@ export function LocalGameFlow({
         />
       )}
 
-      {!loading && stage === "match" && matchedTitle && (
-        <MatchOverlay
-          matchedTitle={matchedTitle}
-          onAccept={() => finishWithWinner(matchedTitle, "match")}
-          onContinue={() => {
-            setTurnIdx(0);
-            setStage(mode === "friends" && finalists.length >= 3 ? "handoff_veto" : "handoff_vote");
-          }}
-        />
-      )}
+      {!loading && stage === "match" && matchedTitle && (() => {
+        const hasUnswipedSoloCards =
+          mode === "solo" &&
+          getVisibleDeckForPlayer(0, deck, swipesByPlayer).some(
+            (card) => !(card.id in (swipesByPlayer[0] ?? {}))
+          );
+        return (
+          <MatchOverlay
+            matchedTitle={matchedTitle}
+            isSolo={mode === "solo"}
+            hideContinue={mode === "solo" && !hasUnswipedSoloCards && finalists.length < 2}
+            continueLabel={
+              hasUnswipedSoloCards
+                ? "Seguir viendo cartas"
+                : finalists.length > 0
+                  ? `Seguir a la Final de ${finalists.length}`
+                  : undefined
+            }
+            onAccept={() => finishWithWinner(matchedTitle, "match")}
+            onContinue={() => {
+              setTurnIdx(0);
+              if (hasUnswipedSoloCards) {
+                setStage("swiping");
+                return;
+              }
+              setStage(
+                mode === "solo"
+                  ? "final_vote"
+                  : mode === "friends" && finalists.length >= 3
+                    ? "handoff_veto"
+                    : "handoff_vote"
+              );
+            }}
+          />
+        );
+      })()}
 
       {!loading && (stage === "veto" || stage === "final_vote" || stage === "roulette") && (
         <FinalStage
           phase={stage}
           finalists={finalists}
           tiedIds={tiedIds}
-          playerLabel={stage === "roulette" ? undefined : currentPlayer.name}
+          isSolo={mode === "solo"}
+          playerLabel={stage === "roulette" || mode === "solo" ? undefined : currentPlayer.name}
           onVeto={handleLocalVeto}
           onVote={handleLocalVote}
           onSpinRoulette={handleLocalRoulette}
+          onTriggerRoulette={
+            mode === "solo"
+              ? () => {
+                  setTiedIds(finalists.map((f) => f.id));
+                  setStage("roulette");
+                }
+              : undefined
+          }
         />
       )}
 
@@ -652,6 +801,7 @@ export function LocalGameFlow({
           finalists={finalists}
           deckReasons={deckReasons}
           savedToWatchlist={isInWatchlist(reveal.winner.id)}
+          isInWatchlist={isInWatchlist}
           onToggleWatchlist={onToggleWatchlist}
           onPlayAgain={() => void handlePlayAgainSameGroup()}
           onExit={onExit}

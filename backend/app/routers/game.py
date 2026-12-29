@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import hmac
+from contextlib import suppress
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Header, HTTPException, Query, WebSocket, WebSocketDisconnect
@@ -234,9 +235,8 @@ def create_game_router(
         }
         excluded = set(payload.excluded_title_ids) | set(payload.shown_title_ids)
         for m in payload.members:
-            for tid, act in m.swipes.items():
-                if act == "seen":
-                    excluded.add(tid)
+            excluded.update(m.favorite_title_ids)
+            excluded.update(m.swipes.keys())
         avoided = set(FAMILY_EXCLUDED_GENRES) if payload.mode == "family" else set()
 
         candidates, cat_mode = await _get_game_candidates(
@@ -300,12 +300,13 @@ def create_game_router(
                 if act == "seen":
                     excluded.add(tid)
 
+        fav_ids = {tid for m in payload.members for tid in m.favorite_title_ids}
         avoided = set(FAMILY_EXCLUDED_GENRES) if payload.mode == "family" else set()
         fallback_pool, _ = await _get_game_candidates(
             selected_platforms=payload.selected_platforms,
             media_type=payload.media_type_filter,
             region=payload.region,
-            excluded_ids=excluded | set(payload.deck_title_ids),
+            excluded_ids=excluded | set(payload.deck_title_ids) | fav_ids,
             avoided_genres=avoided,
             favorite_genres=fav_genres,
             max_runtime_minutes=payload.max_runtime_minutes,
@@ -326,6 +327,10 @@ def create_game_router(
             excluded_ids=excluded,
             max_runtime_minutes=payload.max_runtime_minutes,
             fav_genres=fav_genres,
+            region=payload.region,
+            selected_platforms=payload.selected_platforms,
+            media_type_filter=payload.media_type_filter,
+            avoided_genres=avoided,
         )
 
     # --- Multi-Device Ephemeral Game Room Endpoints ---
@@ -709,12 +714,19 @@ def create_game_router(
             return
         ticket = websocket.query_params.get("ticket")
         try:
-            snapshot = await game_store.register_ws(code, websocket, ticket=ticket)
+            normalized = await game_store.validate_ws_ticket(code, ticket=ticket)
         except HTTPException:
             await websocket.close(code=1008)
             return
 
         await websocket.accept()
+        try:
+            snapshot = await game_store.attach_ws(normalized, websocket)
+        except HTTPException:
+            with suppress(Exception):
+                await websocket.close(code=1008)
+            return
+
         try:
             await websocket.send_json(snapshot.model_dump(mode="json"))
             while True:
@@ -731,7 +743,7 @@ def create_game_router(
         except (WebSocketDisconnect, TimeoutError):
             pass
         finally:
-            await game_store.unregister_ws(code, websocket)
+            await game_store.unregister_ws(normalized, websocket)
 
     # --- Cookieless, Zero-PII Product Validation Telemetry ---
 

@@ -17,7 +17,6 @@ from app.services.url_safety import is_safe_poster_url
 DB_PATH = Path(__file__).resolve().parent.parent / "data" / "catalog.db"
 
 _WORD_RE = re.compile(r"[\w]+", re.UNICODE)
-_FTS_RESERVED = {"and", "or", "not", "near"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,11 +116,7 @@ def _load_cache() -> tuple[tuple[_CachedRow, ...], dict[str, TitleItem], tuple[s
 
 
 def _build_fts_query(raw: str) -> str:
-    tokens = [
-        tok
-        for tok in _WORD_RE.findall(raw.strip())
-        if tok and tok.lower() not in _FTS_RESERVED
-    ]
+    tokens = [tok for tok in _WORD_RE.findall(raw.strip()) if tok]
     if not tokens:
         return ""
     return " ".join(f'"{tok}"*' for tok in tokens[:8])
@@ -134,8 +129,7 @@ def search_catalog_db(
     offset: int = 0,
 ) -> tuple[list[TitleItem], int]:
     """Search SQLite FTS5 catalog with accent-insensitive prefix matching and pagination."""
-    fts_q = _build_fts_query(query)
-    if not fts_q:
+    if not query.strip():
         rows, _, _ = _load_cache()
         filtered = (
             rows
@@ -144,6 +138,10 @@ def search_catalog_db(
         )
         total = len(filtered)
         return [r.item for r in filtered[offset : offset + limit]], total
+
+    fts_q = _build_fts_query(query)
+    if not fts_q:
+        return [], 0
 
     with _open_ro_conn() as conn:
         if media_type == "all":

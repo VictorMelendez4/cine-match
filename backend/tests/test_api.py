@@ -90,3 +90,27 @@ def test_large_fts5_catalog_accent_insensitive_search_and_pagination() -> None:
     ids1 = {item["id"] for item in page1["results"]}
     ids2 = {item["id"] for item in page2["results"]}
     assert ids1.isdisjoint(ids2)
+
+
+def test_search_handles_reserved_prefix_punctuation_and_region_platforms() -> None:
+    meta = client.get("/api/meta").json()
+    full_total = meta["total_demo_titles"]
+
+    # Prefix "or" must match titles like Origen instead of falling back to full catalog
+    or_resp = client.get("/api/search", params={"q": "or", "limit": 20})
+    assert or_resp.status_code == 200
+    or_data = or_resp.json()
+    assert 0 < or_data["total"] < full_total
+
+    # Punctuation-only query must return empty results, not full catalog
+    punct_resp = client.get("/api/search", params={"q": "???", "limit": 20})
+    assert punct_resp.status_code == 200
+    punct_data = punct_resp.json()
+    assert punct_data["results"] == []
+    assert punct_data["total"] == 0
+
+    # Spain ("ES") search results must never expose "vix"
+    es_resp = client.get("/api/search", params={"q": "roma", "region": "ES", "limit": 20})
+    assert es_resp.status_code == 200
+    for item in es_resp.json()["results"]:
+        assert "vix" not in item["platforms_mx"]

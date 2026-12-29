@@ -177,7 +177,9 @@ export function TitleDetailModal({
                 <button
                   type="button"
                   aria-pressed={isWatched}
-                  aria-label={isWatched ? "Ya la vi (quitar marca)" : "Marcar como ya vista"}
+                  aria-label={
+                    isWatched ? "Ya la vi (quitar marca)" : "Ya la vi — marcar como ya vista"
+                  }
                   onClick={() => onSetWatched(item, !isWatched)}
                   className={`flex min-h-[52px] flex-col items-center justify-center gap-1 px-1.5 py-2 text-[11px] font-medium transition-colors ${
                     isWatched

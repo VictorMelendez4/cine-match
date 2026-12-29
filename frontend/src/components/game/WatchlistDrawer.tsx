@@ -204,7 +204,7 @@ export function WatchlistDrawer({
 
             {history.length === 0 ? (
               <p className="text-xs text-[#8E98AE]">
-                Tus noches ganadoras se guardan solo en este celular para no repetirlas.
+                Tus noches ganadoras se guardan solo en este dispositivo para no repetirlas.
               </p>
             ) : (
               <ul className="divide-y divide-[#222631]">

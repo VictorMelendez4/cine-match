@@ -58,7 +58,10 @@ function isValidHistoryEntry(val: unknown): val is NightHistoryEntry {
   return (
     typeof obj.id === "string" &&
     typeof obj.dateIso === "string" &&
-    (obj.mode === "couple" || obj.mode === "friends" || obj.mode === "family") &&
+    (obj.mode === "solo" ||
+      obj.mode === "couple" ||
+      obj.mode === "friends" ||
+      obj.mode === "family") &&
     typeof obj.winnerId === "string" &&
     typeof obj.winnerTitle === "string" &&
     Array.isArray(obj.players) &&

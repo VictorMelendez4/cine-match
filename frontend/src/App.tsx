@@ -106,7 +106,10 @@ function readPlatforms(region: RegionCode): PlatformId[] {
 }
 
 function defaultPlayersForMode(mode: GameMode, myName: string, myFavs: TitleItem[]): LocalPlayerSetup[] {
-  const p1Name = myName.trim() || "Persona 1";
+  const p1Name = myName.trim() || (mode === "solo" ? "Tú" : "Persona 1");
+  if (mode === "solo") {
+    return [{ id: "p-1", name: p1Name, favorites: myFavs.slice(0, 3), proposal: null }];
+  }
   if (mode === "couple") {
     return [
       { id: "p-1", name: p1Name, favorites: myFavs.slice(0, 3), proposal: null },
@@ -149,6 +152,7 @@ export default function App() {
   const [playModalInviteMode, setPlayModalInviteMode] = useState<boolean>(() =>
     Boolean(roomCtrl.pendingCode)
   );
+  const [playModalManualJoin, setPlayModalManualJoin] = useState<boolean>(false);
   const [seedTitle, setSeedTitle] = useState<TitleItem | null>(null);
   const [pinnedTitles, setPinnedTitles] = useState<TitleItem[]>([]);
   const [lobbySettingsOpen, setLobbySettingsOpen] = useState(false);
@@ -177,6 +181,8 @@ export default function App() {
 
   const recordedRevealRef = useRef<string | null>(null);
   const liveStartTimeRef = useRef<number | null>(null);
+  const soloPickReqRef = useRef<number>(0);
+  const inGameRef = useRef<boolean>(false);
 
   useEffect(() => {
     recordWeeklyReturnIfEligible();
@@ -205,6 +211,7 @@ export default function App() {
   }, [region, selectedPlatforms]);
 
   const inLiveRoom = Boolean(roomCtrl.room && roomCtrl.myMember);
+  inGameRef.current = localDeck !== null || inLiveRoom;
   const { recordNight } = storage;
 
   // Fetch cinematic Home Feed whenever visible Home filters/DNA/watchedIds change
@@ -244,9 +251,21 @@ export default function App() {
 
   useEffect(() => {
     setLocalPlayers((prev) =>
-      prev.map((p, idx) => (idx === 0 ? { ...p, favorites: storage.myFavorites.slice(0, 3) } : p))
+      prev.map((p, idx) => (idx === 0 ? { ...p, favorites: storage.myFavorites } : p))
     );
   }, [storage.myFavorites]);
+
+  useEffect(() => {
+    const trimmed = storage.myName.trim();
+    if (!trimmed) return;
+    setLocalPlayers((prev) =>
+      prev.map((p, idx) => {
+        if (idx !== 0) return p;
+        const isDefault = p.name === "Persona 1" || p.name === "Tú" || !p.name.trim();
+        return isDefault ? { ...p, name: trimmed } : p;
+      })
+    );
+  }, [storage.myName]);
 
   useEffect(() => {
     const rev = roomCtrl.room?.reveal;
@@ -255,7 +274,7 @@ export default function App() {
       return;
     }
     if (rev) {
-      const key = `${roomCtrl.room.code}:${rev.winner.id}:${roomCtrl.room.version ?? 0}`;
+      const key = `${roomCtrl.room.code}:${rev.winner.id}`;
       if (recordedRevealRef.current !== key) {
         recordedRevealRef.current = key;
         if (roomCtrl.myMember?.is_host) {
@@ -293,7 +312,7 @@ export default function App() {
 
   const handleSelectMode = (nextMode: GameMode) => {
     setMode(nextMode);
-    if (nextMode !== "couple") {
+    if (nextMode === "friends" || nextMode === "family") {
       setLocalPlayers((prev) => {
         if (prev.length < 3) {
           return [
@@ -402,6 +421,7 @@ export default function App() {
   };
 
   const handleSoloPick = async () => {
+    const reqId = ++soloPickReqRef.current;
     setSoloNotice(null);
     setSoloLoading(true);
     try {
@@ -413,6 +433,7 @@ export default function App() {
         favorite_title_ids: storage.myFavorites.map((f) => f.id),
         excluded_title_ids: [...storage.watchedIds, ...soloSeenIds].slice(-100),
       });
+      if (reqId !== soloPickReqRef.current || inGameRef.current) return;
       if (res.item) {
         setDetailItem(res.item);
         setSoloReason(res.reason);
@@ -424,17 +445,22 @@ export default function App() {
         );
       }
     } catch (err) {
+      if (reqId !== soloPickReqRef.current || inGameRef.current) return;
       setSoloNotice(
         err instanceof Error
           ? err.message
           : "No pudimos elegir una recomendación ahora. Intenta de nuevo."
       );
     } finally {
-      setSoloLoading(false);
+      if (reqId === soloPickReqRef.current) {
+        setSoloLoading(false);
+      }
     }
   };
 
   const handleCreateLiveRoom = async () => {
+    soloPickReqRef.current += 1;
+    setSoloLoading(false);
     const hostName = storage.myName.trim() || "Anfitrión";
     const ok = await roomCtrl.create({
       hostName,
@@ -452,6 +478,7 @@ export default function App() {
     if (ok) {
       setPlayModalOpen(false);
       setPlayModalInviteMode(false);
+      setSeedTitle(null);
       setPinnedTitles([]);
     }
   };
@@ -459,6 +486,8 @@ export default function App() {
   const handleJoinLiveRoom = async () => {
     const code = joinCodeInput.trim().toUpperCase();
     if (!code) return;
+    soloPickReqRef.current += 1;
+    setSoloLoading(false);
     const myName = storage.myName.trim() || "Invitado";
     const ok = await roomCtrl.join(
       code,
@@ -473,17 +502,43 @@ export default function App() {
   };
 
   const activeLocalPlayers = useMemo(
-    () => (mode === "couple" ? localPlayers.slice(0, 2) : localPlayers),
+    () =>
+      mode === "solo"
+        ? localPlayers.slice(0, 1)
+        : mode === "couple"
+          ? localPlayers.slice(0, 2)
+          : localPlayers,
     [mode, localPlayers]
   );
 
-  const handleStartLocalGame = async () => {
+  const handleStartLocalGame = async (opts?: {
+    modeOverride?: GameMode;
+    clearSeedAndPinned?: boolean;
+  }) => {
+    if (localLoading) return;
+    soloPickReqRef.current += 1;
+    setSoloLoading(false);
+    const targetMode = opts?.modeOverride ?? mode;
+    const effectiveSeed = opts?.clearSeedAndPinned ? null : seedTitle;
+    const effectivePinned = opts?.clearSeedAndPinned ? [] : pinnedTitles;
     setLocalError(null);
-    const cleanedActive = activeLocalPlayers.map((p, idx) => ({
-      ...p,
-      name: p.name.trim() || `Persona ${idx + 1}`,
-    }));
-    if (cleanedActive.length < 2) {
+    roomCtrl.clearError();
+    const sourcePlayers =
+      targetMode === "solo"
+        ? localPlayers.slice(0, 1)
+        : targetMode === "couple"
+          ? localPlayers.slice(0, 2)
+          : localPlayers;
+    const cleanedActive = sourcePlayers.map((p, idx) => {
+      if (targetMode === "solo") {
+        const rawName = p.name.trim();
+        const soloName =
+          rawName && rawName !== "Persona 1" ? rawName : storage.myName.trim() || "Tú";
+        return { ...p, name: soloName };
+      }
+      return { ...p, name: p.name.trim() || `Persona ${idx + 1}` };
+    });
+    if (targetMode !== "solo" && cleanedActive.length < 2) {
       setLocalError("Se necesitan al menos 2 personas para jugar.");
       return;
     }
@@ -493,17 +548,20 @@ export default function App() {
     setLocalLoading(true);
     try {
       const res = await fetchLocalGameDeck({
-        mode,
+        mode: targetMode,
         region,
         selected_platforms: selectedPlatforms,
         media_type_filter: mediaTypeFilter,
         group_mood: groupMood,
         member_favorite_ids: cleanedActive.map((p) => p.favorites.slice(0, 3).map((f) => f.id)),
-        proposal_title_ids: cleanedActive
-          .map((p) => p.proposal?.id)
-          .filter((id): id is string => Boolean(id)),
-        seed_title_id: seedTitle?.id ?? null,
-        pinned_title_ids: pinnedTitles.map((t) => t.id),
+        proposal_title_ids:
+          targetMode === "solo"
+            ? []
+            : cleanedActive
+                .map((p) => p.proposal?.id)
+                .filter((id): id is string => Boolean(id)),
+        seed_title_id: effectiveSeed?.id ?? null,
+        pinned_title_ids: effectivePinned.map((t) => t.id),
         excluded_title_ids: storage.watchedIds,
         max_runtime_minutes: maxRuntimeMinutes,
       });
@@ -511,10 +569,14 @@ export default function App() {
         setLocalError("No encontramos títulos con esos filtros. Activa más plataformas.");
         return;
       }
+      if (opts?.modeOverride && opts.modeOverride !== mode) {
+        setMode(opts.modeOverride);
+      }
       setLocalDeckReasons(res.deck_reasons ?? {});
       setLocalDeck(res.deck);
       setPlayModalOpen(false);
       setPlayModalInviteMode(false);
+      setSeedTitle(null);
       setPinnedTitles([]);
     } catch (err) {
       setLocalError(err instanceof Error ? err.message : "No se pudo iniciar la partida.");
@@ -551,6 +613,47 @@ export default function App() {
       )}`
     : "";
 
+  const clearLocalProposals = () => {
+    setLocalPlayers((prev) => prev.map((p) => (p.proposal ? { ...p, proposal: null } : p)));
+  };
+
+  const handleGoHome = () => {
+    soloPickReqRef.current += 1;
+    setSoloLoading(false);
+    setLocalDeck(null);
+    setLocalDeckReasons({});
+    setLocalError(null);
+    clearLocalProposals();
+    roomCtrl.clearError();
+    if (inLiveRoom) {
+      roomCtrl.leave();
+    }
+    setSeedTitle(null);
+    setPinnedTitles([]);
+    setSoloNotice(null);
+    setLobbySettingsOpen(false);
+    setPlayModalOpen(false);
+    setPlayModalInviteMode(false);
+    setPlayModalManualJoin(false);
+    setDetailItem(null);
+    setSoloReason(null);
+    setPickerState(null);
+    setWatchlistOpen(false);
+    setLegalOpen(false);
+    if (typeof window !== "undefined") {
+      try {
+        if (typeof window.scrollTo === "function" && !/jsdom/i.test(navigator.userAgent)) {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } else {
+          document.documentElement.scrollTop = 0;
+          document.body.scrollTop = 0;
+        }
+      } catch {
+        document.documentElement.scrollTop = 0;
+      }
+    }
+  };
+
   const effectiveError = roomCtrl.error || localError;
 
   return (
@@ -558,14 +661,21 @@ export default function App() {
       <header className="sticky top-0 z-30 border-b border-[#222631] bg-[#050507]/95 backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-2 px-4 py-2.5 sm:px-6 sm:py-3 lg:px-10">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-            <BrandMark />
-            <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={handleGoHome}
+              aria-label="Ir al inicio"
+              className="sala-press flex min-h-[34px] cursor-pointer items-center gap-2 rounded-md text-left transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#609BFF] sm:gap-3"
+            >
+              <BrandMark />
               <h1
                 translate="no"
                 className="font-editorial text-xl leading-none font-extrabold tracking-[-0.03em] text-[#FFFFFF] sm:text-[1.4rem]"
               >
                 Kinori
               </h1>
+            </button>
+            <div className="flex items-center gap-2 sm:gap-3">
               <span className="hidden h-4 w-px bg-[#222631] sm:inline-block" aria-hidden="true" />
               <RegionMenu
                 value={activeRegion}
@@ -610,9 +720,13 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => {
+                  if (mode === "solo") setMode("couple");
                   setSeedTitle(null);
                   setPinnedTitles([]);
+                  setLocalError(null);
+                  roomCtrl.clearError();
                   setPlayModalInviteMode(false);
+                  setPlayModalManualJoin(false);
                   setPlayModalOpen(true);
                 }}
                 className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md bg-[#1D63DC] px-3 py-1.5 text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#1752B8] sm:px-3.5"
@@ -632,10 +746,22 @@ export default function App() {
         {effectiveError && !playModalOpen && (
           <div
             role="alert"
-            className="mt-4 flex items-center gap-2.5 rounded-lg bg-[#EF4444]/15 px-4 py-2.5 text-xs font-medium text-[#FFFFFF]"
+            className="mt-4 flex items-center justify-between gap-3 rounded-lg bg-[#EF4444]/15 px-4 py-2.5 text-xs font-medium text-[#FFFFFF]"
           >
-            <span className="h-2 w-2 shrink-0 rounded-full bg-[#EF4444]" aria-hidden="true" />
-            <span>{effectiveError}</span>
+            <span className="flex min-w-0 items-center gap-2.5">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-[#EF4444]" aria-hidden="true" />
+              <span>{effectiveError}</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setLocalError(null);
+                roomCtrl.clearError();
+              }}
+              className="shrink-0 font-semibold text-[#FFFFFF]/85 hover:text-[#FFFFFF] hover:underline"
+            >
+              Cerrar
+            </button>
           </div>
         )}
 
@@ -676,7 +802,11 @@ export default function App() {
               onToggleWatchlist={storage.toggleWatchlist}
               onRecordNight={storage.recordNight}
               onMarkWatched={storage.markWatched}
-              onExit={() => setLocalDeck(null)}
+              onUnmarkWatched={(id) => storage.toggleWatched(id, false)}
+              onExit={() => {
+                setLocalDeck(null);
+                clearLocalProposals();
+              }}
             />
           </Suspense>
         ) : inLiveRoom && roomCtrl.room ? (
@@ -932,7 +1062,7 @@ export default function App() {
                                   {[
                                     { label: "Sin límite", value: null },
                                     { label: "< 105 min", value: 105 },
-                                    { label: "< 130 min", value: 130 },
+                                    { label: "< 135 min", value: 135 },
                                   ].map((opt) => (
                                     <button
                                       key={opt.label}
@@ -1066,6 +1196,7 @@ export default function App() {
                   finalists={roomCtrl.room.finalists}
                   deckReasons={roomCtrl.room.deck_reasons}
                   savedToWatchlist={storage.isInWatchlist(roomCtrl.room.reveal.winner.id)}
+                  isInWatchlist={storage.isInWatchlist}
                   onToggleWatchlist={storage.toggleWatchlist}
                   onPlayAgain={() => void roomCtrl.restart()}
                   onExit={roomCtrl.leave}
@@ -1103,7 +1234,8 @@ export default function App() {
               activeMood={groupMood}
               mediaTypeFilter={mediaTypeFilter}
               soloLoading={soloLoading}
-              nightCount={storage.history.length}
+              localLoading={localLoading}
+              nightCount={storage.totalNights}
               lastWinnerTitle={storage.history[0]?.winnerTitle}
               onSelectTitle={(item) => {
                 setSoloReason(null);
@@ -1112,16 +1244,29 @@ export default function App() {
               onToggleFavorite={storage.toggleFavorite}
               onToggleWatchlist={storage.toggleWatchlist}
               onOpenPlayModal={(seed) => {
+                if (mode === "solo") setMode("couple");
                 setSeedTitle(seed ?? null);
                 setPinnedTitles([]);
+                setLocalError(null);
+                roomCtrl.clearError();
                 setPlayModalInviteMode(false);
+                setPlayModalManualJoin(false);
                 setPlayModalOpen(true);
               }}
               onOpenPlayModalWithList={(items) => {
+                if (mode === "solo") setMode("couple");
                 setSeedTitle(null);
                 setPinnedTitles(items);
+                setLocalError(null);
+                roomCtrl.clearError();
                 setPlayModalInviteMode(false);
+                setPlayModalManualJoin(false);
                 setPlayModalOpen(true);
+              }}
+              onStartSoloGame={() => {
+                setSeedTitle(null);
+                setPinnedTitles([]);
+                void handleStartLocalGame({ modeOverride: "solo", clearSeedAndPinned: true });
               }}
               onSoloPick={() => void handleSoloPick()}
               onOpenDnaDrawer={() => setWatchlistOpen(true)}
@@ -1133,7 +1278,10 @@ export default function App() {
                 setJoinCodeInput(code.trim().toUpperCase());
                 setSeedTitle(null);
                 setPinnedTitles([]);
+                setLocalError(null);
+                roomCtrl.clearError();
                 setPlayModalInviteMode(true);
+                setPlayModalManualJoin(true);
                 setPlayModalOpen(true);
               }}
             />
@@ -1186,11 +1334,15 @@ export default function App() {
             onToggleWatchlist={storage.toggleWatchlist}
             onSetWatched={(item, seen) => storage.toggleWatched(item.id, seen)}
             onStartSalaWithVibe={(item) => {
+              if (mode === "solo") setMode("couple");
               setDetailItem(null);
               setSoloReason(null);
               setSeedTitle(item);
               setPinnedTitles([]);
+              setLocalError(null);
+              roomCtrl.clearError();
               setPlayModalInviteMode(false);
+              setPlayModalManualJoin(false);
               setPlayModalOpen(true);
             }}
             onAnotherSoloPick={soloReason ? () => void handleSoloPick() : undefined}
@@ -1212,6 +1364,7 @@ export default function App() {
             seedTitle={seedTitle}
             pinnedTitles={pinnedTitles}
             inviteMode={playModalInviteMode}
+            manualJoin={playModalManualJoin}
             myName={storage.myName}
             joinCodeInput={joinCodeInput}
             localPlayers={localPlayers}
@@ -1233,10 +1386,18 @@ export default function App() {
             onStartLocalGame={() => void handleStartLocalGame()}
             onClearSeed={() => setSeedTitle(null)}
             onClearPinned={() => setPinnedTitles([])}
+            onClearError={() => {
+              setLocalError(null);
+              roomCtrl.clearError();
+            }}
             onClose={() => {
               setPlayModalOpen(false);
               setPlayModalInviteMode(false);
+              setPlayModalManualJoin(false);
+              setSeedTitle(null);
               setPinnedTitles([]);
+              setLocalError(null);
+              roomCtrl.clearError();
             }}
           />
         )}
@@ -1249,23 +1410,33 @@ export default function App() {
                 : pickerState.kind === "my_favorites"
                   ? "Tus favoritas"
                   : pickerState.kind === "local_favorites"
-                    ? `Favoritos de ${localPlayers[pickerState.playerIdx]?.name ?? "Jugador"}`
+                    ? mode === "solo" ||
+                      !localPlayers[pickerState.playerIdx]?.name?.trim() ||
+                      localPlayers[pickerState.playerIdx]?.name?.trim() === "Tú"
+                      ? "Tus favoritas"
+                      : `Favoritos de ${localPlayers[pickerState.playerIdx]?.name}`
                     : "Proponer 1 título (anónimo)"
             }
             subtitle={
               pickerState.kind === "browse_search"
                 ? "Elige cualquier película o serie para ver su ficha, guardarla o armar una Sala."
                 : pickerState.kind === "my_favorites" || pickerState.kind === "local_favorites"
-                  ? "Alimentan tus recomendaciones individuales y afinan el mazo en pareja."
+                  ? pickerState.kind === "local_favorites" && mode === "solo"
+                    ? "Alimentan tus recomendaciones y afinan tu mazo Solo."
+                    : "Alimentan tus recomendaciones individuales y afinan el mazo en pareja."
                   : "Se mezcla en el mazo sin decir quién lo eligió hasta la tarjeta final."
             }
+            instantSelect={pickerState.kind === "browse_search"}
             region={activeRegion}
             maxSelections={
               pickerState.kind === "browse_search" ||
               pickerState.kind === "room_proposal" ||
               pickerState.kind === "local_proposal"
                 ? 1
-                : 6
+                : pickerState.kind === "my_favorites" ||
+                    (pickerState.kind === "local_favorites" && pickerState.playerIdx === 0)
+                  ? 12
+                  : 6
             }
             selected={
               pickerState.kind === "my_favorites"

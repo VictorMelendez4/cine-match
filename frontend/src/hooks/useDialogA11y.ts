@@ -2,6 +2,7 @@ import { type RefObject, useEffect, useRef } from "react";
 
 const dialogStack: symbol[] = [];
 let savedBodyOverflow: string | null = null;
+let programmaticBackCount = 0;
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',
@@ -117,6 +118,12 @@ export function useDialogA11y(
     };
 
     const handlePopState = () => {
+      if (programmaticBackCount > 0) {
+        programmaticBackCount -= 1;
+        return;
+      }
+      const st = window.history.state as Record<string, unknown> | null;
+      if (st && st.salaDialog === historyToken) return;
       if (dialogStack[dialogStack.length - 1] !== id) return;
       closedByPopstate = true;
       onCloseRef.current();
@@ -137,9 +144,11 @@ export function useDialogA11y(
         try {
           const st = window.history.state as Record<string, unknown> | null;
           if (st && st.salaDialog === historyToken) {
+            programmaticBackCount += 1;
             window.history.back();
           }
         } catch {
+          programmaticBackCount = Math.max(0, programmaticBackCount - 1);
           // Ignore history errors
         }
       }

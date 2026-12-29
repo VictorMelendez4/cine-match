@@ -1693,4 +1693,276 @@ describe("Milestone 3 regressions: Differentiation, LocalGameFlow, Modals & useG
     expect(recordWeeklyReturnIfEligible(new Date("2026-12-10T12:00:00Z"))).toBe(true);
     expect(recordWeeklyReturnIfEligible(new Date("2026-12-11T12:00:00Z"))).toBe(false);
   });
+
+  it("plays Solo game mode directly from Home Quick-Decide bar without handoff screens and exposes Solo in PlayRoomModal", async () => {
+    installMockFetch();
+    render(<App />);
+
+    // 1. PlayRoomModal shows Solo mode and hides multi-device room tabs when selected
+    const playBtn = await screen.findByRole("button", { name: /jugar en sala/i });
+    fireEvent.click(playBtn);
+    const dialog = await screen.findByRole("dialog", { name: /jugar en sala/i });
+    fireEvent.click(within(dialog).getByRole("button", { name: /solo/i }));
+    expect(within(dialog).getByRole("button", { name: /empezar mazo solo/i })).toBeInTheDocument();
+    expect(within(dialog).queryByRole("tab", { name: /cada quien su celular/i })).toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: /cerrar/i }));
+
+    // 2. Clicking "Jugar Solo" on HomeFeed starts swiping immediately (no handoff screen)
+    const soloQuickBtn = screen.getByRole("button", { name: /jugar solo/i });
+    fireEvent.click(soloQuickBtn);
+
+    expect(await screen.findByText(/Modo Solo · Para ti/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Pásale el celular/i)).toBeNull();
+
+    // 3. Super-Yes finishes immediately into MatchOverlay -> RevealCard
+    const superBtn = await screen.findByRole("button", { name: /súper sí para el origen/i });
+    fireEvent.click(superBtn);
+
+    expect(await screen.findByText(/¡Tu elegida!/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /¡verla hoy!/i }));
+    expect(
+      await screen.findByRole("heading", { name: /El Origen \(Inception\)/i })
+    ).toBeInTheDocument();
+
+    // 4. Clicking the header brand icon returns directly to Home
+    fireEvent.click(screen.getByRole("button", { name: /ir al inicio/i }));
+    expect(await screen.findByRole("button", { name: /jugar solo/i })).toBeInTheDocument();
+  });
+
+  it("Solo mode with 2+ yes swipes goes to Final of 3 (not rescue), supports solo roulette, and hides secret votes", async () => {
+    let finalizeCalled = 0;
+    let rescueCalled = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: string | URL) => {
+        const url = String(input);
+        if (url.includes("/api/game/rescue")) {
+          rescueCalled += 1;
+          return Promise.resolve({
+            ok: true,
+            json: () => Promise.resolve({ mode: "solo", catalog_mode: "demo", deck: [MOCK_TITLES[0]] }),
+          });
+        }
+        if (url.includes("/api/game/finalize")) {
+          finalizeCalled += 1;
+          return Promise.resolve({
+            ok: true,
+            json: () =>
+              Promise.resolve({
+                finalists: MOCK_TITLES,
+                match_title_ids: [],
+                insights: [
+                  {
+                    kind: "picky",
+                    headline: "Filtro selectivo",
+                    detail: "Elegiste 2 de 2 opciones.",
+                  },
+                ],
+              }),
+          });
+        }
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+      })
+    );
+
+    render(
+      <LocalGameFlow
+        mode="solo"
+        region="MX"
+        selectedPlatforms={["netflix", "prime", "max"]}
+        mediaTypeFilter="all"
+        groupMood="any"
+        players={[{ id: "p-1", name: "Tú", favorites: [], proposal: null }]}
+        initialDeck={MOCK_TITLES}
+        excludedIds={[]}
+        isInWatchlist={() => false}
+        onToggleWatchlist={vi.fn()}
+        onRecordNight={vi.fn()}
+        onMarkWatched={vi.fn()}
+        onExit={vi.fn()}
+      />
+    );
+
+    fireEvent.click(await screen.findByRole("button", { name: /sí quiero ver el origen/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /sí quiero ver la llegada/i }));
+
+    expect(await screen.findByText(/Tu Final de 2 · Modo Solo/i)).toBeInTheDocument();
+    expect(finalizeCalled).toBe(1);
+    expect(rescueCalled).toBe(0);
+
+    fireEvent.click(screen.getByRole("button", { name: /que decida la ruleta/i }));
+    expect(await screen.findByText(/Modo Solo · Ruleta/i)).toBeInTheDocument();
+    expect(screen.getByText(/La ruleta elige por ti/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^girar ruleta$/i }));
+
+    expect(await screen.findByText(/Elegida por la ruleta/i)).toBeInTheDocument();
+    expect(await screen.findByText(/La ruleta decidió por ti/i)).toBeInTheDocument();
+    expect(screen.queryByText(/votos secretos/i)).toBeNull();
+  });
+
+  it("Solo mode with 0 likes triggers rescue deck, and undoing 'Ya la vi' restores title from excluded list", async () => {
+    let rescueCalled = 0;
+    let lastFinalizeExcluded: string[] = [];
+    const unmarkSpy = vi.fn();
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: string | URL, init?: RequestInit) => {
+        const url = String(input);
+        const body = init?.body ? JSON.parse(String(init.body)) : {};
+        if (url.includes("/api/game/rescue")) {
+          rescueCalled += 1;
+          return Promise.resolve({
+            ok: true,
+            json: () => Promise.resolve({ mode: "solo", catalog_mode: "demo", deck: [MOCK_TITLES[1]] }),
+          });
+        }
+        if (url.includes("/api/game/finalize")) {
+          lastFinalizeExcluded = body.excluded_title_ids ?? [];
+          return Promise.resolve({
+            ok: true,
+            json: () =>
+              Promise.resolve({
+                finalists: [MOCK_TITLES[0]],
+                match_title_ids: [],
+                insights: [],
+              }),
+          });
+        }
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+      })
+    );
+
+    render(
+      <LocalGameFlow
+        mode="solo"
+        region="MX"
+        selectedPlatforms={["netflix", "prime", "max"]}
+        mediaTypeFilter="all"
+        groupMood="any"
+        players={[{ id: "p-1", name: "Tú", favorites: [], proposal: null }]}
+        initialDeck={[MOCK_TITLES[0], MOCK_TITLES[1]]}
+        excludedIds={[]}
+        isInWatchlist={() => false}
+        onToggleWatchlist={vi.fn()}
+        onRecordNight={vi.fn()}
+        onMarkWatched={vi.fn()}
+        onUnmarkWatched={unmarkSpy}
+        onExit={vi.fn()}
+      />
+    );
+
+    // Swipe "Ya la vi" on card 1, then undo before rescue -> card 1 restored & unmarked
+    fireEvent.click(await screen.findByRole("button", { name: /ya vi el origen/i }));
+    expect(await screen.findByRole("button", { name: /no me late la llegada/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /deshacer/i }));
+    expect(unmarkSpy).toHaveBeenCalledWith(MOCK_TITLES[0].id);
+
+    // Now swipe "No" on both cards -> triggers rescue, and excluded_title_ids must NOT contain card 1
+    fireEvent.click(await screen.findByRole("button", { name: /no me late el origen/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /no me late la llegada/i }));
+    await waitFor(() => expect(rescueCalled).toBe(1));
+    await waitFor(() => expect(lastFinalizeExcluded).not.toContain(MOCK_TITLES[0].id));
+  });
+
+  it("closing a stacked TitlePickerModal inside PlayRoomModal ignores programmatic popstate and keeps PlayRoomModal open", async () => {
+    installMockFetch();
+    render(<App />);
+
+    fireEvent.click(await screen.findByRole("button", { name: /jugar en sala/i }));
+    const playDialog = await screen.findByRole("dialog", { name: /jugar en sala/i });
+    fireEvent.click(within(playDialog).getByRole("button", { name: /solo/i }));
+    fireEvent.click(within(playDialog).getByRole("button", { name: /favoritas \(0\)/i }));
+
+    const pickerDialog = await screen.findByRole("dialog", { name: /tus favoritas/i });
+    fireEvent.click(within(pickerDialog).getByRole("button", { name: /cancelar/i }));
+
+    // Simulate async popstate queued by programmatic history.back()
+    act(() => {
+      window.dispatchEvent(new PopStateEvent("popstate", { state: { salaDialog: "parent" } }));
+    });
+
+    expect(screen.getByRole("dialog", { name: /jugar en sala/i })).toBeInTheDocument();
+  });
+
+  it("resets mode to Pareja when opening Jugar en Sala after Jugar Solo, opens header Search in 1 click, and uses singular Solo copy on RevealCard", async () => {
+    installMockFetch();
+    render(<App />);
+
+    // 1. Header search opens TitleDetailModal in 1 click (no Guardar footer)
+    fireEvent.click(await screen.findByRole("button", { name: /buscar película o serie/i }));
+    const searchDialog = await screen.findByRole("dialog", { name: /buscar en kinori/i });
+    expect(within(searchDialog).queryByRole("button", { name: /guardar/i })).toBeNull();
+    fireEvent.click(await within(searchDialog).findByRole("button", { name: /el origen/i }));
+    expect(await screen.findByRole("dialog", { name: /el origen/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /cerrar/i }));
+
+    // 2. Start Jugar Solo -> return home via icon -> open Jugar en Sala -> defaults to Pareja
+    fireEvent.click(await screen.findByRole("button", { name: /jugar solo/i }));
+    expect(await screen.findByText(/Modo Solo · Para ti/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /ir al inicio/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /jugar en sala/i }));
+    const roomDialog = await screen.findByRole("dialog", { name: /jugar en sala/i });
+    const modeSection = within(roomDialog).getByRole("region", { name: /modo de juego/i });
+    expect(within(modeSection).getByRole("button", { name: /pareja/i })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    expect(within(roomDialog).getByRole("button", { name: /crear sala \(pareja\)/i })).toBeInTheDocument();
+  });
+
+  it("RevealCard uses singular runner-up prompt and 'Guardada' label in Solo mode", () => {
+    const soloReveal = {
+      winner: MOCK_TITLES[0],
+      won_by: "roulette" as const,
+      final_vote_tallies: {},
+      vetoed_title: null,
+      revealed_proposals: {},
+      insights: [],
+    };
+    render(
+      <RevealCard
+        reveal={soloReveal}
+        mode="solo"
+        skipClimax
+        finalists={MOCK_TITLES}
+        savedToWatchlist={true}
+        isInWatchlist={(id) => id === MOCK_TITLES[1].id}
+        onToggleWatchlist={vi.fn()}
+        onPlayAgain={vi.fn()}
+      />
+    );
+    expect(screen.getByText(/¿Quieres cambiar rápido sin volver a elegir\?/i)).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /^guardada$/i })).toHaveLength(2);
+    expect(screen.queryByText(/En Por ver juntos/i)).toBeNull();
+  });
+
+  it("FinalStage renders dynamic 'Final de 2 · Voto secreto' when 2 finalists remain", () => {
+    render(
+      <FinalStage
+        phase="final_vote"
+        finalists={MOCK_TITLES}
+        onVote={vi.fn()}
+      />
+    );
+    expect(screen.getByText(/Final de 2 · Voto secreto/i)).toBeInTheDocument();
+  });
+
+  it("preserves more than 3 saved favorites when opening Player 0 favorites picker in Solo mode", async () => {
+    const fourFavs: TitleItem[] = [
+      MOCK_TITLES[0],
+      MOCK_TITLES[1],
+      { ...MOCK_TITLES[0], id: "movie:157336", tmdb_id: 157336, title: "Interestelar" },
+      { ...MOCK_TITLES[1], id: "movie:155", tmdb_id: 155, title: "Batman: El Caballero de la Noche" },
+    ];
+    window.localStorage.setItem("sala.myFavorites.v1", JSON.stringify(fourFavs));
+    installMockFetch();
+    render(<App />);
+
+    fireEvent.click(await screen.findByRole("button", { name: /jugar en sala/i }));
+    const playDialog = await screen.findByRole("dialog", { name: /jugar en sala/i });
+    fireEvent.click(within(playDialog).getByRole("button", { name: /solo/i }));
+
+    expect(within(playDialog).getByRole("button", { name: /favoritas \(4\)/i })).toBeInTheDocument();
+  });
 });

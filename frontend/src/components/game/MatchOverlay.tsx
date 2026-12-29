@@ -5,6 +5,9 @@ import { Poster } from "../Poster";
 
 interface MatchOverlayProps {
   matchedTitle: TitleItem;
+  isSolo?: boolean;
+  continueLabel?: string;
+  hideContinue?: boolean;
   loading?: boolean;
   onAccept: () => void;
   onContinue: () => void;
@@ -12,18 +15,21 @@ interface MatchOverlayProps {
 
 export function MatchOverlay({
   matchedTitle,
+  isSolo = false,
+  continueLabel,
+  hideContinue = false,
   loading = false,
   onAccept,
   onContinue,
 }: MatchOverlayProps) {
   return (
-    <section className="animate-console-settle mx-auto max-w-lg space-y-6 rounded-xl border border-[#1D63DC]/60 bg-[#0D111A] p-6 text-center">
+    <section className="animate-console-settle mx-auto max-w-lg space-y-4 rounded-xl border border-[#1D63DC]/60 bg-[#0D111A] p-5 text-center">
       <div className="inline-flex items-center gap-2 rounded-full bg-[#1D63DC]/18 px-3.5 py-1 text-xs font-semibold text-[#609BFF]">
         <Check className="h-3.5 w-3.5" aria-hidden="true" />
-        ¡Match unánime!
+        {isSolo ? "¡Tu elegida!" : "¡Match unánime!"}
       </div>
 
-      <div className="mx-auto w-40">
+      <div className="mx-auto w-32 sm:w-36">
         <Poster item={matchedTitle} />
       </div>
 
@@ -72,15 +78,17 @@ export function MatchOverlay({
           <Check className="h-4 w-4" />
           ¡Verla hoy!
         </button>
-        <button
-          type="button"
-          disabled={loading}
-          onClick={onContinue}
-          className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-md border border-[#343A4B] bg-[#0E1015] px-4 py-2 text-xs font-medium text-[#B4BCCB] transition-colors hover:text-[#FFFFFF] disabled:opacity-50"
-        >
-          Seguir a la Final de 3
-          <ArrowRight className="h-3.5 w-3.5" />
-        </button>
+        {!hideContinue && (
+          <button
+            type="button"
+            disabled={loading}
+            onClick={onContinue}
+            className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-md border border-[#343A4B] bg-[#0E1015] px-4 py-2 text-xs font-medium text-[#B4BCCB] transition-colors hover:text-[#FFFFFF] disabled:opacity-50"
+          >
+            {continueLabel ?? "Seguir a la Final de 3"}
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        )}
       </div>
     </section>
   );

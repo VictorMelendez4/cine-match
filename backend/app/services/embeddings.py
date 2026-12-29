@@ -61,6 +61,7 @@ class EmbeddingEngine:
         self._encoder_fn = encoder_fn
         self.max_cache_size = max(1, max_cache_size)
         self._lock = threading.Lock()
+        self._model_lock = threading.Lock()
         self._model = None
         self._cache: OrderedDict[str, np.ndarray] = OrderedDict()
         self._text_cache: OrderedDict[str, np.ndarray] = OrderedDict()
@@ -93,15 +94,16 @@ class EmbeddingEngine:
     def precomputed_count(self) -> int:
         return len(self._precomputed_index)
 
-    def _get_encoder_locked(self) -> Callable[[list[str]], np.ndarray]:
+    def _get_encoder(self) -> Callable[[list[str]], np.ndarray]:
         if self._encoder_fn is not None:
             return self._encoder_fn
-        if self._model is None:
-            from sentence_transformers import SentenceTransformer
+        with self._model_lock:
+            if self._model is None:
+                from sentence_transformers import SentenceTransformer
 
-            self._model = SentenceTransformer(self.model_name)
+                self._model = SentenceTransformer(self.model_name)
 
-        model = self._model
+            model = self._model
 
         def _encode(texts: list[str]) -> np.ndarray:
             return np.asarray(
@@ -143,9 +145,9 @@ class EmbeddingEngine:
                 elif item.id not in seen_missing:
                     missing.append(item)
                     seen_missing.add(item.id)
-            encoder = self._get_encoder_locked() if missing else None
 
-        if missing and encoder is not None:
+        if missing:
+            encoder = self._get_encoder()
             texts = [title_to_document(item) for item in missing]
             vectors = encoder(texts)
             with self._lock:
@@ -163,8 +165,8 @@ class EmbeddingEngine:
             if cached is not None:
                 self._text_cache.move_to_end(text)
                 return cached
-            encoder = self._get_encoder_locked()
 
+        encoder = self._get_encoder()
         vec = normalize_vector(np.asarray(encoder([text])[0], dtype=np.float32))
         with self._lock:
             if text in self._text_cache:

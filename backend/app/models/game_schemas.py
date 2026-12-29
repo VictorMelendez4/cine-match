@@ -18,7 +18,7 @@ from app.models.schemas import (
     _validate_title_id_list,
 )
 
-GameMode = Literal["couple", "friends", "family"]
+GameMode = Literal["solo", "couple", "friends", "family"]
 SwipeAction = Literal["yes", "no", "seen", "super_yes"]
 GamePhase = Literal[
     "lobby",
@@ -32,6 +32,7 @@ GamePhase = Literal[
 ]
 
 MODE_DECK_SIZES: dict[GameMode, int] = {
+    "solo": 8,
     "couple": 8,
     "family": 10,
     "friends": 12,
@@ -157,7 +158,7 @@ class MemberSwipeMap(BaseModel):
 
 
 class GameRescueRequest(BaseModel):
-    """Request for an adaptive 6-card rescue deck in Couple mode when 0 matches occurred."""
+    """Request for an adaptive 6-card rescue deck in Couple/Solo mode when 0 matches occurred."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -166,7 +167,7 @@ class GameRescueRequest(BaseModel):
     selected_platforms: list[PlatformId] = Field(min_length=1, max_length=9)
     media_type_filter: MediaTypeFilter = "all"
     group_mood: MoodId = "any"
-    members: list[MemberSwipeMap] = Field(min_length=2, max_length=5)
+    members: list[MemberSwipeMap] = Field(min_length=1, max_length=5)
     shown_title_ids: list[str] = Field(default_factory=list, max_length=60)
     excluded_title_ids: list[str] = Field(default_factory=list, max_length=100)
     max_runtime_minutes: int | None = Field(default=None, ge=60, le=240)
@@ -178,6 +179,10 @@ class GameRescueRequest(BaseModel):
 
     @model_validator(mode="after")
     def _cap_total_lookup_ids(self) -> GameRescueRequest:
+        if self.mode == "solo" and len(self.members) != 1:
+            raise ValueError("El modo Solo requiere exactamente 1 participante.")
+        if self.mode != "solo" and len(self.members) < 2:
+            raise ValueError("Este modo requiere al menos 2 participantes.")
         unique_ids: set[str] = set(self.shown_title_ids)
         for m in self.members:
             unique_ids.update(m.favorite_title_ids)
@@ -188,7 +193,7 @@ class GameRescueRequest(BaseModel):
 
 
 class GameFinalizeRequest(BaseModel):
-    """Compute Final of 3 (and social insights) for 1-phone local pass-and-play."""
+    """Compute Final of 3 (and social insights) for 1-phone local pass-and-play or solo."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -197,7 +202,7 @@ class GameFinalizeRequest(BaseModel):
     selected_platforms: list[PlatformId] = Field(min_length=1, max_length=9)
     media_type_filter: MediaTypeFilter = "all"
     group_mood: MoodId = "any"
-    members: list[MemberSwipeMap] = Field(min_length=2, max_length=5)
+    members: list[MemberSwipeMap] = Field(min_length=1, max_length=5)
     deck_title_ids: list[str] = Field(min_length=1, max_length=40)
     excluded_title_ids: list[str] = Field(default_factory=list, max_length=100)
     max_runtime_minutes: int | None = Field(default=None, ge=60, le=240)
@@ -206,6 +211,14 @@ class GameFinalizeRequest(BaseModel):
     @classmethod
     def _validate_ids(cls, values: list[str]) -> list[str]:
         return _validate_title_id_list(values, reject_duplicates=False)
+
+    @model_validator(mode="after")
+    def _validate_member_count_for_mode(self) -> GameFinalizeRequest:
+        if self.mode == "solo" and len(self.members) != 1:
+            raise ValueError("El modo Solo requiere exactamente 1 participante.")
+        if self.mode != "solo" and len(self.members) < 2:
+            raise ValueError("Este modo requiere al menos 2 participantes.")
+        return self
 
 
 class GameFinalizeResponse(BaseModel):
@@ -230,6 +243,13 @@ class GameRoomCreateRequest(BaseModel):
 
     host_name: str = Field(max_length=120)
     mode: GameMode = "couple"
+
+    @field_validator("mode")
+    @classmethod
+    def _reject_solo_room(cls, value: GameMode) -> GameMode:
+        if value == "solo":
+            raise ValueError("El modo Solo se juega directamente en tu dispositivo.")
+        return value
     region: RegionCode = "MX"
     selected_platforms: list[PlatformId] = Field(
         default_factory=lambda: list(SUPPORTED_PLATFORMS.keys()),
@@ -299,6 +319,13 @@ class GameRoomSettingsRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     mode: GameMode = "couple"
+
+    @field_validator("mode")
+    @classmethod
+    def _reject_solo_room_settings(cls, value: GameMode) -> GameMode:
+        if value == "solo":
+            raise ValueError("El modo Solo se juega directamente en tu dispositivo.")
+        return value
     region: RegionCode = "MX"
     selected_platforms: list[PlatformId] = Field(min_length=1, max_length=9)
     media_type_filter: MediaTypeFilter = "all"

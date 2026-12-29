@@ -9,6 +9,7 @@ import {
   SlidersHorizontal,
   Smartphone,
   Trash2,
+  User,
   Users,
   X,
 } from "lucide-react";
@@ -41,6 +42,7 @@ interface PlayRoomModalProps {
   seedTitle: TitleItem | null;
   pinnedTitles?: TitleItem[];
   inviteMode?: boolean;
+  manualJoin?: boolean;
   myName: string;
   joinCodeInput: string;
   localPlayers: LocalPlayerSetup[];
@@ -62,6 +64,7 @@ interface PlayRoomModalProps {
   onStartLocalGame: () => void;
   onClearSeed: () => void;
   onClearPinned?: () => void;
+  onClearError?: () => void;
   onClose: () => void;
 }
 
@@ -75,6 +78,7 @@ export function PlayRoomModal({
   seedTitle,
   pinnedTitles = [],
   inviteMode = false,
+  manualJoin = false,
   myName,
   joinCodeInput,
   localPlayers,
@@ -96,6 +100,7 @@ export function PlayRoomModal({
   onStartLocalGame,
   onClearSeed,
   onClearPinned,
+  onClearError,
   onClose,
 }: PlayRoomModalProps) {
   const [deviceTab, setDeviceTab] = useState<"multi" | "single">("multi");
@@ -107,7 +112,9 @@ export function PlayRoomModal({
 
   const regionPlatforms = getPlatformsForRegion(region);
   const activeModeMeta = GAME_MODE_META[mode];
-  const visibleLocalPlayers = mode === "couple" ? localPlayers.slice(0, 2) : localPlayers;
+  const isSolo = mode === "solo";
+  const visibleLocalPlayers =
+    isSolo ? localPlayers.slice(0, 1) : mode === "couple" ? localPlayers.slice(0, 2) : localPlayers;
   const isDedicatedInvite = inviteMode && !showCreateFlow;
 
   return (
@@ -131,7 +138,9 @@ export function PlayRoomModal({
             </h2>
             <p className="mt-0.5 text-xs text-[#8E98AE]">
               {isDedicatedInvite
-                ? "Invitación a sala en vivo · Escribe tu nombre y entra."
+                ? manualJoin
+                  ? "Escribe tu nombre y entra con el código."
+                  : "Invitación a sala en vivo · Escribe tu nombre y entra."
                 : "Elige modo y empiecen a deslizar el mismo mazo."}
             </p>
           </div>
@@ -166,7 +175,7 @@ export function PlayRoomModal({
               className="space-y-4"
             >
               <div className="rounded-xl border border-[#1D63DC]/50 bg-[#0E1422] px-4 py-3 text-xs text-[#B4BCCB]">
-                Invitación a sala en vivo{" "}
+                {manualJoin ? "Entrar a sala en vivo" : "Invitación a sala en vivo"}{" "}
                 {joinCodeInput.trim() && (
                   <strong className="font-code ml-1 text-sm tracking-wider text-[#FFFFFF]">
                     {joinCodeInput.trim().toUpperCase()}
@@ -219,7 +228,10 @@ export function PlayRoomModal({
               <div className="border-t border-[#222631] pt-3 text-center">
                 <button
                   type="button"
-                  onClick={() => setShowCreateFlow(true)}
+                  onClick={() => {
+                    onClearError?.();
+                    setShowCreateFlow(true);
+                  }}
                   className="text-xs font-medium text-[#B4BCCB] hover:text-[#609BFF] hover:underline"
                 >
                   ¿Prefieres crear una sala nueva?
@@ -282,19 +294,29 @@ export function PlayRoomModal({
             </div>
           )}
 
-          {/* Compact Mobile-First 3-Mode Selector (Couple highlighted by default) */}
+          {/* Compact Mobile-First 4-Mode Selector */}
           <section aria-label="Modo de juego" className="space-y-2">
-            <div className="grid grid-cols-3 gap-2">
-              {(["couple", "friends", "family"] as GameMode[]).map((m) => {
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {(["solo", "couple", "friends", "family"] as GameMode[]).map((m) => {
                 const meta = GAME_MODE_META[m];
                 const active = mode === m;
-                const Icon = m === "couple" ? Flame : m === "friends" ? Users : Shield;
+                const Icon =
+                  m === "solo"
+                    ? User
+                    : m === "couple"
+                      ? Flame
+                      : m === "friends"
+                        ? Users
+                        : Shield;
                 return (
                   <button
                     key={m}
                     type="button"
                     aria-pressed={active}
-                    onClick={() => onSelectMode(m)}
+                    onClick={() => {
+                      onClearError?.();
+                      onSelectMode(m);
+                    }}
                     className={`flex min-h-[64px] flex-col items-start justify-between rounded-xl border p-2.5 text-left transition-colors sm:p-3 ${
                       active
                         ? "border-[#1D63DC] bg-[#0E1422]"
@@ -450,7 +472,7 @@ export function PlayRoomModal({
                   >
                     {(
                       [
-                        { value: null, label: "Cualquiera" },
+                        { value: null, label: "Sin límite" },
                         { value: 105, label: "< 105 min" },
                         { value: 135, label: "< 135 min" },
                       ] as const
@@ -478,6 +500,40 @@ export function PlayRoomModal({
             )}
           </div>
 
+          {isSolo ? (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#222631] bg-[#0E1015] p-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-[#FFFFFF]">Mazo personalizado para ti</p>
+                  <p className="text-[11px] text-[#8E98AE]">
+                    Desliza {activeModeMeta.deckSize} cartas a tu ritmo, con 1 Súper Sí y rescate adaptativo.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onPickLocalFavorites(0)}
+                  className={`min-h-[34px] shrink-0 rounded-md px-3 py-1.5 text-[11px] font-semibold ${
+                    (visibleLocalPlayers[0]?.favorites.length ?? 0) > 0
+                      ? "bg-[#1D63DC]/18 text-[#609BFF]"
+                      : "bg-[#161A23] text-[#B4BCCB] hover:text-[#FFFFFF]"
+                  }`}
+                >
+                  Favoritas ({visibleLocalPlayers[0]?.favorites.length ?? 0})
+                </button>
+              </div>
+
+              <button
+                type="button"
+                disabled={localLoading}
+                onClick={onStartLocalGame}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#1D63DC] px-4 py-2.5 text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#1752B8] disabled:opacity-50"
+              >
+                {localLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+                Empezar mazo solo ({activeModeMeta.deckSize} cartas)
+              </button>
+            </div>
+          ) : (
+            <>
           {/* Device Mode Tabs: Unmistakable active pill */}
           <div
             role="tablist"
@@ -488,7 +544,10 @@ export function PlayRoomModal({
               type="button"
               role="tab"
               aria-selected={deviceTab === "multi"}
-              onClick={() => setDeviceTab("multi")}
+              onClick={() => {
+                onClearError?.();
+                setDeviceTab("multi");
+              }}
               className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg font-semibold transition-colors ${
                 deviceTab === "multi"
                   ? "bg-[#1D63DC]/20 text-[#FFFFFF] ring-1 ring-[#1D63DC]/60"
@@ -502,7 +561,10 @@ export function PlayRoomModal({
               type="button"
               role="tab"
               aria-selected={deviceTab === "single"}
-              onClick={() => setDeviceTab("single")}
+              onClick={() => {
+                onClearError?.();
+                setDeviceTab("single");
+              }}
               className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg font-semibold transition-colors ${
                 deviceTab === "single"
                   ? "bg-[#1D63DC]/20 text-[#FFFFFF] ring-1 ring-[#1D63DC]/60"
@@ -608,7 +670,7 @@ export function PlayRoomModal({
                   >
                     {player.proposal ? "Propuesta ✓" : "+ Proponer"}
                   </button>
-                  {mode !== "couple" && localPlayers.length > 2 && (
+                  {mode !== "couple" && idx > 0 && localPlayers.length > 2 && (
                     <button
                       type="button"
                       aria-label={`Quitar ${player.name}`}
@@ -655,6 +717,8 @@ export function PlayRoomModal({
                 Empezar en este celular ({activeModeMeta.deckSize} cartas)
               </button>
             </div>
+          )}
+            </>
           )}
           </>
           )}

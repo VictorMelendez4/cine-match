@@ -11,6 +11,7 @@ interface TitlePickerModalProps {
   region: RegionCode;
   maxSelections: number;
   selected: TitleItem[];
+  instantSelect?: boolean;
   onConfirm: (items: TitleItem[]) => void;
   onClose: () => void;
 }
@@ -21,6 +22,7 @@ export function TitlePickerModal({
   region,
   maxSelections,
   selected,
+  instantSelect = false,
   onConfirm,
   onClose,
 }: TitlePickerModalProps) {
@@ -55,6 +57,11 @@ export function TitlePickerModal({
   const draftIds = new Set(draft.map((i) => i.id));
 
   const toggle = (item: TitleItem) => {
+    if (instantSelect) {
+      onConfirm([item]);
+      onClose();
+      return;
+    }
     if (draftIds.has(item.id)) {
       setDraft((prev) => prev.filter((i) => i.id !== item.id));
       return;
@@ -109,7 +116,7 @@ export function TitlePickerModal({
             />
             {loading && <Loader2 className="absolute right-3 h-4 w-4 animate-spin text-[#609BFF]" />}
           </div>
-          {draft.length > 0 && (
+          {!instantSelect && draft.length > 0 && (
             <div className="mt-2.5 flex flex-wrap gap-1.5">
               {draft.map((item) => (
                 <button
@@ -177,6 +184,7 @@ export function TitlePickerModal({
           )}
         </div>
 
+        {!instantSelect && (
         <div className="flex items-center justify-between gap-3 border-t border-[#222631] px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
           <span className="font-num text-xs text-[#8E98AE]">
             {draft.length} de {maxSelections} {maxSelections === 1 ? "elegido" : "elegidos"}
@@ -201,6 +209,7 @@ export function TitlePickerModal({
             </button>
           </div>
         </div>
+        )}
       </div>
     </div>
   );

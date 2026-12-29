@@ -179,6 +179,7 @@ export function useGameRoom() {
 
     let cancelled = false;
     let reconnectTimer: number | null = null;
+    let keepaliveTimer: number | null = null;
     let reconnectAttempt = 0;
     let hasConnectedOnce = false;
     const code = roomCode;
@@ -192,6 +193,7 @@ export function useGameRoom() {
       wsRef.current?.close();
       wsRef.current = null;
       setWsConnected(false);
+      setLoading(false);
       setRoom(null);
       setMemberId(null);
       setToken(null);
@@ -230,11 +232,8 @@ export function useGameRoom() {
           clearSessionLocal("La sala expiró o fue cerrada");
           return;
         }
-        // Fallback for unit-test mocks that don't handle /ws-ticket explicitly
-        if (!(err instanceof GameHttpError)) {
-          scheduleReconnect();
-          return;
-        }
+        scheduleReconnect();
+        return;
       }
 
       if (cancelled || manualCloseRef.current || gen !== sessionGenRef.current) return;
@@ -247,6 +246,16 @@ export function useGameRoom() {
         if (cancelled || gen !== sessionGenRef.current) return;
         setWsConnected(true);
         reconnectAttempt = 0;
+        if (keepaliveTimer !== null) window.clearInterval(keepaliveTimer);
+        keepaliveTimer = window.setInterval(() => {
+          if (ws.readyState === WebSocket.OPEN) {
+            try {
+              ws.send("ping");
+            } catch {
+              // Ignore send errors; onclose will handle reconnect
+            }
+          }
+        }, 45_000);
         const shouldResync = hasConnectedOnce;
         hasConnectedOnce = true;
         const tok = tokenRef.current;
@@ -276,8 +285,13 @@ export function useGameRoom() {
         if (cancelled || gen !== sessionGenRef.current) return;
         try {
           const parsed = JSON.parse(ev.data) as GameRoomPublicState;
-          setRoom((prev) => mergeRoomIfNewer(prev, parsed));
-          if (parsed.phase === "lobby") {
+          let accepted = false;
+          setRoom((prev) => {
+            const merged = mergeRoomIfNewer(prev, parsed);
+            accepted = merged === parsed;
+            return merged;
+          });
+          if (accepted && parsed.phase === "lobby") {
             setMySwipes({});
           }
         } catch {
@@ -286,6 +300,10 @@ export function useGameRoom() {
       };
 
       ws.onclose = (ev) => {
+        if (keepaliveTimer !== null) {
+          window.clearInterval(keepaliveTimer);
+          keepaliveTimer = null;
+        }
         if (cancelled || manualCloseRef.current || gen !== sessionGenRef.current) return;
         setWsConnected(false);
         if (ev.code === 1008) {
@@ -316,6 +334,7 @@ export function useGameRoom() {
       manualCloseRef.current = true;
       window.removeEventListener("online", handleOnline);
       if (reconnectTimer !== null) window.clearTimeout(reconnectTimer);
+      if (keepaliveTimer !== null) window.clearInterval(keepaliveTimer);
       wsRef.current?.close();
       wsRef.current = null;
     };
@@ -642,6 +661,7 @@ export function useGameRoom() {
     wsRef.current?.close();
     wsRef.current = null;
     setWsConnected(false);
+    setLoading(false);
     setRoom(null);
     setMemberId(null);
     setToken(null);
@@ -651,6 +671,8 @@ export function useGameRoom() {
       void leaveGameRoom(activeCode, activeToken).catch(() => {});
     }
   };
+
+  const clearError = () => setError(null);
 
   return {
     room,
@@ -662,6 +684,7 @@ export function useGameRoom() {
     wsConnected,
     loading,
     error,
+    clearError,
     create,
     join,
     syncSettings,

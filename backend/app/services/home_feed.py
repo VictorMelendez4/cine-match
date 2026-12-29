@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import secrets
 
 import numpy as np
@@ -107,7 +108,8 @@ async def _load_merged_region_pool(
     catalog_client: TMDBCatalogClient | None = None,
     extra_pool: list[TitleItem] | None = None,
 ) -> list[TitleItem]:
-    local_pool = _load_region_pool(
+    local_pool = await asyncio.to_thread(
+        _load_region_pool,
         region=region,
         selected_platforms=selected_platforms,
         excluded_ids=excluded_ids,
@@ -227,8 +229,8 @@ async def build_home_feed(
 
     if mood != "any":
         mood_slice = pool[:140]
-        embed_cache = engine.embed_titles([*favorite_items, *mood_slice])
-        mood_vec = get_mood_anchor_vector(engine, mood)
+        embed_cache = await engine.aembed_titles([*favorite_items, *mood_slice])
+        mood_vec = await asyncio.to_thread(get_mood_anchor_vector, engine, mood)
         scored_mood: list[tuple[float, float, TitleItem]] = []
         for it in mood_slice:
             boost = _compute_mood_boost(
@@ -255,7 +257,9 @@ async def build_home_feed(
     if not hero_source:
         hero_source = [it for it in pool[:50] if it.poster_url and it.overview]
     heroes = _pick_diverse_items(hero_source, limit=5, min_rating=7.5)
-    hero = heroes[0] if heroes else pool[0]
+    if not heroes:
+        heroes = [pool[0]]
+    hero = heroes[0]
 
     rows: list[HomeRow] = []
     region_name = SUPPORTED_REGIONS.get(region, region)
@@ -281,7 +285,7 @@ async def build_home_feed(
                 it for it in [*favorite_items, *candidates_for_dna] if it.id not in embed_cache
             ]
             if missing_items:
-                embed_cache.update(engine.embed_titles(missing_items))
+                embed_cache.update(await engine.aembed_titles(missing_items))
             centroid = normalize_vector(
                 np.mean(np.stack([embed_cache[f.id] for f in favorite_items], axis=0), axis=0)
             )
@@ -411,9 +415,9 @@ async def pick_solo_title(
         return SoloPickResponse(item=None, reason="No encontramos títulos con tus filtros actuales.")
 
     candidates = pool[:80]
-    mood_vec = get_mood_anchor_vector(engine, mood) if mood != "any" else None
+    mood_vec = await asyncio.to_thread(get_mood_anchor_vector, engine, mood) if mood != "any" else None
     need_embeddings = bool(favorite_items) or mood != "any"
-    vectors = engine.embed_titles([*favorite_items, *candidates]) if need_embeddings else {}
+    vectors = await engine.aembed_titles([*favorite_items, *candidates]) if need_embeddings else {}
 
     centroid = (
         normalize_vector(

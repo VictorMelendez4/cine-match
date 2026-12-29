@@ -270,14 +270,24 @@ class TMDBCatalogClient:
         offset: int = 0,
     ) -> tuple[list[TitleItem], str, int]:
         """Search titles via TMDB API or local FTS5 catalog with pagination."""
-        if self.use_demo:
+        region_set = set(REGION_PLATFORMS.get(region, tuple(SUPPORTED_PLATFORMS.keys())))
+
+        def _filter_region_platforms(items: list[TitleItem]) -> list[TitleItem]:
+            return [
+                it.model_copy(
+                    update={"platforms_mx": [p for p in it.platforms_mx if p in region_set]}
+                )
+                for it in items
+            ]
+
+        if self.use_demo or self._is_circuit_open():
             results, total = search_demo_titles_with_total(
                 query,
                 media_type=media_type,
                 limit=limit,
                 offset=offset,
             )
-            return results, "demo", total
+            return _filter_region_platforms(results), "demo", total
 
         if not query.strip():
             results, total = search_demo_titles_with_total(
@@ -286,54 +296,74 @@ class TMDBCatalogClient:
                 limit=limit,
                 offset=offset,
             )
-            return results, "tmdb", total
+            return _filter_region_platforms(results), "tmdb", total
 
         language = REGION_LANGUAGE_MAP.get(region, "es-MX")
-        page = (offset // max(1, limit)) + 1
+        tmdb_page = (max(0, offset) // 20) + 1
+        start_in_page = max(0, offset) % 20
         try:
             base_url = await self._validated_base_url()
             client = self._get_client()
-            resp = await client.get(
-                f"{base_url}/search/multi",
-                params=self._auth_params(
-                    {
-                        "query": query,
-                        "language": language,
-                        "include_adult": "false",
-                        "page": page,
-                    }
-                ),
-            )
-            resp.raise_for_status()
-            data = resp.json()
-
-            targets: list[tuple[str, int]] = []
-            for raw in data.get("results", []):
-                mtype = raw.get("media_type")
-                raw_id = raw.get("id")
-                if mtype not in ("movie", "tv") or not _is_valid_tmdb_id(raw_id):
-                    continue
-                if media_type != "all" and mtype != media_type:
-                    continue
-                targets.append((mtype, int(raw_id)))
-                if len(targets) >= limit:
-                    break
+            raw_candidates: list[tuple[str, int]] = []
+            total_results = 0
+            total_pages = 1
+            cur_page = tmdb_page
+            needed = start_in_page + max(1, limit)
+            while len(raw_candidates) < needed and cur_page <= total_pages and cur_page <= tmdb_page + 1:
+                resp = await client.get(
+                    f"{base_url}/search/multi",
+                    params=self._auth_params(
+                        {
+                            "query": query,
+                            "language": language,
+                            "include_adult": "false",
+                            "page": cur_page,
+                        }
+                    ),
+                )
+                if getattr(resp, "status_code", None) == 429:
+                    self._record_upstream_failure(429, resp.headers.get("Retry-After"))
+                    raise httpx.HTTPStatusError(
+                        "TMDB rate limit", request=resp.request, response=resp
+                    )
+                resp.raise_for_status()
+                self._record_upstream_success()
+                data = resp.json()
+                total_results = max(total_results, int(data.get("total_results") or 0))
+                total_pages = max(total_pages, int(data.get("total_pages") or 1))
+                for raw in data.get("results", []):
+                    mtype = raw.get("media_type")
+                    raw_id = raw.get("id")
+                    if mtype not in ("movie", "tv") or not _is_valid_tmdb_id(raw_id):
+                        continue
+                    if media_type != "all" and mtype != media_type:
+                        continue
+                    raw_candidates.append((mtype, int(raw_id)))
+                cur_page += 1
+            targets = raw_candidates[start_in_page : start_in_page + limit]
             items = await self._fetch_details_batch(
                 targets,
                 region=region,
                 base_url=base_url,
                 client=client,
             )
-            total_results = int(data.get("total_results") or len(items))
             return items, "tmdb", max(total_results, offset + len(items))
-        except Exception:
+        except Exception as exc:
+            status = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else None
+            retry_after = (
+                exc.response.headers.get("Retry-After")
+                if isinstance(exc, httpx.HTTPStatusError)
+                else None
+            )
+            if status != 429:
+                self._record_upstream_failure(status, retry_after)
             results, total = search_demo_titles_with_total(
                 query,
                 media_type=media_type,
                 limit=limit,
                 offset=offset,
             )
-            return results, "demo", total
+            return _filter_region_platforms(results), "demo", total
 
     async def get_titles_by_ids(
         self,
@@ -691,6 +721,8 @@ class TMDBCatalogClient:
                 future.set_result(None)
             return None
         finally:
+            if not future.done():
+                future.set_result(None)
             self._inflight_details.pop(cache_key, None)
 
     async def _fetch_title_details_uncached(

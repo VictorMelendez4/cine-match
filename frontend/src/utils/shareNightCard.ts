@@ -46,6 +46,18 @@ export const WON_BY_LABEL: Record<GameRevealPayload["won_by"], string> = {
   veto_survivor: "Sobreviviente del veto",
 };
 
+export function getWonByLabel(
+  wonBy: GameRevealPayload["won_by"],
+  mode: GameMode = "couple"
+): string {
+  if (mode === "solo") {
+    if (wonBy === "match") return "¡Tu elegida de hoy!";
+    if (wonBy === "roulette") return "Elegida por la ruleta";
+    return "Tu elección final";
+  }
+  return WON_BY_LABEL[wonBy];
+}
+
 function getHeaderLabel(mode: GameMode, nightNumber?: number): string {
   const modeLabel = GAME_MODE_META[mode].label;
   if (nightNumber && nightNumber > 0) {
@@ -70,7 +82,7 @@ export function buildShareSummaryText({
   const lines: string[] = [
     getHeaderLabel(mode, nightNumber),
     "",
-    `${WON_BY_LABEL[reveal.won_by]}`,
+    `${getWonByLabel(reveal.won_by, mode)}`,
     `Ganadora: ${winner.title} (${winner.year})`,
     `${mediaLabel} · ${winner.runtime_minutes} ${runtimeUnit} · ${winner.rating.toFixed(1)}★`,
   ];
@@ -93,7 +105,7 @@ export function buildShareSummaryText({
     lines.push(`${reveal.insights[0].headline}: ${reveal.insights[0].detail}`);
   }
   const cleanPlayers = playerNames.map((n) => n.trim()).filter(Boolean);
-  if (cleanPlayers.length > 0) {
+  if (cleanPlayers.length > 0 && mode !== "solo") {
     lines.push(`Grupo: ${cleanPlayers.join(" · ")}`);
   }
 
@@ -253,7 +265,7 @@ export async function renderNightCardPng(input: ShareNightCardInput): Promise<Bl
   ctx.fillStyle = "#609BFF";
   ctx.font = `700 26px ${FONT_FAMILY}`;
   ctx.textBaseline = "alphabetic";
-  ctx.fillText(WON_BY_LABEL[reveal.won_by].toUpperCase(), innerX, cursorY);
+  ctx.fillText(getWonByLabel(reveal.won_by, mode).toUpperCase(), innerX, cursorY);
 
   // 6. Winner title (wrapped up to 3 lines, dynamically scaled to prevent footer collision)
   cursorY += 78;
@@ -310,7 +322,7 @@ export async function renderNightCardPng(input: ShareNightCardInput): Promise<Bl
   // Footer anchor reserved upfront so insights/players never collide
   const footerY = height - pad - 58;
   const footerDividerY = footerY - 36;
-  const cleanPlayers = playerNames.map((n) => n.trim()).filter(Boolean);
+  const cleanPlayers = mode === "solo" ? [] : playerNames.map((n) => n.trim()).filter(Boolean);
   const playersBlockReserve = cleanPlayers.length > 0 ? 116 : 24;
   const maxCardBottom = footerDividerY - 28 - playersBlockReserve;
 
@@ -358,7 +370,11 @@ export async function renderNightCardPng(input: ShareNightCardInput): Promise<Bl
     ctx.fillStyle = "#FFFFFF";
     ctx.font = `700 20px ${FONT_FAMILY}`;
     ctx.fillText(
-      mode === "couple" ? "COMPATIBLES EN CINE" : "AFINIDAD DEL GRUPO",
+      mode === "solo"
+        ? "NOCHE EN SOLITARIO"
+        : mode === "couple"
+          ? "COMPATIBLES EN CINE"
+          : "AFINIDAD DEL GRUPO",
       innerX,
       cardY + 124
     );

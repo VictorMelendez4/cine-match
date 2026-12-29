@@ -1,6 +1,6 @@
 import type { MediaTypeFilter, MoodId, PlatformId, RegionCode, TitleItem } from "./index";
 
-export type GameMode = "couple" | "friends" | "family";
+export type GameMode = "solo" | "couple" | "friends" | "family";
 export type SwipeAction = "yes" | "no" | "seen" | "super_yes";
 export type GamePhase =
   | "lobby"
@@ -23,6 +23,13 @@ export const GAME_MODE_META: Record<
     perk: string;
   }
 > = {
+  solo: {
+    label: "Solo",
+    subtitle: "1 persona · mazo rápido para ti",
+    duration: "~45 s",
+    deckSize: 8,
+    perk: "1 Súper Sí + rescate adaptativo",
+  },
   couple: {
     label: "Pareja",
     subtitle: "2 personas · afinado a sus gustos",

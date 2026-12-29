@@ -70,11 +70,11 @@ def build_deck_reasons(
         elif mode == "family" and _family_boost(item, mode) > 0:
             lead = "Para ver en familia"
         elif fav_lower and (item_genres_lower & fav_lower):
-            lead = "Afín al grupo"
+            lead = "Afín a tus gustos" if mode == "solo" else "Afín al grupo"
         elif item.genres:
             lead = item.genres[0]
         else:
-            lead = "Destacada del grupo"
+            lead = "Para tu noche" if mode == "solo" else "Destacada del grupo"
 
         parts = [lead]
         if item.runtime_minutes is not None:
@@ -350,10 +350,11 @@ def build_rescue_deck(
     }
 
     effective_excluded = set(excluded_ids)
+    for grp in member_favorites:
+        for fav in grp:
+            effective_excluded.add(fav.id)
     for swipes in swipes_by_member:
-        for tid, act in swipes.items():
-            if act == "seen":
-                effective_excluded.add(tid)
+        effective_excluded.update(swipes.keys())
 
     filtered = filter_candidates(
         candidates=candidates,
@@ -381,6 +382,7 @@ def build_rescue_deck(
 
     # Build a live refined taste vector per member combining super_yes (2x), yes (1x), favs (0.7x), and -0.25x no
     member_vecs: list[np.ndarray] = []
+    all_neg_parts: list[np.ndarray] = []
     for idx, swipes in enumerate(swipes_by_member):
         pos_parts: list[np.ndarray] = []
         neg_parts: list[np.ndarray] = []
@@ -395,6 +397,7 @@ def build_rescue_deck(
                 pos_parts.append(vec)
             elif action == "no":
                 neg_parts.append(vec)
+                all_neg_parts.append(vec)
 
         if idx < len(member_favorites):
             for fav in member_favorites[idx]:
@@ -409,6 +412,12 @@ def build_rescue_deck(
                 combined_vec = combined_vec - 0.25 * neg_mean
             member_vecs.append(normalize_vector(combined_vec))
 
+    neg_centroid = (
+        normalize_vector(np.mean(np.stack(all_neg_parts, axis=0), axis=0))
+        if (not member_vecs and all_neg_parts)
+        else None
+    )
+
     mood_vec = get_mood_anchor_vector(engine, group_mood)
     scored: list[tuple[float, TitleItem]] = []
     for cand in filtered:
@@ -420,6 +429,9 @@ def build_rescue_deck(
         if member_vecs:
             sims = [EmbeddingEngine.cosine_similarity(mv, cand_vec) for mv in member_vecs]
             base = 0.65 * float(np.mean(sims)) + 0.35 * float(np.min(sims))
+        elif neg_centroid is not None:
+            repulsion = 0.35 * max(0.0, EmbeddingEngine.cosine_similarity(neg_centroid, cand_vec))
+            base = 0.45 + (cand.rating / 20.0) - repulsion
         else:
             base = 0.45 + (cand.rating / 20.0)
 
@@ -490,10 +502,21 @@ def select_finalists(
     count: int = 3,
     excluded_ids: set[str] | None = None,
     max_runtime_minutes: int | None = None,
+    region: RegionCode | None = None,
+    selected_platforms: list[PlatformId] | None = None,
+    media_type_filter: MediaTypeFilter = "all",
+    avoided_genres: set[str] | None = None,
+    only_liked_if_any: bool = False,
 ) -> list[TitleItem]:
     """Select Final of 3: highest Yes/Super-Yes + fairness, excluding any seen/blocked titles."""
     if not deck and not fallback_candidates:
         return []
+
+    region_set: set[PlatformId] | None = None
+    selected_set: set[PlatformId] | None = None
+    if region is not None and selected_platforms is not None:
+        region_set = set(REGION_PLATFORMS.get(region, tuple(SUPPORTED_PLATFORMS.keys())))
+        selected_set = (set(selected_platforms) & region_set) or region_set
 
     seen_or_excluded: set[str] = set(excluded_ids or ())
     for swipes in swipes_by_member:
@@ -570,13 +593,30 @@ def select_finalists(
             selected.append(item)
             selected_ids.add(item.id)
 
-    eligible_fallback = [
-        cand
-        for cand in fallback_candidates
-        if cand.id not in selected_ids
-        and cand.id not in by_id
-        and cand.id not in seen_or_excluded
-    ]
+    if only_liked_if_any and selected:
+        result = selected[:count]
+        if region_set is not None and selected_set is not None:
+            return [_order_item_platforms(it, selected_set, region_set) for it in result]
+        return result
+
+    if region_set is not None and selected_set is not None:
+        eligible_fallback = filter_candidates(
+            candidates=fallback_candidates,
+            excluded_ids=seen_or_excluded | set(by_id.keys()) | selected_ids,
+            avoided_genres=avoided_genres or set(),
+            effective_max_runtime=None,
+            selected_platforms=selected_set,
+            media_type_filter=media_type_filter,
+            allowed_region_platforms=region_set,
+        )
+    else:
+        eligible_fallback = [
+            cand
+            for cand in fallback_candidates
+            if cand.id not in selected_ids
+            and cand.id not in by_id
+            and cand.id not in seen_or_excluded
+        ]
     if max_runtime_minutes is not None:
         fb_ok = [
             c
@@ -621,7 +661,10 @@ def select_finalists(
         selected.append(item)
         selected_ids.add(item.id)
 
-    return selected[:count]
+    result = selected[:count]
+    if region_set is not None and selected_set is not None:
+        return [_order_item_platforms(it, selected_set, region_set) for it in result]
+    return result
 
 
 def finalize_game_result(
@@ -636,6 +679,10 @@ def finalize_game_result(
     excluded_ids: set[str] | None = None,
     max_runtime_minutes: int | None = None,
     fav_genres: set[str] | None = None,
+    region: RegionCode | None = None,
+    selected_platforms: list[PlatformId] | None = None,
+    media_type_filter: MediaTypeFilter = "all",
+    avoided_genres: set[str] | None = None,
 ) -> GameFinalizeResponse:
     """Compute finalists, unanimous matches, neutral deck_reasons, and insights for local mode."""
     seen_or_excluded: set[str] = set(excluded_ids or ())
@@ -645,7 +692,31 @@ def finalize_game_result(
                 seen_or_excluded.add(tid)
 
     deck_ids = [item.id for item in deck]
-    matches = find_unanimous_matches(deck_ids, swipes_by_member, excluded_ids=seen_or_excluded)
+    if mode == "solo" and len(swipes_by_member) == 1:
+        solo_swipes = swipes_by_member[0]
+        super_ids = [
+            tid
+            for tid in deck_ids
+            if tid not in seen_or_excluded and solo_swipes.get(tid) == "super_yes"
+        ]
+        yes_ids = [
+            tid
+            for tid in deck_ids
+            if tid not in seen_or_excluded and solo_swipes.get(tid) == "yes"
+        ]
+        if super_ids:
+            matches = [super_ids[0]]
+        elif len(yes_ids) == 1:
+            matches = [yes_ids[0]]
+        else:
+            matches = []
+    else:
+        matches = find_unanimous_matches(deck_ids, swipes_by_member, excluded_ids=seen_or_excluded)
+    effective_avoided = (
+        avoided_genres
+        if avoided_genres is not None
+        else (set(FAMILY_EXCLUDED_GENRES) if mode == "family" else set())
+    )
     finalists = select_finalists(
         deck=deck,
         swipes_by_member=swipes_by_member,
@@ -653,8 +724,23 @@ def finalize_game_result(
         count=3,
         excluded_ids=seen_or_excluded,
         max_runtime_minutes=max_runtime_minutes,
+        region=region,
+        selected_platforms=selected_platforms,
+        media_type_filter=media_type_filter,
+        avoided_genres=effective_avoided,
+        only_liked_if_any=(mode == "solo"),
     )
-    preview_winner = finalists[0] if finalists else (deck[0] if deck else None)
+    finalist_by_id = {it.id: it for it in finalists}
+    deck_by_id = {it.id: it for it in deck}
+    if matches:
+        match_id = matches[0]
+        preview_winner = finalist_by_id.get(match_id) or deck_by_id.get(match_id)
+        if preview_winner is not None and region is not None and selected_platforms is not None:
+            region_set = set(REGION_PLATFORMS.get(region, tuple(SUPPORTED_PLATFORMS.keys())))
+            selected_set = (set(selected_platforms) & region_set) or region_set
+            preview_winner = _order_item_platforms(preview_winner, selected_set, region_set)
+    else:
+        preview_winner = finalists[0] if finalists else None
     insights = (
         compute_social_insights(
             mode=mode,
@@ -730,8 +816,63 @@ def compute_social_insights(
     revealed_proposals: Mapping[str, str],
     vetoed_title: TitleItem | None = None,
 ) -> list[SocialInsight]:
-    """Generate 2-3 playful, mode-aware Spanish social insights for the reveal card."""
+    """Generate 2-3 playful, mode-aware Spanish insights for the reveal card."""
     insights: list[SocialInsight] = []
+
+    if mode == "solo" and swipes_by_member:
+        solo_swipes = swipes_by_member[0]
+        total_swiped = len(solo_swipes)
+        liked_count = sum(1 for act in solo_swipes.values() if act in ("yes", "super_yes"))
+        if solo_swipes.get(winner.id) == "super_yes":
+            insights.append(
+                SocialInsight(
+                    kind="super_yes",
+                    headline="¡Tu Súper Sí al instante!",
+                    detail=f"Apostaste directo por '{winner.title}' sin dudarlo.",
+                )
+            )
+        elif won_by == "roulette":
+            insights.append(
+                SocialInsight(
+                    kind="roulette",
+                    headline="La ruleta decidió por ti",
+                    detail="Dejaste la última palabra al azar entre tus favoritas.",
+                )
+            )
+        if total_swiped > 0:
+            if liked_count == 0:
+                insights.append(
+                    SocialInsight(
+                        kind="picky",
+                        headline="Noche exigente",
+                        detail="Ninguna te convenció del todo; elegimos recomendaciones extra para ti.",
+                    )
+                )
+            elif liked_count <= 2:
+                insights.append(
+                    SocialInsight(
+                        kind="picky",
+                        headline="Filtro selectivo",
+                        detail=f"Elegiste {liked_count} de {total_swiped} opciones para quedarte solo con lo mejor.",
+                    )
+                )
+            else:
+                insights.append(
+                    SocialInsight(
+                        kind="taste",
+                        headline="¡Buen ojo para elegir!",
+                        detail=f"Te gustaron {liked_count} de {total_swiped} cartas del mazo.",
+                    )
+                )
+        if winner.genres and len(insights) < 3:
+            insights.append(
+                SocialInsight(
+                    kind="vibe",
+                    headline=f"Tu vibra de hoy: {winner.genres[0]}",
+                    detail=f"'{winner.title}' encaja con lo que buscabas esta noche.",
+                )
+            )
+        return insights[:3]
 
     # 1. Secret proposal reveal (always exciting if winner or finalist was proposed!)
     winner_proposer = revealed_proposals.get(winner.id)

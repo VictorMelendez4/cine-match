@@ -46,14 +46,16 @@ function productionCspPlugin(): Plugin {
   };
 }
 
+const API_TARGET = process.env.VITE_API_PROXY_TARGET || "http://127.0.0.1:8000";
+
 const API_PROXY = {
   "/api": {
-    target: "http://127.0.0.1:8000",
+    target: API_TARGET,
     changeOrigin: true,
     ws: true,
   },
   "/health": {
-    target: "http://127.0.0.1:8000",
+    target: API_TARGET,
     changeOrigin: true,
   },
 };
