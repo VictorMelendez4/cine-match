@@ -10,10 +10,12 @@ dependencies = [
     "pydantic-settings>=2.16.4",
     "httpx>=0.29.0",
     "numpy>=2.5.0",
-    "sentence-transformers>=6.3.0",
 ]
 
 [project.optional-dependencies]
+ml = [
+    "sentence-transformers>=6.3.0",
+]
 dev = [
     "pytest>=8.3.0",
     "pytest-asyncio>=0.24.0",

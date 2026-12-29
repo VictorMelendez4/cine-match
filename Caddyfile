@@ -1,0 +1,10 @@
+# Automatic HTTPS (Let's Encrypt) when DOMAIN is set (e.g. DOMAIN=kinori.app).
+# Defaults to HTTP :80 for initial IP-only smoke testing.
+{$DOMAIN::80} {
+	encode zstd gzip
+
+	reverse_proxy kinori:8000 {
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+	}
+}

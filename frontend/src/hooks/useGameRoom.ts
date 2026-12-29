@@ -170,9 +170,12 @@ export function useGameRoom() {
 
   const roomCode = room?.code ?? null;
   const activeSessionReady = Boolean(roomCode && memberId && token);
+  const wsDisabled =
+    typeof import.meta !== "undefined" &&
+    import.meta.env?.VITE_DISABLE_WS?.trim().toLowerCase() === "true";
 
   useEffect(() => {
-    if (!roomCode || !activeSessionReady) {
+    if (!roomCode || !activeSessionReady || wsDisabled) {
       setWsConnected(false);
       return;
     }
@@ -338,7 +341,36 @@ export function useGameRoom() {
       wsRef.current?.close();
       wsRef.current = null;
     };
-  }, [roomCode, activeSessionReady]);
+  }, [roomCode, activeSessionReady, wsDisabled]);
+
+  // HTTP polling fallback whenever WebSocket is disabled (serverless) or disconnected
+  useEffect(() => {
+    if (!roomCode || !activeSessionReady || wsConnected) return undefined;
+
+    let cancelled = false;
+    const gen = sessionGenRef.current;
+    const poll = () => {
+      if (cancelled || gen !== sessionGenRef.current) return;
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      const tok = tokenRef.current;
+      if (!tok) return;
+      void fetchGameRoomMe(roomCode, tok)
+        .then((me) => {
+          if (cancelled || gen !== sessionGenRef.current || !me?.room) return;
+          setRoom((prev) => mergeRoomIfNewer(prev, me.room));
+          setMySwipes(me.swipes ?? {});
+        })
+        .catch(() => {
+          // Ignore transient polling errors
+        });
+    };
+
+    const intervalId = window.setInterval(poll, 2_500);
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+    };
+  }, [roomCode, activeSessionReady, wsConnected]);
 
   const myMember = room?.members.find((m) => m.id === memberId) ?? null;
 

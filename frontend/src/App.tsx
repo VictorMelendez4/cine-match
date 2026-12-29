@@ -20,6 +20,8 @@ import { HomeFeed } from "./components/home/HomeFeed";
 import { RegionMenu } from "./components/RegionMenu";
 import { useGameRoom } from "./hooks/useGameRoom";
 import { readStorageWithMigration, useGameStorage } from "./hooks/useGameStorage";
+import { useSupabaseAuth } from "./hooks/useSupabaseAuth";
+import { getSupabaseClient } from "./lib/supabaseClient";
 import {
   ALL_MOODS,
   ALL_PLATFORMS,
@@ -36,6 +38,7 @@ import {
 import { GAME_MODE_META, type GameMode } from "./types/game";
 import { recordWeeklyReturnIfEligible, trackEvent } from "./utils/analytics";
 import { copyTextWithFallback } from "./utils/clipboard";
+import { mergeLocalAndCloudProfile, type CloudProfileSnapshot } from "./utils/profileMerge";
 
 const LocalGameFlow = lazy(() =>
   import("./components/game/LocalGameFlow").then((m) => ({ default: m.LocalGameFlow }))
@@ -66,6 +69,9 @@ const TitleDetailModal = lazy(() =>
 );
 const LegalModal = lazy(() =>
   import("./components/LegalModal").then((m) => ({ default: m.LegalModal }))
+);
+const AuthModal = lazy(() =>
+  import("./components/auth/AuthModal").then((m) => ({ default: m.AuthModal }))
 );
 const QrCodeSvg = lazy(() =>
   import("./components/QrCodeSvg").then((m) => ({ default: m.QrCodeSvg }))
@@ -126,6 +132,11 @@ function defaultPlayersForMode(mode: GameMode, myName: string, myFavs: TitleItem
 export default function App() {
   const storage = useGameStorage();
   const roomCtrl = useGameRoom();
+  const auth = useSupabaseAuth();
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<"local" | "syncing" | "synced" | "error">("local");
+  const hydratedUserIdRef = useRef<string | null>(null);
+  const lastSyncedPayloadRef = useRef<string>("");
 
   const [mode, setMode] = useState<GameMode>("couple");
   const [region, setRegion] = useState<RegionCode>(() => readRegion());
@@ -212,7 +223,123 @@ export default function App() {
 
   const inLiveRoom = Boolean(roomCtrl.room && roomCtrl.myMember);
   inGameRef.current = localDeck !== null || inLiveRoom;
-  const { recordNight } = storage;
+  const { recordNight, hydrateFromCloud } = storage;
+
+  // Hydrate & merge profile once when optional Supabase user signs in
+  useEffect(() => {
+    const userId = auth.user?.id ?? null;
+    if (!userId) {
+      hydratedUserIdRef.current = null;
+      lastSyncedPayloadRef.current = "";
+      setSyncStatus("local");
+      return undefined;
+    }
+    if (hydratedUserIdRef.current === userId) return undefined;
+
+    let cancelled = false;
+    setSyncStatus("syncing");
+    void getSupabaseClient().then(async (client) => {
+      if (cancelled || !client) return;
+      try {
+        const { data, error } = await client
+          .from("user_profiles")
+          .select(
+            "display_name, region, selected_platforms, favorites, watchlist, watched_ids, night_history, total_nights"
+          )
+          .eq("user_id", userId)
+          .maybeSingle();
+        if (cancelled) return;
+        if (error) {
+          setSyncStatus("error");
+          return;
+        }
+        const localSnapshot: CloudProfileSnapshot = {
+          display_name: storage.myName,
+          region,
+          selected_platforms: selectedPlatforms,
+          favorites: storage.myFavorites,
+          watchlist: storage.watchlist,
+          watched_ids: storage.watchedIds,
+          night_history: storage.history,
+          total_nights: storage.totalNights,
+        };
+        const merged = mergeLocalAndCloudProfile(
+          localSnapshot,
+          (data as Partial<CloudProfileSnapshot> | null) ?? null
+        );
+        hydrateFromCloud(merged);
+        if (merged.region !== region) setRegion(merged.region);
+        if (merged.selected_platforms.length > 0) {
+          setSelectedPlatforms(merged.selected_platforms);
+        }
+        const serialized = JSON.stringify(merged);
+        lastSyncedPayloadRef.current = serialized;
+        hydratedUserIdRef.current = userId;
+        const { error: upsertErr } = await client.from("user_profiles").upsert({
+          user_id: userId,
+          ...merged,
+          updated_at: new Date().toISOString(),
+        });
+        if (!cancelled) setSyncStatus(upsertErr ? "error" : "synced");
+      } catch {
+        if (!cancelled) setSyncStatus("error");
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auth.user?.id, hydrateFromCloud]);
+
+  // Debounced cloud sync after initial hydration
+  useEffect(() => {
+    const userId = auth.user?.id ?? null;
+    if (!userId || hydratedUserIdRef.current !== userId) return undefined;
+
+    const payload: CloudProfileSnapshot = {
+      display_name: storage.myName.slice(0, 40),
+      region,
+      selected_platforms: selectedPlatforms,
+      favorites: storage.myFavorites,
+      watchlist: storage.watchlist,
+      watched_ids: storage.watchedIds,
+      night_history: storage.history,
+      total_nights: storage.totalNights,
+    };
+    const serialized = JSON.stringify(payload);
+    if (serialized === lastSyncedPayloadRef.current) return undefined;
+
+    const timer = window.setTimeout(() => {
+      setSyncStatus("syncing");
+      void getSupabaseClient().then(async (client) => {
+        if (!client || hydratedUserIdRef.current !== userId) return;
+        const { error } = await client.from("user_profiles").upsert({
+          user_id: userId,
+          ...payload,
+          updated_at: new Date().toISOString(),
+        });
+        if (error) {
+          setSyncStatus("error");
+        } else {
+          lastSyncedPayloadRef.current = serialized;
+          setSyncStatus("synced");
+        }
+      });
+    }, 800);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    auth.user?.id,
+    storage.myName,
+    storage.myFavorites,
+    storage.watchlist,
+    storage.watchedIds,
+    storage.history,
+    storage.totalNights,
+    region,
+    selectedPlatforms,
+  ]);
 
   // Fetch cinematic Home Feed whenever visible Home filters/DNA/watchedIds change
   useEffect(() => {
@@ -640,6 +767,7 @@ export default function App() {
     setPickerState(null);
     setWatchlistOpen(false);
     setLegalOpen(false);
+    setAuthModalOpen(false);
     if (typeof window !== "undefined") {
       try {
         if (typeof window.scrollTo === "function" && !/jsdom/i.test(navigator.userAgent)) {
@@ -812,7 +940,7 @@ export default function App() {
         ) : inLiveRoom && roomCtrl.room ? (
           /* 2. ACTIVE MULTI-DEVICE LIVE GAME ROOM */
           <div className="space-y-6 pt-5">
-            {!roomCtrl.wsConnected && (
+            {!roomCtrl.wsConnected && import.meta.env?.VITE_DISABLE_WS !== "true" && (
               <div
                 role="status"
                 aria-live="polite"
@@ -1484,6 +1612,14 @@ export default function App() {
             watchlist={storage.watchlist}
             history={storage.history}
             watchedCount={storage.watchedIds.length}
+            authConfigured={auth.authConfigured}
+            userEmail={auth.user?.email ?? null}
+            syncStatus={syncStatus}
+            onOpenAuth={() => {
+              setWatchlistOpen(false);
+              setAuthModalOpen(true);
+            }}
+            onSignOut={() => void auth.signOut()}
             onEditFavorites={() => {
               setWatchlistOpen(false);
               setPickerState({ kind: "my_favorites" });
@@ -1494,7 +1630,21 @@ export default function App() {
           />
         )}
 
-        {legalOpen && <LegalModal onClose={() => setLegalOpen(false)} />}
+        {authModalOpen && (
+          <AuthModal
+            onSignIn={auth.signInWithPassword}
+            onSignUp={auth.signUpWithPassword}
+            onClose={() => setAuthModalOpen(false)}
+          />
+        )}
+
+        {legalOpen && (
+          <LegalModal
+            userEmail={auth.user?.email ?? null}
+            onDeleteAccount={auth.user ? auth.deleteAccount : undefined}
+            onClose={() => setLegalOpen(false)}
+          />
+        )}
       </Suspense>
     </div>
   );
