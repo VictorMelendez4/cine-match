@@ -62,6 +62,7 @@ interface HomeFeedProps {
   mediaTypeFilter?: MediaTypeFilter;
   soloLoading: boolean;
   localLoading?: boolean;
+  homeError?: string | null;
   nightCount: number;
   lastWinnerTitle?: string;
   onSelectTitle: (item: TitleItem) => void;
@@ -74,6 +75,8 @@ interface HomeFeedProps {
   onOpenDnaDrawer: () => void;
   onTogglePlatform?: (plat: PlatformId) => void;
   onSelectAllPlatforms?: () => void;
+  onRetryHome?: () => void;
+  onResetDiscoveryFilters?: () => void;
   onChangeMood?: (mood: MoodId) => void;
   onChangeMediaType?: (mt: MediaTypeFilter) => void;
   onOpenJoinWithCode?: (code: string) => void;
@@ -92,6 +95,7 @@ export function HomeFeed({
   mediaTypeFilter = "all",
   soloLoading,
   localLoading = false,
+  homeError = null,
   nightCount,
   lastWinnerTitle,
   onSelectTitle,
@@ -104,6 +108,8 @@ export function HomeFeed({
   onOpenDnaDrawer,
   onTogglePlatform,
   onSelectAllPlatforms,
+  onRetryHome,
+  onResetDiscoveryFilters,
   onChangeMood,
   onChangeMediaType,
   onOpenJoinWithCode,
@@ -443,6 +449,28 @@ export function HomeFeed({
             </div>
           </div>
         </section>
+      ) : homeError && !activeHero ? (
+        <section
+          aria-label="Error al cargar portada"
+          role="alert"
+          className="rounded-2xl border border-[#EF4444]/40 bg-[#0E1015] p-6 text-center sm:p-10"
+        >
+          <h2 className="font-editorial text-xl font-bold text-[#FFFFFF] sm:text-2xl">
+            No pudimos cargar el catálogo
+          </h2>
+          <p className="mx-auto mt-2 max-w-md text-xs text-[#B4BCCB] sm:text-sm">
+            {homeError}
+          </p>
+          {onRetryHome && (
+            <button
+              type="button"
+              onClick={onRetryHome}
+              className="sala-press mt-4 inline-flex min-h-[42px] items-center justify-center rounded-md bg-[#1D63DC] px-5 py-2 text-xs font-bold text-[#FFFFFF] hover:bg-[#1752B8]"
+            >
+              Reintentar
+            </button>
+          )}
+        </section>
       ) : (feed?.rows?.length ?? 0) === 0 ? (
         <section
           aria-label="Sin títulos disponibles"
@@ -451,17 +479,36 @@ export function HomeFeed({
           <h2 className="font-editorial text-xl font-bold text-[#FFFFFF] sm:text-2xl">
             No hay títulos para mostrar con estos filtros
           </h2>
-          <p className="mx-auto mt-2 max-w-md text-xs text-[#8E98AE] sm:text-sm">
-            Prueba activar más plataformas o cambiar la vibra y el formato para explorar el catálogo.
-          </p>
-          {onSelectAllPlatforms && (
-            <button
-              type="button"
-              onClick={onSelectAllPlatforms}
-              className="sala-press mt-4 inline-flex min-h-[42px] items-center justify-center rounded-md bg-[#1D63DC] px-5 py-2 text-xs font-bold text-[#FFFFFF] hover:bg-[#1752B8]"
-            >
-              Activar todas las plataformas
-            </button>
+          {selectedPlatforms.length >= regionPlatforms.length ? (
+            <>
+              <p className="mx-auto mt-2 max-w-md text-xs text-[#8E98AE] sm:text-sm">
+                No encontramos títulos para esta combinación de vibra y formato con todas tus plataformas activas.
+              </p>
+              {onResetDiscoveryFilters && (activeMood !== "any" || mediaTypeFilter !== "all") && (
+                <button
+                  type="button"
+                  onClick={onResetDiscoveryFilters}
+                  className="sala-press mt-4 inline-flex min-h-[42px] items-center justify-center rounded-md bg-[#1D63DC] px-5 py-2 text-xs font-bold text-[#FFFFFF] hover:bg-[#1752B8]"
+                >
+                  Ver todo el catálogo
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              <p className="mx-auto mt-2 max-w-md text-xs text-[#8E98AE] sm:text-sm">
+                Prueba activar más plataformas o cambiar la vibra y el formato para explorar el catálogo.
+              </p>
+              {onSelectAllPlatforms && (
+                <button
+                  type="button"
+                  onClick={onSelectAllPlatforms}
+                  className="sala-press mt-4 inline-flex min-h-[42px] items-center justify-center rounded-md bg-[#1D63DC] px-5 py-2 text-xs font-bold text-[#FFFFFF] hover:bg-[#1752B8]"
+                >
+                  Activar todas las plataformas
+                </button>
+              )}
+            </>
           )}
         </section>
       ) : null}

@@ -107,6 +107,24 @@ class GameDeckRequest(BaseModel):
     def _validate_excluded(cls, values: list[str]) -> list[str]:
         return _validate_title_id_list(values, reject_duplicates=False)
 
+    @model_validator(mode="after")
+    def _require_favorites_without_seed(self) -> GameDeckRequest:
+        if self.seed_title_id or self.pinned_title_ids:
+            return self
+        if not self.member_favorite_ids:
+            raise ValueError(
+                "Elige al menos 1 título favorito por participante para armar el mazo."
+            )
+        missing_indices = [
+            idx + 1 for idx, favs in enumerate(self.member_favorite_ids) if len(favs) < 1
+        ]
+        if missing_indices:
+            if self.mode == "solo":
+                raise ValueError("Elige al menos 1 título favorito para armar tu mazo Solo.")
+            who = ", ".join(f"Persona {i}" for i in missing_indices)
+            raise ValueError(f"Falta elegir al menos 1 favorita para: {who}.")
+        return self
+
 
 class GameDeckResponse(BaseModel):
     """Personalized shared deck returned to the client."""

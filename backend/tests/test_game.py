@@ -265,6 +265,7 @@ def test_family_mode_local_deck_excludes_sensitive_genres() -> None:
             "region": "MX",
             "selected_platforms": ["netflix", "disney", "prime", "max"],
             "group_mood": "any",
+            "member_favorite_ids": [["movie:354912"]],
         },
     )
     assert resp.status_code == 200
@@ -718,7 +719,12 @@ def test_max_runtime_minutes_prioritization_and_deterministic_backfill() -> None
     assert (
         client.post(
             "/api/game/deck",
-            json={"mode": "couple", "selected_platforms": ["netflix"], "max_runtime_minutes": 105},
+            json={
+                "mode": "couple",
+                "selected_platforms": ["netflix"],
+                "max_runtime_minutes": 105,
+                "member_favorite_ids": [["movie:27205"]],
+            },
         ).status_code
         == 200
     )
@@ -1311,3 +1317,141 @@ def test_ws_idle_timeout_does_not_close_with_1008() -> None:
         assert store is not None
     after = client.get(f"/api/game/rooms/{code}")
     assert after.status_code == 200
+
+
+def test_serverless_embedding_fallback_without_sentence_transformers() -> None:
+    import builtins
+
+    real_import = builtins.__import__
+
+    def _block_st(name: str, *args: Any, **kwargs: Any) -> Any:
+        if name == "sentence_transformers" or name.startswith("sentence_transformers."):
+            raise ModuleNotFoundError("No module named 'sentence_transformers'")
+        return real_import(name, *args, **kwargs)
+
+    # Fresh engine with real precomputed catalog vectors and NO sentence_transformers
+    fallback_engine = EmbeddingEngine()
+    live_fav = TitleItem(
+        id="movie:9990001",
+        tmdb_id=9990001,
+        title="Película en vivo TMDB",
+        media_type="movie",
+        year=2026,
+        runtime_minutes=110,
+        genres=["Ciencia ficción", "Drama"],
+        overview="Una historia original recién estrenada en streaming.",
+        rating=8.1,
+        platforms_mx=["netflix"],
+    )
+
+    with patch("builtins.__import__", side_effect=_block_st):
+        title_vecs = fallback_engine.embed_titles([live_fav])
+        assert live_fav.id in title_vecs
+        assert title_vecs[live_fav.id].shape == (384,)
+        mood_vec = fallback_engine.embed_text("Vibra ligera y divertida con comedia")
+        assert mood_vec.shape == (384,)
+
+    with (
+        patch("builtins.__import__", side_effect=_block_st),
+        patch.object(app_main, "embedding_engine", fallback_engine),
+    ):
+        # Also replace router's captured engine reference via direct call test
+        home_resp = client.post(
+            "/api/game/home",
+            json={
+                "region": "MX",
+                "selected_platforms": ["netflix", "prime", "max", "disney"],
+                "favorite_title_ids": ["movie:27205"],
+                "excluded_title_ids": [],
+                "mood": "light",
+                "media_type_filter": "all",
+            },
+        )
+        assert home_resp.status_code == 200
+        assert home_resp.json()["hero"] is not None
+
+        pick_resp = client.post(
+            "/api/game/solo-pick",
+            json={
+                "region": "MX",
+                "selected_platforms": ["netflix", "prime", "max", "disney"],
+                "favorite_title_ids": ["movie:27205"],
+                "excluded_title_ids": [],
+                "mood": "tense",
+                "media_type_filter": "all",
+            },
+        )
+        assert pick_resp.status_code == 200
+        assert pick_resp.json()["item"] is not None
+
+        for mode, favs in [
+            ("solo", [["movie:27205"]]),
+            ("couple", [["movie:27205"], ["movie:329865"]]),
+            ("friends", [["movie:27205"], ["movie:329865"], ["movie:496243"]]),
+        ]:
+            deck_resp = client.post(
+                "/api/game/deck",
+                json={
+                    "mode": mode,
+                    "region": "MX",
+                    "selected_platforms": ["netflix", "prime", "max", "disney"],
+                    "media_type_filter": "all",
+                    "group_mood": "light",
+                    "member_favorite_ids": favs,
+                    "proposal_title_ids": [],
+                    "excluded_title_ids": [],
+                },
+            )
+            assert deck_resp.status_code == 200
+            assert len(deck_resp.json()["deck"]) > 0
+
+
+def test_deck_requires_favorites_without_seed_or_pinned_returns_422() -> None:
+    solo_empty = client.post(
+        "/api/game/deck",
+        json={
+            "mode": "solo",
+            "region": "MX",
+            "selected_platforms": ["netflix"],
+            "member_favorite_ids": [[]],
+        },
+    )
+    assert solo_empty.status_code == 422
+    assert "favorito" in solo_empty.json()["errors"][0]["message"].lower()
+
+    couple_missing = client.post(
+        "/api/game/deck",
+        json={
+            "mode": "couple",
+            "region": "MX",
+            "selected_platforms": ["netflix"],
+            "member_favorite_ids": [["movie:27205"], []],
+        },
+    )
+    assert couple_missing.status_code == 422
+    assert "Persona 2" in couple_missing.json()["errors"][0]["message"]
+
+    friends_missing = client.post(
+        "/api/game/deck",
+        json={
+            "mode": "friends",
+            "region": "MX",
+            "selected_platforms": ["netflix"],
+            "member_favorite_ids": [["movie:27205"], [], ["movie:329865"]],
+        },
+    )
+    assert friends_missing.status_code == 422
+    assert "Persona 2" in friends_missing.json()["errors"][0]["message"]
+
+    # Seed title bypasses favorite requirement
+    with_seed = client.post(
+        "/api/game/deck",
+        json={
+            "mode": "solo",
+            "region": "MX",
+            "selected_platforms": ["netflix", "prime", "max", "disney"],
+            "member_favorite_ids": [[]],
+            "seed_title_id": "movie:27205",
+        },
+    )
+    assert with_seed.status_code == 200

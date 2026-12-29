@@ -23,10 +23,20 @@ export class GameHttpError extends Error {
 
 async function readError(res: Response, fallback: string): Promise<GameHttpError> {
   const body = await res.json().catch(() => null);
-  const msg =
-    body && typeof body.detail === "string" && body.detail.trim().length > 0
-      ? body.detail
-      : fallback;
+  let msg = fallback;
+  if (body && Array.isArray(body.errors) && body.errors.length > 0) {
+    const first = body.errors[0] as { message?: unknown } | null;
+    if (first && typeof first.message === "string" && first.message.trim().length > 0) {
+      msg = first.message.replace(/^Value error,\s*/i, "");
+    }
+  } else if (body && typeof body.detail === "string" && body.detail.trim().length > 0) {
+    msg = body.detail;
+  } else if (body && Array.isArray(body.detail) && body.detail.length > 0) {
+    const first = body.detail[0] as { msg?: unknown } | null;
+    if (first && typeof first.msg === "string" && first.msg.trim().length > 0) {
+      msg = first.msg.replace(/^Value error,\s*/i, "");
+    }
+  }
   return new GameHttpError(res.status, msg);
 }
 

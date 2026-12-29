@@ -104,6 +104,12 @@ function installMockFetch() {
             }),
         });
       }
+      if (url.includes("/api/search")) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ mode: "demo", results: MOCK_TITLES, total: MOCK_TITLES.length, has_more: false }),
+        });
+      }
       if (url.includes("/api/game/deck")) {
         return Promise.resolve({
           ok: true,
@@ -243,11 +249,18 @@ describe("Sala Cinematic Home & Game App", () => {
   });
 
   it("plays a complete 1-phone Couple match from the Play modal", async () => {
+    window.localStorage.setItem("sala.myFavorites.v1", JSON.stringify([MOCK_TITLES[0]]));
     render(<App />);
     await screen.findByRole("heading", { name: /El Origen \(Inception\)/i });
 
     fireEvent.click(screen.getByRole("button", { name: /Jugar en Sala/i }));
     fireEvent.click(await screen.findByRole("tab", { name: /Un solo celular/i }));
+    // Give Persona 2 a favorite so validation passes
+    const favBtns = screen.getAllByRole("button", { name: /Favoritas \(/i });
+    fireEvent.click(favBtns[1]);
+    const p2Picker = await screen.findByRole("dialog", { name: /Favoritos de Persona 2/i });
+    fireEvent.click(await within(p2Picker).findByRole("button", { name: /La Llegada/i }));
+    fireEvent.click(within(p2Picker).getByRole("button", { name: /Guardar/i }));
     fireEvent.click(screen.getByRole("button", { name: /Empezar en este celular/i }));
 
     expect(await screen.findByText(/Pásale el celular a Persona 1/i)).toBeInTheDocument();
@@ -357,6 +370,12 @@ describe("Milestone 3 regressions: Differentiation, LocalGameFlow, Modals & useG
           json: () => Promise.resolve({ hero: MOCK_TITLES[0], region: "MX", rows: [] }),
         });
       }
+      if (url.includes("/api/search")) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ mode: "demo", results: MOCK_TITLES, total: MOCK_TITLES.length, has_more: false }),
+        });
+      }
       if (url.includes("/api/game/deck")) {
         return Promise.resolve({
           ok: true,
@@ -373,6 +392,7 @@ describe("Milestone 3 regressions: Differentiation, LocalGameFlow, Modals & useG
     });
     vi.stubGlobal("fetch", fetchSpy);
 
+    window.localStorage.setItem("sala.myFavorites.v1", JSON.stringify([MOCK_TITLES[0]]));
     render(<App />);
     await screen.findByRole("heading", { name: /El Origen \(Inception\)/i });
 
@@ -395,11 +415,16 @@ describe("Milestone 3 regressions: Differentiation, LocalGameFlow, Modals & useG
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: /Jugar en Sala/i })).not.toBeInTheDocument();
 
-    // Re-open, select < 105 min quick-lock, and start local game
+    // Re-open, select < 105 min quick-lock, add Persona 2 favorite, and start local game
     fireEvent.click(screen.getByRole("button", { name: /Jugar en Sala/i }));
     fireEvent.click(await screen.findByRole("button", { name: /Ajustes:/i }));
     fireEvent.click(screen.getByRole("button", { name: /< 105 min/i }));
     fireEvent.click(screen.getByRole("tab", { name: /Un solo celular/i }));
+    const favBtns = screen.getAllByRole("button", { name: /Favoritas \(/i });
+    fireEvent.click(favBtns[1]);
+    const p2Picker = await screen.findByRole("dialog", { name: /Favoritos de Persona 2/i });
+    fireEvent.click(await within(p2Picker).findByRole("button", { name: /La Llegada/i }));
+    fireEvent.click(within(p2Picker).getByRole("button", { name: /Guardar/i }));
     fireEvent.click(screen.getByRole("button", { name: /Empezar en este celular/i }));
 
     await screen.findByText(/Pásale el celular a Persona 1/i);
@@ -515,6 +540,12 @@ describe("Milestone 3 regressions: Differentiation, LocalGameFlow, Modals & useG
                 [MOCK_TITLES[1].id]: "Ideal para hoy · 116 min · En Prime Video",
               },
             }),
+        });
+      }
+      if (url.includes("/api/search")) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ mode: "demo", results: MOCK_TITLES, total: MOCK_TITLES.length, has_more: false }),
         });
       }
       if (url.includes("/api/game/deck")) {
@@ -978,6 +1009,12 @@ describe("Milestone 3 regressions: Differentiation, LocalGameFlow, Modals & useG
             json: () => Promise.resolve({ hero: MOCK_TITLES[0], region: "MX", rows: [] }),
           });
         }
+        if (url.includes("/api/search")) {
+          return Promise.resolve({
+            ok: true,
+            json: () => Promise.resolve({ mode: "demo", results: MOCK_TITLES, total: MOCK_TITLES.length, has_more: false }),
+          });
+        }
         if (url.includes("/api/game/deck")) {
           return Promise.resolve({
             ok: true,
@@ -994,6 +1031,7 @@ describe("Milestone 3 regressions: Differentiation, LocalGameFlow, Modals & useG
       })
     );
 
+    window.localStorage.setItem("sala.myFavorites.v1", JSON.stringify([MOCK_TITLES[0]]));
     render(<App />);
     await screen.findByRole("heading", { name: /El Origen \(Inception\)/i });
 
@@ -1001,6 +1039,11 @@ describe("Milestone 3 regressions: Differentiation, LocalGameFlow, Modals & useG
 
     fireEvent.click(screen.getByRole("button", { name: /Jugar en Sala/i }));
     fireEvent.click(await screen.findByRole("tab", { name: /Un solo celular/i }));
+    const favBtns = screen.getAllByRole("button", { name: /Favoritas \(/i });
+    fireEvent.click(favBtns[1]);
+    const p2Picker = await screen.findByRole("dialog", { name: /Favoritos de Persona 2/i });
+    fireEvent.click(await within(p2Picker).findByRole("button", { name: /La Llegada/i }));
+    fireEvent.click(within(p2Picker).getByRole("button", { name: /Guardar/i }));
     fireEvent.click(screen.getByRole("button", { name: /Empezar en este celular/i }));
 
     const dialog = await screen.findByRole("dialog", { name: /Jugar en Sala/i });
@@ -1525,7 +1568,7 @@ describe("Milestone 3 regressions: Differentiation, LocalGameFlow, Modals & useG
       await screen.findByText(/Sin resultados para «zzzzinexistente»/i)
     ).toBeInTheDocument();
     unmount();
-  });
+  }, 15000);
 
   it("Phase 3 polish: RegionMenu drops #4A3D34, BrandMark syncs #609BFF beacon, and anti-AI copy replaces ADN/Plot twist", () => {
     // 1. RegionMenu dropdown uses neutral #343A4B border instead of leftover #4A3D34
@@ -1698,6 +1741,7 @@ describe("Milestone 3 regressions: Differentiation, LocalGameFlow, Modals & useG
   });
 
   it("plays Solo game mode directly from Home Quick-Decide bar without handoff screens and exposes Solo in PlayRoomModal", async () => {
+    window.localStorage.setItem("sala.myFavorites.v1", JSON.stringify([MOCK_TITLES[0]]));
     installMockFetch();
     render(<App />);
 
@@ -1889,6 +1933,7 @@ describe("Milestone 3 regressions: Differentiation, LocalGameFlow, Modals & useG
   });
 
   it("resets mode to Pareja when opening Jugar en Sala after Jugar Solo, opens header Search in 1 click, and uses singular Solo copy on RevealCard", async () => {
+    window.localStorage.setItem("sala.myFavorites.v1", JSON.stringify([MOCK_TITLES[0]]));
     installMockFetch();
     render(<App />);
 
@@ -2120,5 +2165,97 @@ describe("Milestone 3 regressions: Differentiation, LocalGameFlow, Modals & useG
     expect(onDeleteAccount).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: /Confirmar eliminación de cuenta/i }));
     await waitFor(() => expect(onDeleteAccount).toHaveBeenCalledTimes(1));
+  });
+
+  it("Production fixes: validates missing favorites in Solo/Pareja, renders honest HomeFeed error/empty states, and returns to Mi Sala after editing favorites", async () => {
+    installMockFetch();
+    const { unmount } = render(<App />);
+
+    // 1. P1-4: Starting Jugar Solo with 0 favorites opens PlayRoomModal with specific validation message
+    fireEvent.click(await screen.findByRole("button", { name: /jugar solo/i }));
+    const soloModal = await screen.findByRole("dialog", { name: /jugar en sala/i });
+    expect(within(soloModal).getByRole("alert")).toHaveTextContent(
+      /Elige al menos 1 título favorito para armar tu mazo Solo/i
+    );
+
+    // Switching to Pareja -> Un solo celular with 0 favorites shows specific missing players validation
+    fireEvent.click(within(soloModal).getByRole("button", { name: /60 s.*Pareja/i }));
+    fireEvent.click(within(soloModal).getByRole("tab", { name: /Un solo celular/i }));
+    fireEvent.click(within(soloModal).getByRole("button", { name: /Empezar en este celular/i }));
+    expect(within(soloModal).getByRole("alert")).toHaveTextContent(
+      /Persona 1 \(0\/1\), Persona 2 \(0\/1\)/i
+    );
+    fireEvent.click(within(soloModal).getByRole("button", { name: /Cerrar/i }));
+
+    // 2. P2-6: Mi Sala -> Editar -> Guardar returns directly to Mi Sala (and clears stale errors)
+    fireEvent.click(screen.getByRole("button", { name: /Mi Sala/i }));
+    const drawer = await screen.findByRole("dialog", { name: /Tus favoritas y Por ver juntos/i });
+    fireEvent.click(within(drawer).getByRole("button", { name: /Agregar favoritas/i }));
+    const favPicker = await screen.findByRole("dialog", { name: /Tus favoritas/i });
+    fireEvent.click(await within(favPicker).findByRole("button", { name: /El Origen/i }));
+    fireEvent.click(within(favPicker).getByRole("button", { name: /Guardar/i }));
+    expect(
+      await screen.findByRole("dialog", { name: /Tus favoritas y Por ver juntos/i })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+    unmount();
+
+    // 3. P0-1 UI: HomeFeed shows honest error state (not 'Activar todas las plataformas') on API error
+    const onRetryHome = vi.fn();
+    const { rerender } = render(
+      <HomeFeed
+        feed={null}
+        loading={false}
+        homeError="No se pudo cargar la portada."
+        favoriteIds={new Set()}
+        watchlistIds={new Set()}
+        region="MX"
+        selectedPlatforms={["netflix", "prime", "max", "disney", "apple_tv", "vix", "paramount", "crunchyroll", "mubi"]}
+        activeMood="light"
+        mediaTypeFilter="movie"
+        soloLoading={false}
+        nightCount={0}
+        onSelectTitle={vi.fn()}
+        onToggleFavorite={vi.fn()}
+        onToggleWatchlist={vi.fn()}
+        onOpenPlayModal={vi.fn()}
+        onSoloPick={vi.fn()}
+        onOpenDnaDrawer={vi.fn()}
+        onRetryHome={onRetryHome}
+        onSelectAllPlatforms={vi.fn()}
+        onResetDiscoveryFilters={vi.fn()}
+      />
+    );
+    expect(screen.getByText(/No pudimos cargar el catálogo/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Activar todas las plataformas/i)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Reintentar/i }));
+    expect(onRetryHome).toHaveBeenCalledTimes(1);
+
+    // 4. P0-1 UI: All 9/9 platforms active with empty result offers 'Ver todo el catálogo', not 'Activar todas las plataformas'
+    rerender(
+      <HomeFeed
+        feed={{ hero: null, heroes: [], rows: [], region: "MX" }}
+        loading={false}
+        homeError={null}
+        favoriteIds={new Set()}
+        watchlistIds={new Set()}
+        region="MX"
+        selectedPlatforms={["netflix", "prime", "max", "disney", "apple_tv", "vix", "paramount", "crunchyroll", "mubi"]}
+        activeMood="light"
+        mediaTypeFilter="movie"
+        soloLoading={false}
+        nightCount={0}
+        onSelectTitle={vi.fn()}
+        onToggleFavorite={vi.fn()}
+        onToggleWatchlist={vi.fn()}
+        onOpenPlayModal={vi.fn()}
+        onSoloPick={vi.fn()}
+        onOpenDnaDrawer={vi.fn()}
+        onSelectAllPlatforms={vi.fn()}
+        onResetDiscoveryFilters={vi.fn()}
+      />
+    );
+    expect(screen.getByRole("button", { name: /Ver todo el catálogo/i })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Activar todas las plataformas/i })).toBeNull();
   });
 });

@@ -1,6 +1,6 @@
-# Tanda MX
+# Kinori
 
-> **Recomendador grupal de películas y series adaptado al catálogo de streaming en México** | **Group movie & series recommender tailored to the Mexican streaming catalog**
+> **Recomendador interactivo de películas y series (Solo, Pareja, Amigos y Familia) adaptado al streaming en Latinoamérica, España y EE. UU.** | **Interactive movie & series recommender (Solo, Couple, Friends & Family) tailored to regional streaming catalogs**
 
 [![Python](https://img.shields.io/badge/Python-3.12+-blue.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688.svg)](https://fastapi.tiangolo.com/)
@@ -13,19 +13,19 @@
 
 ## Español
 
-### ¿Qué es Tanda MX?
-**Tanda MX** (*"Tanda"*: función de cine y toma de turnos en sala) resuelve el clásico dilema de *"¿qué vemos hoy?"* cuando hay de **2 a 5 personas** en el sillón con gustos distintos. Cada integrante elige **2–3 títulos que ama**, indica los **géneros que quiere evitar** y su **duración máxima**. El motor combina sus perfiles mediante **embeddings vectoriales** y propone el **Top 5** que mejor satisface a todo el grupo, filtrado automáticamente por las plataformas disponibles en **México**.
+### ¿Qué es Kinori?
+**Kinori** resuelve el clásico dilema de *"¿qué vemos hoy?"* tanto en **modo Solo** (mazo rápido de 8 cartas para 1 persona) como en **Pareja, Amigos o Familia** (2 a 5 personas en 1 celular o cada quien desde su teléfono con código y QR). Cada integrante parte de sus **favoritas**, **vibra**, **formato** y **duración máxima**; el motor combina sus perfiles mediante **embeddings vectoriales** (con fallback ligero en NumPy para despliegues serverless como Vercel) y propone la mejor opción disponible en tus plataformas.
 
 ### Características principales
-- **Sesión local o multidispositivo en vivo (2 a 5 personas):** Úsalo en una sola pantalla o toca **Sala en vivo** para generar un código corto y **QR** y que cada persona elija sus favoritos desde su propio teléfono con sincronización por WebSocket (sin cuentas, expira a las 2 h).
-- **Motor de gustos v2 con equidad (*Fairness-Aware*):** Usa `paraphrase-multilingual-MiniLM-L12-v2` enriquecido con director, reparto, década, idioma y vibra; combina similitud híbrida (`0.55 * centroide + 0.45 * favorito más cercano`), puntaje justo de grupo (`0.7 * promedio + 0.3 * mínimo`) y ajuste por **Vibra de hoy** (*Ligera, Tensa, Para pensar, Épica, Clásico/Nostalgia*).
+- **4 modos de juego:** **Solo** (8 cartas, 1 Súper Sí instantáneo, Final y ruleta), **Pareja** (8 cartas + rescate adaptativo), **Amigos** (12 cartas + veto secreto) y **Familia** (10 cartas sin terror/crimen/thrillers fuertes).
+- **Sesión local o multidispositivo en vivo:** Úsalo en una sola pantalla o crea una sala con código de 6 caracteres y **QR** (sincronización WebSocket con fallback automático de polling HTTP cada 2.5 s en entornos serverless como Vercel + Supabase).
+- **Cuentas opcionales en la nube (Supabase):** Juega siempre sin cuenta o inicia sesión opcionalmente para sincronizar favoritas, *Por ver*, vistas e historial entre dispositivos.
 - **Mercado ampliado (7 países y 9 plataformas):** Selector de región (`MX`, `CO`, `AR`, `CL`, `PE`, `ES`, `US`) y filtro por **Netflix, Amazon Prime Video, Max, Disney+, Apple TV, ViX, Paramount+, Crunchyroll y MUBI**.
-- **Cierre rápido de decisión:** Votación `👍` / `👎` por título, botón **Ya la vimos** para reemplazar al instante, **Ruleta de desempate** y botón **Copiar para WhatsApp**.
-- **TMDB API + Modo Demo Offline:** Funciona de inmediato sin API key gracias al catálogo curado offline de 62 títulos (`mx_demo_catalog.json`), o en vivo conectando tu API key gratuita de [TMDB](https://www.themoviedb.org/settings/api) (incluyendo créditos y expansión de `/recommendations`).
-- **Identidad y diseño *Consola de Sala Nocturna* (sin tarjetas anidadas):** Emblema geométrico propio de apertura dividida (`BrandMark`), tipografía `Albert Sans` + `JetBrains Mono`, navegación por pestañas con línea base (`ParticipantTabs`), espacio abierto sin tarjetas anidadas (`ParticipantWorkspace`), cuadrícula editorial (`TitleSearch`) y lista `Top5Results` dividida por líneas finas con diseño móvil en dos filas (`390px`) y escritorio (`1280px`), sin similitud visual con Letterboxd.
+- **Cierre rápido de decisión:** Votación secreta, ruleta de desempate, tarjeta PNG compartible y resumen para WhatsApp.
+- **TMDB API + Catálogo Local FTS5:** Funciona de inmediato con el catálogo local curado (`catalog.db` + `catalog_embeddings.npz`) o en vivo conectando tu API key gratuita de [TMDB](https://www.themoviedb.org/settings/api).
 
-### Endurecimiento de Seguridad (Sin Cuentas de Usuario)
-Tanda MX mantiene una arquitectura **100% sin estado y sin cuentas ni inicio de sesión**, endurecida en backend y frontend:
+### Endurecimiento de Seguridad
+Kinori endurece API y frontend tanto en modo sin cuenta como con cuentas opcionales de Supabase:
 - **Validación estricta (Pydantic v2):** `extra="forbid"`, validación ASCII de IDs (`^(movie|tv):[1-9][0-9]{0,9}$`), rechazo de IDs duplicados por participante y bloqueo de caracteres de control (`422`).
 - **Control de tamaño y abuso:** Límite de cuerpo de solicitud de **64 KiB** (`413` / `400` ante `Content-Length` inválido) y limitador de tasa por ventana deslizante (`SlidingWindowRateLimiter`, `429` + `Retry-After`) con soporte explícito de `TRUSTED_PROXY_IPS`.
 - **CORS estricto y cabeceras de seguridad:** Orígenes explícitos (`allow_credentials=False`, nunca `*`), `Content-Security-Policy` (`default-src 'none'` en API y CSP estricto inyectado en build de Vite), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `COOP`/`CORP` y `Cache-Control: no-store` en `/api/recommend` y errores.
@@ -40,8 +40,8 @@ Tanda MX mantiene una arquitectura **100% sin estado y sin cuentas ni inicio de 
 
 #### 1. Clonar el repositorio y configurar variables
 ```bash
-git clone https://github.com/VictorMelendez4/tanda-mx.git
-cd tanda-mx
+git clone https://github.com/VictorMelendez4/cine-match.git
+cd cine-match
 cp .env.example .env   # Opcional: agrega tu TMDB_API_KEY o ajusta CORS/límites en .env
 ```
 
@@ -91,8 +91,8 @@ npm audit --audit-level=high
 
 ## English
 
-### What is Tanda MX?
-**Tanda MX** (*"Tanda"*: cinema screening and taking turns together) solves the classic *"what should we watch tonight?"* dilemma for groups of **2 to 5 people** sharing a living-room screen. Each participant picks **2–3 titles they love**, optional **genres to avoid**, and an optional **maximum runtime**. The engine combines their taste profiles using **vector embeddings** and recommends the **Top 5** movies or series that best satisfy the entire group, automatically filtered by streaming availability in **Mexico**.
+### What is Kinori?
+**Kinori** solves the classic *"what should we watch tonight?"* dilemma across **Solo**, **Couple**, **Friends**, and **Family** modes — on a single shared screen or across multiple phones using a 6-character code and QR. It blends semantic embeddings (with a lightweight pure-NumPy centroid fallback for serverless deployments like Vercel) and filters automatically across 7 regional streaming catalogs.
 
 ### Key Features
 - **Group Session (2–5 people):** Individual profiles with 2–3 favorite titles, avoided genres, and max runtime (strictest group limit is enforced automatically).
@@ -102,8 +102,8 @@ npm audit --audit-level=high
 - **TMDB API + Offline Demo Mode:** Works out-of-the-box with zero API keys using a curated offline Mexico catalog (`mx_demo_catalog.json`), or live using a free [TMDB](https://www.themoviedb.org/settings/api) API key.
 - **Unboxed *Consola de Sala Nocturna* Identity:** Custom geometric split-aperture viewfinder mark (`BrandMark`), `Albert Sans` + `JetBrains Mono` typography, hairline-anchored `ParticipantTabs`, unboxed `ParticipantWorkspace` (zero nested cards), editorial `TitleSearch` poster grid, and hairline-divided `Top5Results` with a clean two-row mobile layout (`390px`) and desktop view (`1280px`)—with zero Letterboxd resemblance.
 
-### Stateless Cybersecurity Hardening (No User Accounts)
-Tanda MX remains **100% stateless with zero user accounts or logins**, hardened across API and UI:
+### Stateless Cybersecurity Hardening
+Kinori hardens every input, outbound request, and response header across API and UI:
 - **Strict Input & Schema Validation (Pydantic v2):** `extra="forbid"`, ASCII-only title ID regex (`^(movie|tv):[1-9][0-9]{0,9}$`), duplicate favorite ID rejection per participant, and ASCII control-character rejection (`422`).
 - **Body Size & Rate Limiting:** **64 KiB** request body limit (`413` / `400` on invalid `Content-Length`) and in-memory sliding-window rate limiting (`SlidingWindowRateLimiter`, `429` + `Retry-After`) with explicit `TRUSTED_PROXY_IPS` handling.
 - **Strict CORS & Security Headers:** Explicit allowlisted origins (`allow_credentials=False`, never `*`), `Content-Security-Policy` (`default-src 'none'` on API responses; strict CSP injected into Vite production builds), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `COOP`/`CORP`, and `Cache-Control: no-store` on `/api/recommend` and errors.
@@ -118,8 +118,8 @@ Tanda MX remains **100% stateless with zero user accounts or logins**, hardened 
 
 #### 1. Clone the repository & configure environment
 ```bash
-git clone https://github.com/VictorMelendez4/tanda-mx.git
-cd tanda-mx
+git clone https://github.com/VictorMelendez4/cine-match.git
+cd cine-match
 cp .env.example .env   # Optional: add your TMDB_API_KEY or tune CORS/limits in .env
 ```
 

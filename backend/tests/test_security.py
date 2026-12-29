@@ -585,7 +585,11 @@ def test_game_rate_limit_buckets_and_no_store_headers() -> None:
 
     deck_resp = client.post(
         "/api/game/deck",
-        json={"mode": "couple", "selected_platforms": ["netflix"]},
+        json={
+            "mode": "couple",
+            "selected_platforms": ["netflix"],
+            "member_favorite_ids": [["movie:27205"]],
+        },
     )
     assert deck_resp.status_code == 200
     _assert_security_headers(deck_resp.headers, expect_no_store=True)

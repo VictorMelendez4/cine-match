@@ -519,6 +519,11 @@ export function PlayRoomModal({
                   }`}
                 >
                   Favoritas ({visibleLocalPlayers[0]?.favorites.length ?? 0})
+                  {!seedTitle &&
+                    pinnedTitles.length === 0 &&
+                    (visibleLocalPlayers[0]?.favorites.length ?? 0) === 0 && (
+                      <span className="ml-1 text-[#8E98AE]">· mín. 1</span>
+                    )}
                 </button>
               </div>
 
@@ -658,6 +663,9 @@ export function PlayRoomModal({
                     }`}
                   >
                     Favoritas ({player.favorites.length})
+                    {!seedTitle && pinnedTitles.length === 0 && player.favorites.length === 0 && (
+                      <span className="ml-1 text-[#8E98AE]">· mín. 1</span>
+                    )}
                   </button>
                   <button
                     type="button"
